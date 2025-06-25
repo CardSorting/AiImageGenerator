@@ -162,15 +162,8 @@ class ImageService:
             if not image_data:
                 return None, None, True
             
-            # Download the styled image
-            import aiohttp
-            async with aiohttp.ClientSession() as session:
-                async with session.get(image_data['url']) as response:
-                    if response.status == 200:
-                        image_bytes = await response.read()
-                    else:
-                        logger.error(f"Failed to download styled image: HTTP {response.status}")
-                        return None, None, True
+            # Gemini returns image bytes directly
+            image_bytes = image_data['image_bytes']
             
             metadata = {
                 'original_prompt': original_prompt,

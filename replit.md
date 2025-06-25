@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a Discord bot that generates AI images using OpenAI's DALL-E API. The bot allows Discord users to request custom images through slash commands, with built-in rate limiting to manage API costs and prevent spam.
+This is a Discord bot that generates AI images using Google's Gemini Imagen API. The bot allows Discord users to request custom images through slash commands, with built-in rate limiting to manage API costs and prevent spam.
 
 ## System Architecture
 
@@ -11,7 +11,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Bot Core**: Main Discord bot implementation using discord.py
 - **Configuration Management**: Centralized configuration using environment variables
 - **Rate Limiting**: Custom rate limiter to control API usage per user
-- **Image Generation**: OpenAI DALL-E integration for AI image creation
+- **Image Generation**: Google Gemini Imagen integration for AI image creation
 - **Logging**: Comprehensive logging system for monitoring and debugging
 
 ## Key Components
@@ -30,7 +30,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Pattern**: Environment variable-based configuration with validation
 - **Settings**:
   - Discord bot token
-  - OpenAI API key
+  - Gemini API key
   - Rate limiting parameters
   - Image generation settings
   - Logging configuration
@@ -42,10 +42,10 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Features**: Automatic cleanup of old entries
 
 ### 4. Image Generator (`utils/image_generator.py`)
-- **Purpose**: Handle AI image generation via OpenAI API
-- **Model**: DALL-E 3 for high-quality image generation
-- **Settings**: 1024x1024 resolution, standard quality
-- **Features**: Prompt validation, cleaning, and URL-based image handling
+- **Purpose**: Handle AI image generation via Gemini API
+- **Model**: Gemini 2.0 Flash with image generation capabilities
+- **Settings**: 1:1 aspect ratio, adult person generation allowed
+- **Features**: Prompt validation, cleaning, and direct image bytes handling
 
 ### 5. Responses Client (`utils/responses_client.py`)
 - **Purpose**: Handle multi-turn image generation using OpenAI's Responses API
@@ -83,7 +83,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 ### New Image Generation with Style Buttons
 1. **User Interaction**: User sends `/image` command with image prompt
 2. **Rate Limiting**: System checks if user is within usage limits
-3. **Image Generation**: OpenAI DALL-E generates initial image
+3. **Image Generation**: Google Gemini generates initial image
 4. **Response**: Bot sends generated image with style transformation buttons
 5. **Style Transformation**: User clicks style buttons for instant transformations
 6. **Logging**: All activities are logged for monitoring
@@ -100,13 +100,14 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### Core Dependencies
 - **discord.py**: Discord bot framework
-- **openai**: OpenAI API client for DALL-E integration
+- **google-genai**: Google Gemini API client for image generation
 - **python-dotenv**: Environment variable management
 - **aiohttp**: Async HTTP client for API requests
+- **pillow**: Image processing library
 
 ### Third-Party Services
 - **Discord API**: Bot hosting and user interaction
-- **OpenAI API**: AI image generation via DALL-E 3
+- **Google Gemini API**: AI image generation via Gemini Imagen
 - **Replit**: Development and hosting environment
 
 ## Deployment Strategy
@@ -119,7 +120,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### Configuration Requirements
 - Discord bot token (required)
-- OpenAI API key (required)
+- Gemini API key (required)
 - Optional rate limiting and image generation settings
 
 ### Startup Process
@@ -142,6 +143,7 @@ Changelog:
 - June 25, 2025. Added image editing with /edit command: upload images, mask support, inpainting
 - June 25, 2025. Replaced continuous editing with style transformation buttons for better UX
 - June 25, 2025. Separated UI components, added remix functionality for community collaboration
+- June 25, 2025. Migrated from OpenAI DALL-E to Google Gemini Imagen for image generation
 ```
 
 ## User Preferences

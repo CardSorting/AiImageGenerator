@@ -114,7 +114,8 @@ async def image_command(interaction: discord.Interaction, prompt: str):
             return
         
         # Create Discord file and embed with style buttons
-        file = discord.File(fp=image_bytes, filename="generated_image.png")
+        from io import BytesIO
+        file = discord.File(fp=BytesIO(image_bytes), filename="generated_image.png")
         embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
         
         # Create style transformation buttons with remix capability
@@ -208,7 +209,8 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
             return
         
         # Create Discord file and embed with remix button
-        file = discord.File(fp=image_bytes, filename="edited_image.png")
+        from io import BytesIO
+        file = discord.File(fp=BytesIO(image_bytes), filename="edited_image.png")
         embed = bot.discord_service.create_edited_image_embed(prompt, metadata, interaction.user)
         
         # Add remix button for community interaction
@@ -271,7 +273,7 @@ async def new_image_command(interaction: discord.Interaction, prompt: str):
     
     try:
         # Create new image (will always be new since we ended the session)
-        image_bytes, metadata, _ = await bot.image_service.create_or_edit_image(
+        image_bytes, metadata, _ = await bot.image_service.create_new_image(
             user_id, channel_id, prompt
         )
         
@@ -283,7 +285,8 @@ async def new_image_command(interaction: discord.Interaction, prompt: str):
             return
         
         # Create Discord file and embed
-        file = discord.File(fp=image_bytes, filename="new_image.png")
+        from io import BytesIO
+        file = discord.File(fp=BytesIO(image_bytes), filename="new_image.png")
         embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
         
         await interaction.followup.send(embed=embed, file=file)

@@ -72,7 +72,8 @@ class StyleButtonView(discord.ui.View):
                 return
             
             # Create new Discord file and embed
-            file = discord.File(fp=image_bytes, filename=f"{style}_styled_image.png")
+            from io import BytesIO
+            file = discord.File(fp=BytesIO(image_bytes), filename=f"{style}_styled_image.png")
             
             embed = self.discord_service.create_style_applied_embed(
                 self.original_prompt, style_name, interaction.user
@@ -167,7 +168,8 @@ class RemixModal(discord.ui.Modal, title="Remix This Image"):
                 return
             
             # Create Discord file and embed
-            file = discord.File(fp=image_bytes, filename="remixed_image.png")
+            from io import BytesIO
+            file = discord.File(fp=BytesIO(image_bytes), filename="remixed_image.png")
             
             embed = self.discord_service.create_remix_embed(
                 self.original_prompt, prompt, interaction.user, self.original_user_id
