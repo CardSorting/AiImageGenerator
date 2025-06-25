@@ -91,18 +91,12 @@ class WooCommerceService:
             media_upload_success = False
             
             try:
-                # Use asyncio to run the async media upload
-                import asyncio
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-                
-                media_result = loop.run_until_complete(
-                    self.media_service.upload_image(
-                        image_bytes=image_bytes,
-                        filename=f"playmat_{timestamp}.png",
-                        alt_text=f"AI Generated Playmat: {prompt[:100]}",
-                        title=f"Playmat {timestamp}"
-                    )
+                # Attempt synchronous WordPress media upload using requests directly
+                media_result = self._upload_image_to_wordpress_media_sync(
+                    image_bytes=image_bytes,
+                    filename=f"playmat_{timestamp}.png",
+                    alt_text=f"AI Generated Playmat: {prompt[:100]}",
+                    title=f"Playmat {timestamp}"
                 )
                 
                 if media_result:
@@ -192,8 +186,109 @@ class WooCommerceService:
             logger.error(f"Error in sync_image_sync: {e}")
             return None
 
+    def _upload_image_to_wordpress_media_sync(self, image_bytes: bytes, filename: str, 
+                                             alt_text: REDACTED_SECRET = None, title: REDACTED_SECRET = None):
+        """Upload image directly to WordPress media library using synchronous requests"""
+        try:
+            import requests
+            import mimetypes
+            from datetime import datetime
+            
+            # Prepare the upload
+            if not filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')):
+                filename += '.png'
+            
+            # Get MIME type
+            mime_type, _ = mimetypes.guess_type(filename)
+            if not mime_type:
+                mime_type = 'image/png'
+            
+            # Create unique filename to avoid conflicts
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            unique_filename = f"{timestamp}_{filename}"
+            
+            # WordPress REST API media endpoint
+            upload_url = f"{self.store_url}/wp-json/wp/v2/media"
+            
+            # Prepare headers
+            headers = {
+                'Content-Type': mime_type,
+                'Content-Disposition': f'attachment; filename="{unique_filename}"',
+            }
+            
+            # Prepare request parameters
+            params = {
+                'title': title or filename.replace('_', ' ').replace('.png', '').title(),
+                'alt_text': alt_text or 'AI Generated Image',
+                'caption': f"AI Generated Image - {title or filename}",
+                'description': f"AI Generated Image uploaded on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+            }
+            
+            # Try different authentication methods
+            auth_methods = []
+            
+            # 1. WordPress username and application password (preferred)
+            if self.media_service.username and self.media_service.password:
+                auth_methods.append(('WordPress Basic Auth', (self.media_service.username, self.media_service.password)))
+            
+            # 2. WooCommerce consumer key/secret (fallback)
+            if self.media_service.consumer_key and self.media_service.consumer_secret:
+                auth_methods.append(('WooCommerce OAuth', (self.media_service.consumer_key, self.media_service.consumer_secret)))
+            
+            for auth_name, auth_creds in auth_methods:
+                try:
+                    # Make the upload request
+                    response = requests.post(
+                        upload_url,
+                        headers=headers,
+                        params=params,
+                        data=image_bytes,
+                        auth=auth_creds,
+                        timeout=30
+                    )
+                    
+                    if response.status_code == 201:
+                        # Success - return media info
+                        media_info = response.json()
+                        logger.info(f"Successfully uploaded image using {auth_name}")
+                        return {
+                            'id': media_info['id'],
+                            'url': media_info['source_url'],
+                            'title': media_info['title']['rendered'],
+                            'alt_text': media_info.get('alt_text', ''),
+                            'filename': unique_filename,
+                            'mime_type': media_info['mime_type']
+                        }
+                    elif response.status_code == 401:
+                        REDACTED_SECRETf"{auth_name} failed: 401 - Authentication required")
+                        continue  # Try next auth method
+                    elif response.status_code == 403:
+                        REDACTED_SECRETf"{auth_name} failed: 403 - Insufficient permissions")
+                        continue  # Try next auth method
+                    else:
+                        REDACTED_SECRETf"{auth_name} failed: {response.status_code} - {response.text[:200]}")
+                        continue  # Try next auth method
+                        
+                except requests.exceptions.Timeout:
+                    REDACTED_SECRETf"{auth_name} timeout")
+                    continue
+                except requests.exceptions.ConnectionError:
+                    REDACTED_SECRETf"{auth_name} connection error")
+                    continue
+                except Exception as auth_error:
+                    REDACTED_SECRETf"{auth_name} error: {auth_error}")
+                    continue
+            
+            # If all authentication methods failed, return None
+            REDACTED_SECRET"All WordPress media upload authentication methods failed")
+            return None
+                
+        except Exception as e:
+            logger.error(f"Error uploading image to WordPress media: {e}")
+            return None
+
     def _upload_image_to_media(self, image_bytes: bytes, filename: str):
-        """Create external image reference for WooCommerce products"""
+        """Create external image reference for WooCommerce products (legacy fallback)"""
         try:
             import os
             import hashlib

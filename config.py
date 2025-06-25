@@ -17,6 +17,11 @@ class Config:
         self.woocommerce_store_url = os.getenv("WOOCOMMERCE_STORE_URL")
         self.woocommerce_consumer_key = os.getenv("WOOCOMMERCE_CONSUMER_KEY")
         self.woocommerce_consumer_secret = os.getenv("WOOCOMMERCE_CONSUMER_SECRET")
+        
+        # WordPress media upload credentials (optional for enhanced image handling)
+        self.wp_username = os.getenv("WP_USERNAME")
+        self.wp_password = os.getenv("WP_APP_PASSWORD")  # WordPress application password
+        
         # Enable WooCommerce if all credentials are available
         self.woocommerce_enabled = bool(self.woocommerce_store_url and 
                                       self.woocommerce_consumer_key and 

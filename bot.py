@@ -49,7 +49,9 @@ class AIImageBot(commands.Bot):
                 woocommerce_service = WooCommerceService(
                     self.config.woocommerce_store_url,
                     self.config.woocommerce_consumer_key,
-                    self.config.woocommerce_consumer_secret
+                    self.config.woocommerce_consumer_secret,
+                    self.config.wp_username,
+                    self.config.wp_password
                 )
                 logger.info(f"WooCommerce integration enabled for {self.config.woocommerce_store_url}")
             except Exception as e:
