@@ -148,6 +148,7 @@ Changelog:
 - June 25, 2025. Cleaned up button layouts: shortened button labels for better mobile display
 - June 25, 2025. Updated image return modals with bee hive/bee theming and improved messaging throughout
 - June 25, 2025. Updated branding to use DreamBeesArt.com technology instead of Google Gemini references
+- June 25, 2025. Changed default aspect ratio from 1:1 to 16:9 for widescreen image generation
 ```
 
 ## User Preferences

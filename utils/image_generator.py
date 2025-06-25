@@ -28,7 +28,7 @@ class ImageGenerator:
         
         # Image generation settings
         self.model = "gemini-2.0-flash-preview-image-generation"  # Using Gemini for image generation
-        self.aspect_ratio = "1:1"  # 1:1, 3:4, 4:3, 9:16, 16:9
+        self.aspect_ratio = "16:9"  # 1:1, 3:4, 4:3, 9:16, 16:9
         self.number_of_images = 1
         self.person_generation = "allow_adult"  # dont_allow, allow_adult, allow_all
         
