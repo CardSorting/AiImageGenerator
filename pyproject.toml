@@ -10,4 +10,6 @@ dependencies = [
     "openai>=1.91.0",
     "pillow>=11.2.1",
     "python-dotenv>=1.1.1",
+    "requests>=2.32.4",
+    "woocommerce>=3.0.0",
 ]

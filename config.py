@@ -13,6 +13,12 @@ class Config:
         # Gemini configuration
         self.gemini_api_key = os.getenv("GEMINI_API_KEY")
         
+        # WooCommerce configuration
+        self.woocommerce_store_url = os.getenv("WOOCOMMERCE_STORE_URL")
+        self.woocommerce_consumer_key = os.getenv("WOOCOMMERCE_CONSUMER_KEY")
+        self.woocommerce_consumer_secret = os.getenv("WOOCOMMERCE_CONSUMER_SECRET")
+        self.woocommerce_enabled = os.getenv("WOOCOMMERCE_ENABLED", "false").lower() == "true"
+        
         # Rate limiting configuration
         self.rate_limit_max_uses = int(os.getenv("RATE_LIMIT_MAX_USES", "3"))
         self.rate_limit_window = int(os.getenv("RATE_LIMIT_WINDOW", "600"))  # 10 minutes
@@ -34,6 +40,15 @@ class Config:
             
         if not self.gemini_api_key:
             errors.append("GEMINI_API_KEY is required")
+            
+        # WooCommerce validation - only if enabled
+        if self.woocommerce_enabled:
+            if not self.woocommerce_store_url:
+                errors.append("WOOCOMMERCE_STORE_URL is required when WooCommerce is enabled")
+            if not self.woocommerce_consumer_key:
+                errors.append("WOOCOMMERCE_CONSUMER_KEY is required when WooCommerce is enabled")
+            if not self.woocommerce_consumer_secret:
+                errors.append("WOOCOMMERCE_CONSUMER_SECRET is required when WooCommerce is enabled")
             
         if self.rate_limit_max_uses <= 0:
             errors.append("RATE_LIMIT_MAX_USES must be positive")

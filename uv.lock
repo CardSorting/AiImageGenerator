@@ -824,6 +824,8 @@ dependencies = [
     { name = "openai" },
     { name = "pillow" },
     { name = "python-dotenv" },
+    { name = "requests" },
+    { name = "woocommerce" },
 ]
 
 [package.metadata]
@@ -834,6 +836,8 @@ requires-dist = [
     { name = "openai", specifier = ">=1.91.0" },
     { name = "pillow", specifier = ">=11.2.1" },
     { name = "python-dotenv", specifier = ">=1.1.1" },
+    { name = "requests", specifier = ">=2.32.4" },
+    { name = "woocommerce", specifier = ">=3.0.0" },
 ]
 
 [[package]]
@@ -963,6 +967,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/86/eb/20b6cdf273913d0ad05a6a14aed4b9a85591c18a987a3d47f20fa13dcc47/websockets-15.0.1-cp313-cp313-win32.whl", hash = "sha256:ba9e56e8ceeeedb2e080147ba85ffcd5cd0711b89576b83784d8605a7df455fa", size = 176393 },
     { url = "https://files.pythonhosted.org/packages/1b/6c/c65773d6cab416a64d191d6ee8a8b1c68a09970ea6909d16965d26bfed1e/websockets-15.0.1-cp313-cp313-win_amd64.whl", hash = "sha256:e09473f095a819042ecb2ab9465aee615bd9c2028e4ef7d933600a8401c79561", size = 176837 },
     { url = "https://files.pythonhosted.org/packages/fa/a8/5b41e0da817d64113292ab1f8247140aac61cbf6cfd085d6a0fa77f4984f/websockets-15.0.1-py3-none-any.whl", hash = "sha256:f7a866fbc1e97b5c617ee4116daaa09b722101d4a3c170c787450ba409f9736f", size = 169743 },
+]
+
+[[package]]
+name = "woocommerce"
+version = "3.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9a/e1/a65781f73ae47c59900e6a88a07af42109233c9f4e8be4e0a8051c817893/WooCommerce-3.0.0.tar.gz", hash = "sha256:fcb7498e01dcdf618051fca86168bd198c14ff6dc5d02a41d27805832ad79d35", size = 6027 }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d8/48/2f4ba43d234d34d09f0975b0553a116affdcec6a13811426b73ee929c83e/WooCommerce-3.0.0-py3-none-any.whl", hash = "sha256:be054cf47fbe1ce9e88f380c546835b2e725716cfd91fb8188659b2cb282fe77", size = 7009 },
 ]
 
 [[package]]

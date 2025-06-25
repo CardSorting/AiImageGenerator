@@ -11,6 +11,7 @@ from config import Config
 from utils.rate_limiter import RateLimiter
 from services.image_service import ImageService
 from services.discord_service import DiscordService
+from services.woocommerce_service import WooCommerceService
 from ui.button_views import StyleButtonView, ImageEditButtonView
 
 # Load environment variables
@@ -40,7 +41,18 @@ class AIImageBot(commands.Bot):
         
         self.config = Config()
         self.rate_limiter = RateLimiter()
-        self.image_service = ImageService(REDACTED_SECRET)
+        
+        # Initialize WooCommerce service if enabled
+        woocommerce_service = None
+        if self.config.woocommerce_enabled:
+            woocommerce_service = WooCommerceService(
+                self.config.woocommerce_store_url,
+                self.config.woocommerce_consumer_key,
+                self.config.woocommerce_consumer_secret
+            )
+            logger.info("WooCommerce integration enabled")
+        
+        self.image_service = ImageService(REDACTED_SECRET, woocommerce_service)
         self.discord_service = DiscordService()
         
     async def setup_hook(self):
@@ -103,7 +115,7 @@ async def image_command(interaction: discord.Interaction, prompt: str):
     try:
         # Always create a fresh new image - no session continuation
         image_bytes, metadata, is_edit = await bot.image_service.create_new_image(
-            user_id, channel_id, prompt
+            user_id, channel_id, prompt, interaction.user.display_name
         )
         
         if not image_bytes:

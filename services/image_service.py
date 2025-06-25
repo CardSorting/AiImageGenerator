@@ -15,19 +15,21 @@ logger = logging.getLogger(__name__)
 class ImageService:
     """Main service for handling all image generation operations"""
     
-    def __init__(self, gemini_api_key: str):
+    def __init__(self, gemini_api_key: str, woocommerce_service=None):
         """
         Initialize image service with all required components
         
         Args:
             gemini_api_key: Gemini API key
+            woocommerce_service: Optional WooCommerce service for product syncing
         """
         self.image_generator = ImageGenerator(gemini_api_key)
         # Note: Responses generator and file manager still use OpenAI for multi-turn editing
         # We keep them for now but primary image generation uses Gemini
         self.conversation_manager = ConversationManager()
+        self.woocommerce_service = woocommerce_service
     
-    async def create_new_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
+    async def create_new_image(self, user_id: int, channel_id: int, prompt: str, user_name: str = None) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """
         Create a fresh new image - always generates a new image without session continuation
         
@@ -35,15 +37,16 @@ class ImageService:
             user_id: Discord user ID
             channel_id: Discord channel ID
             prompt: User's image prompt
+            user_name: Discord user name for WooCommerce sync
             
         Returns:
             Tuple of (image_bytes, metadata, is_edit)
         """
         # Always end any existing session to ensure fresh start
         self.end_session(user_id, channel_id)
-        return await self._create_new_image(user_id, channel_id, prompt)
+        return await self._create_new_image(user_id, channel_id, prompt, user_name)
     
-    async def _create_new_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
+    async def _create_new_image(self, user_id: int, channel_id: int, prompt: str, user_name: str = None) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """Create a new image (no session management for style buttons)"""
         try:
             logger.info(f"Creating new image for user {user_id}: {prompt[:100]}...")
@@ -57,10 +60,27 @@ class ImageService:
             # Gemini returns image bytes directly, no need to download
             image_bytes = image_data['image_bytes']
             
+            # Sync to WooCommerce if service is available
+            woocommerce_result = None
+            if self.woocommerce_service and user_name:
+                try:
+                    logger.info(f"Syncing image to WooCommerce for user {user_name}")
+                    woocommerce_result = await self.woocommerce_service.sync_image_as_product(
+                        image_bytes, prompt, user_name, user_id
+                    )
+                    if woocommerce_result:
+                        logger.info(f"Successfully synced to WooCommerce: Product ID {woocommerce_result['product_id']}")
+                    else:
+                        REDACTED_SECRET"Failed to sync image to WooCommerce")
+                except Exception as e:
+                    logger.error(f"Error syncing to WooCommerce: {e}")
+            
             metadata = {
                 'prompt': prompt,
                 'revised_prompt': image_data.get('revised_prompt', prompt),
-                'enable_style_buttons': True  # Enable style transformation buttons
+                'enable_style_buttons': True,  # Enable style transformation buttons
+                'woocommerce_sync': woocommerce_result is not None,
+                'woocommerce_product_id': woocommerce_result.get('product_id') if woocommerce_result else None
             }
             
             return image_bytes, metadata, False
