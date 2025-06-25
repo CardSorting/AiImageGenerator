@@ -148,22 +148,22 @@ class DiscordService:
         embed.add_field(
             name="💡 How It Works",
             value=(
-                "• Use `/image` to create your first image\n"
-                "• Use `/image` again to edit that same image\n"
+                "• Use `/image` to create images with style buttons\n"
+                "• Click style buttons for instant transformations\n"
                 "• Use `/edit` to modify uploaded images\n"
-                "• Sessions last 30 minutes of inactivity\n"
-                "• Each channel has its own editing session"
+                "• Use `/new` to start completely fresh\n"
+                "• Each operation counts towards your usage limit"
             ),
             inline=False
         )
         
         embed.add_field(
-            name="✏️ Editing Examples",
+            name="✏️ Style Options & Editing",
             value=(
-                "**Text prompts:** `make it more colorful`, `add sunset background`\n"
+                "**Quick Styles:** Pop Art, Classical, Sci-Fi, Pixel, Anime, Cartoon\n"
                 "**Image uploads:** `change this photo to anime style`\n"
                 "**With mask:** `replace the sky in this landscape`\n"
-                "**Style transfer:** `make this look like a watercolor painting`"
+                "**Fresh start:** Use `/new` for completely different images"
             ),
             inline=False
         )

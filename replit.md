@@ -74,23 +74,21 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ## Data Flow
 
-### New Image Generation
-1. **User Interaction**: User sends `/generate` command with image prompt
+### New Image Generation with Style Buttons
+1. **User Interaction**: User sends `/image` command with image prompt
 2. **Rate Limiting**: System checks if user is within usage limits
-3. **Session Check**: System checks for existing editing sessions
-4. **Image Generation**: OpenAI Responses API generates initial image
-5. **Session Creation**: New editing session is created for multi-turn capability
-6. **Response**: Bot sends generated image with edit instructions
-7. **Logging**: All activities are logged for monitoring
+3. **Image Generation**: OpenAI DALL-E generates initial image
+4. **Response**: Bot sends generated image with style transformation buttons
+5. **Style Transformation**: User clicks style buttons for instant transformations
+6. **Logging**: All activities are logged for monitoring
 
-### Image Editing Flow
-1. **User Interaction**: User sends `/generate` with edit prompt in active session
+### Reference Image Editing Flow
+1. **User Interaction**: User sends `/edit` with uploaded image and edit prompt
 2. **Rate Limiting**: System checks usage limits
-3. **Session Validation**: System retrieves existing session data
-4. **Image Editing**: OpenAI Responses API edits image using previous context
-5. **Session Update**: Session is updated with new image and metadata
-6. **Response**: Bot sends edited image with generation counter
-7. **Logging**: Edit activities are tracked
+3. **File Processing**: System downloads and validates uploaded images
+4. **Image Editing**: OpenAI Responses API edits image using reference images
+5. **Response**: Bot sends edited image with metadata
+6. **Logging**: Edit activities are tracked
 
 ## External Dependencies
 
@@ -136,6 +134,7 @@ Changelog:
 - June 25, 2025. Refactored with separation of concerns: service layer architecture
 - June 25, 2025. Improved command names: /image, /new, /finish, /status for intuitive UX
 - June 25, 2025. Added image editing with /edit command: upload images, mask support, inpainting
+- June 25, 2025. Replaced continuous editing with style transformation buttons for better UX
 ```
 
 ## User Preferences

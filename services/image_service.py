@@ -27,52 +27,45 @@ class ImageService:
         self.conversation_manager = ConversationManager()
         self.file_manager = FileManager(openai_api_key)
     
-    async def create_or_edit_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
+    async def create_new_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """
-        Create new image or edit existing one based on session state
+        Create a new image (no longer supports continuous editing)
         
         Args:
             user_id: Discord user ID
             channel_id: Discord channel ID
-            prompt: User's image prompt or edit instruction
+            prompt: User's image prompt
             
         Returns:
             Tuple of (image_bytes, metadata, is_edit)
         """
-        existing_session = self.conversation_manager.get_session(user_id, channel_id)
-        
-        if existing_session:
-            return await self._edit_existing_image(user_id, channel_id, prompt, existing_session)
-        else:
-            return await self._create_new_image(user_id, channel_id, prompt)
+        return await self._create_new_image(user_id, channel_id, prompt)
     
     async def _create_new_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
-        """Create a new image and start editing session"""
+        """Create a new image (no session management for style buttons)"""
         try:
-            logger.info(f"Creating new image for user {user_id}")
+            logger.info(f"Creating new image for user {user_id}: {prompt[:100]}...")
             
-            # Generate initial image using Responses API for multi-turn capability
-            image_data = await self.responses_generator.generate_initial_image(prompt)
+            # Generate image using standard generator for one-shot creation
+            image_data = await self.image_generator.generate_image(prompt)
             
             if not image_data:
                 return None, None, False
             
-            # Create new editing session
-            self.conversation_manager.create_session(
-                user_id, 
-                channel_id, 
-                image_data['response_id'], 
-                image_data['b64_json']
-            )
-            
-            # Convert to bytes
-            image_bytes = base64.b64decode(image_data['b64_json'])
+            # Download the image from URL
+            import aiohttp
+            async with aiohttp.ClientSession() as session:
+                async with session.get(image_data['url']) as response:
+                    if response.status == 200:
+                        image_bytes = await response.read()
+                    else:
+                        logger.error(f"Failed to download generated image: HTTP {response.status}")
+                        return None, None, False
             
             metadata = {
-                'original_prompt': prompt,
+                'prompt': prompt,
                 'revised_prompt': image_data.get('revised_prompt', prompt),
-                'generation_number': 1,
-                'is_new_session': True
+                'enable_style_buttons': True  # Enable style transformation buttons
             }
             
             return image_bytes, metadata, False

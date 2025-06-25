@@ -100,8 +100,8 @@ async def image_command(interaction: discord.Interaction, prompt: str):
     await interaction.response.defer()
     
     try:
-        # Use image service to handle creation/editing logic
-        image_bytes, metadata, is_edit = await bot.image_service.create_or_edit_image(
+        # Create new image (no longer does continuous editing)
+        image_bytes, metadata, is_edit = await bot.image_service.create_new_image(
             user_id, channel_id, prompt
         )
         
@@ -112,21 +112,19 @@ async def image_command(interaction: discord.Interaction, prompt: str):
             await interaction.followup.send(embed=embed)
             return
         
-        # Create appropriate Discord file and embed
-        filename = "edited_image.png" if is_edit else "generated_image.png"
-        file = discord.File(fp=image_bytes, filename=filename)
+        # Create Discord file and embed with style buttons
+        file = discord.File(fp=image_bytes, filename="generated_image.png")
+        embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
         
-        if is_edit:
-            embed = bot.discord_service.create_edited_image_embed(prompt, metadata, interaction.user)
-        else:
-            embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
+        # Create style transformation buttons
+        view = StyleButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.rate_limiter)
         
-        await interaction.followup.send(embed=embed, file=file)
+        await interaction.followup.send(embed=embed, file=file, view=view)
         
         # Update rate limiter
         bot.rate_limiter.record_usage(user_id)
         
-        logger.info(f"Successfully {'edited' if is_edit else 'created'} image for user {interaction.user.name}")
+        logger.info(f"Successfully created image for user {interaction.user.name}")
         
     except Exception as e:
         logger.error(f"Error in image command: {e}")
@@ -134,6 +132,104 @@ async def image_command(interaction: discord.Interaction, prompt: str):
             "An unexpected error occurred while processing your image."
         )
         await interaction.followup.send(embed=embed)
+
+class StyleButtonView(discord.ui.View):
+    """View with style transformation buttons"""
+    
+    def __init__(self, original_prompt: str, user_id: int, image_service, discord_service, rate_limiter):
+        super().__init__(timeout=600)  # 10 minutes timeout
+        self.original_prompt = original_prompt
+        self.user_id = user_id
+        self.image_service = image_service
+        self.discord_service = discord_service
+        self.rate_limiter = rate_limiter
+    
+    @discord.ui.button(label="🎨 Pop Art", style=discord.ButtonStyle.secondary)
+    async def pop_art_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_style_button(interaction, "pop_art", "Pop Art")
+    
+    @discord.ui.button(label="🏛️ Classical", style=discord.ButtonStyle.secondary)
+    async def classical_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_style_button(interaction, "classical", "Classical")
+    
+    @discord.ui.button(label="🚀 Sci-Fi", style=discord.ButtonStyle.secondary)
+    async def scifi_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_style_button(interaction, "sci_fi", "Sci-Fi")
+    
+    @discord.ui.button(label="🎮 Pixel Art", style=discord.ButtonStyle.secondary)
+    async def pixel_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_style_button(interaction, "pixel", "Pixel Art")
+    
+    @discord.ui.button(label="🌸 Anime", style=discord.ButtonStyle.secondary)
+    async def anime_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_style_button(interaction, "anime", "Anime")
+    
+    @discord.ui.button(label="😄 Cartoon", style=discord.ButtonStyle.secondary)
+    async def cartoon_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_style_button(interaction, "cartoon", "Cartoon")
+    
+    async def _handle_style_button(self, interaction: discord.Interaction, style: str, style_name: str):
+        """Handle style transformation button clicks"""
+        # Check if the user who clicked is the same as who generated the image
+        if interaction.user.id != self.user_id:
+            await interaction.response.send_message(
+                "Only the person who generated this image can apply style transformations.",
+                ephemeral=True
+            )
+            return
+        
+        # Check rate limiting
+        if not self.rate_limiter.check_rate_limit(self.user_id):
+            cooldown_time = self.rate_limiter.get_cooldown_time(self.user_id)
+            embed = self.discord_service.create_error_embed(
+                f"Please wait {cooldown_time:.0f} seconds before applying another style.",
+                is_user_error=True
+            )
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            return
+        
+        await interaction.response.defer()
+        
+        try:
+            # Apply style transformation
+            image_bytes, metadata, _ = await self.image_service.apply_style_transformation(
+                self.user_id, self.original_prompt, style, None
+            )
+            
+            if not image_bytes:
+                embed = self.discord_service.create_error_embed(
+                    f"Failed to apply {style_name} style. Please try again in a moment."
+                )
+                await interaction.followup.send(embed=embed)
+                return
+            
+            # Create new Discord file and embed
+            file = discord.File(fp=image_bytes, filename=f"{style}_styled_image.png")
+            
+            embed = discord.Embed(
+                title=f"✨ {style_name} Style Applied",
+                description=f"**Original:** {self.original_prompt}\n**Style:** {style_name}",
+                color=0xff6b35
+            )
+            embed.set_image(url=f"attachment://{style}_styled_image.png")
+            embed.set_footer(text=f"Styled for {interaction.user.display_name} • Click other buttons for more styles")
+            
+            # Create new view for additional transformations
+            new_view = StyleButtonView(self.original_prompt, self.user_id, self.image_service, self.discord_service, self.rate_limiter)
+            
+            await interaction.followup.send(embed=embed, file=file, view=new_view)
+            
+            # Update rate limiter
+            self.rate_limiter.record_usage(self.user_id)
+            
+            logger.info(f"Applied {style_name} style transformation for user {interaction.user.name}")
+            
+        except Exception as e:
+            logger.error(f"Error applying {style_name} style: {e}")
+            embed = self.discord_service.create_error_embed(
+                f"An error occurred while applying {style_name} style."
+            )
+            await interaction.followup.send(embed=embed)
 
 @bot.tree.command(name="edit", description="Edit an image using uploaded images as reference")
 @app_commands.describe(
