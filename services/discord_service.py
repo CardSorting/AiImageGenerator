@@ -28,7 +28,7 @@ class DiscordService:
         
         embed.add_field(
             name="🔥 Fresh from the Creative Hive",
-            value="Your image was generated using our buzzing AI colony, powered by Google's Gemini technology!",
+            value="Your image was generated using our buzzing AI colony, powered by DreamBeesArt.com technology!",
             inline=False
         )
         
@@ -347,11 +347,11 @@ class DiscordService:
         
         embed.add_field(
             name="🔥 Hive Technology",
-            value="Powered by Google's Gemini AI - the most advanced creative bee colony in the digital world!",
+            value="Powered by DreamBeesArt.com - the most advanced creative bee colony in the digital world!",
             inline=False
         )
         
-        embed.set_footer(text="🐝 Welcome to the hive! Every bee contributes to our growing creative community")
+        embed.set_footer(text="🐝 Welcome to DreamBeesArt.com! Every bee contributes to our growing creative community")
         
         return embed
     
