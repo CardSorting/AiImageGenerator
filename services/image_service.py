@@ -146,6 +146,52 @@ class ImageService:
         success = self.conversation_manager.end_user_session(user_id, channel_id)
         return success, session_info
     
+    async def apply_style_transformation(self, user_id: int, original_prompt: str, style: str, image_url: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
+        """Apply a style transformation to an existing image"""
+        try:
+            logger.info(f"Applying {style} style transformation for user {user_id}")
+            
+            # Create style-specific prompt
+            style_prompts = {
+                "pop_art": f"Transform this image into vibrant pop art style with bold colors, high contrast, and comic book aesthetics: {original_prompt}",
+                "classical": f"Recreate this image in classical fine art painting style with realistic details and traditional techniques: {original_prompt}",
+                "sci_fi": f"Transform this image into a futuristic sci-fi style with neon lights, cyberpunk elements, and high-tech aesthetics: {original_prompt}",
+                "pixel": f"Convert this image into detailed pixel art style with retro gaming aesthetics and blocky, pixelated appearance: {original_prompt}",
+                "anime": f"Transform this image into anime/manga art style with characteristic large eyes, expressive features, and Japanese animation aesthetics: {original_prompt}",
+                "cartoon": f"Convert this image into playful cartoon style with simplified shapes, bright colors, and animated character aesthetics: {original_prompt}"
+            }
+            
+            style_prompt = style_prompts.get(style, f"Apply {style} artistic style to: {original_prompt}")
+            
+            # Generate new image with style transformation
+            image_data = await self.image_generator.generate_image(style_prompt)
+            
+            if not image_data:
+                return None, None, True
+            
+            # Download the styled image
+            import aiohttp
+            async with aiohttp.ClientSession() as session:
+                async with session.get(image_data['url']) as response:
+                    if response.status == 200:
+                        image_bytes = await response.read()
+                    else:
+                        logger.error(f"Failed to download styled image: HTTP {response.status}")
+                        return None, None, True
+            
+            metadata = {
+                'original_prompt': original_prompt,
+                'style_applied': style,
+                'revised_prompt': style_prompt,
+                'is_style_transformation': True
+            }
+            
+            return image_bytes, metadata, True
+            
+        except Exception as e:
+            logger.error(f"Error applying style transformation: {e}")
+            return None, None, True
+    
     async def edit_image_with_reference(self, user_id: int, channel_id: int, prompt: str, 
                                         reference_images: List[Dict], mask_file_id: REDACTED_SECRET = None) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """
