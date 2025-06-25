@@ -13,11 +13,14 @@ class Config:
         # Gemini configuration
         self.gemini_api_key = os.getenv("GEMINI_API_KEY")
         
-        # WooCommerce configuration
+        # WooCommerce configuration - use Replit secrets
         self.woocommerce_store_url = os.getenv("WOOCOMMERCE_STORE_URL")
         self.woocommerce_consumer_key = os.getenv("WOOCOMMERCE_CONSUMER_KEY")
         self.woocommerce_consumer_secret = os.getenv("WOOCOMMERCE_CONSUMER_SECRET")
-        self.woocommerce_enabled = os.getenv("WOOCOMMERCE_ENABLED", "false").lower() == "true"
+        # Enable WooCommerce if all credentials are available
+        self.woocommerce_enabled = bool(self.woocommerce_store_url and 
+                                      self.woocommerce_consumer_key and 
+                                      self.woocommerce_consumer_secret)
         
         # Rate limiting configuration
         self.rate_limit_max_uses = int(os.getenv("RATE_LIMIT_MAX_USES", "3"))

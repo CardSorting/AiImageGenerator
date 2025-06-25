@@ -45,12 +45,17 @@ class AIImageBot(commands.Bot):
         # Initialize WooCommerce service if enabled
         woocommerce_service = None
         if self.config.woocommerce_enabled:
-            woocommerce_service = WooCommerceService(
-                self.config.woocommerce_store_url,
-                self.config.woocommerce_consumer_key,
-                self.config.woocommerce_consumer_secret
-            )
-            logger.info("WooCommerce integration enabled")
+            try:
+                woocommerce_service = WooCommerceService(
+                    self.config.woocommerce_store_url,
+                    self.config.woocommerce_consumer_key,
+                    self.config.woocommerce_consumer_secret
+                )
+                logger.info(f"WooCommerce integration enabled for {self.config.woocommerce_store_url}")
+            except Exception as e:
+                logger.error(f"Failed to initialize WooCommerce service: {e}")
+        else:
+            logger.info("WooCommerce integration disabled - missing credentials")
         
         self.image_service = ImageService(REDACTED_SECRET, woocommerce_service)
         self.discord_service = DiscordService()

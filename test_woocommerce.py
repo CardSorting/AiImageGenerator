@@ -13,12 +13,16 @@ load_dotenv()
 async def test_woocommerce_integration():
     """Test WooCommerce service functionality"""
     
-    # Check if WooCommerce is enabled
-    wc_enabled = os.getenv('WOOCOMMERCE_ENABLED', 'false').lower() == 'true'
+    # Check if WooCommerce credentials are available (auto-enabled if all present)
+    store_url = os.getenv('WOOCOMMERCE_STORE_URL')
+    consumer_key = os.getenv('WOOCOMMERCE_CONSUMER_KEY')
+    consumer_secret = os.getenv('WOOCOMMERCE_CONSUMER_SECRET')
+    
+    wc_enabled = bool(store_url and consumer_key and consumer_secret)
     
     if not wc_enabled:
         print("❌ WooCommerce integration is disabled")
-        print("Set WOOCOMMERCE_ENABLED=true in your .env file to enable")
+        print("Missing WooCommerce credentials in environment secrets")
         return False
     
     # Get WooCommerce credentials

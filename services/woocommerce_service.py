@@ -68,8 +68,7 @@ class WooCommerceService:
             # Upload image to WooCommerce media library
             media_id = self._upload_image_to_media(image_bytes, f"playmat_{timestamp}.png")
             if not media_id:
-                logger.error("Failed to upload image to WooCommerce media library")
-                return None
+                REDACTED_SECRET"Failed to upload image to WooCommerce media library, creating product without image")
             
             # Create product data
             product_data = {
@@ -81,10 +80,10 @@ class WooCommerceService:
                 "categories": [
                     {"name": "Playmats"}
                 ],
-                "tags": self._generate_product_tags(prompt, user_name, user_id),
+                "tags": self._generate_product_tags(user_name, user_id),
                 "images": [
                     {"id": media_id}
-                ],
+                ] if media_id else [],
                 "manage_stock": True,
                 "stock_quantity": 1,
                 "in_stock": True,
@@ -205,10 +204,9 @@ class WooCommerceService:
 <p><em>Note: This is a made-to-order item. Please allow 3-5 business days for production before shipping.</em></p>
         """
 
-    def _generate_product_tags(self, prompt: str, user_name: str, user_id: int) -> list:
-        """Generate product tags based on prompt and user"""
+    def _generate_product_tags(self, user_name: str, user_id: int) -> list:
+        """Generate product tags based on user only"""
         tags = [
-            {"name": "AI Generated"},
             {"name": "Custom Playmat"},
             {"name": "Gaming Accessories"},
             {"name": "Digital Art"},
@@ -216,38 +214,18 @@ class WooCommerceService:
             {"name": f"User {user_id}"}
         ]
         
-        # Add tags based on prompt keywords
-        prompt_lower = prompt.lower()
-        tag_keywords = {
-            'dragon': 'Dragon Art',
-            'fantasy': 'Fantasy Art', 
-            'sci-fi': 'Sci-Fi Art',
-            'landscape': 'Landscape Art',
-            'abstract': 'Abstract Art',
-            'anime': 'Anime Style',
-            'cartoon': 'Cartoon Style',
-            'realistic': 'Realistic Art',
-            'magic': 'Magic Theme',
-            'nature': 'Nature Art',
-            'space': 'Space Theme',
-            'cyberpunk': 'Cyberpunk',
-            'steampunk': 'Steampunk',
-            'medieval': 'Medieval Theme',
-            'futuristic': 'Futuristic',
-            'colorful': 'Colorful Design'
-        }
-        
-        for keyword, tag_name in tag_keywords.items():
-            if keyword in prompt_lower:
-                tags.append({"name": tag_name})
-        
         return tags
 
     def test_connection(self) -> bool:
         """Test WooCommerce API connection"""
         try:
-            response = self.wcapi.get("products", params={"per_page": 1})
-            return response.status_code == 200
+            response = self.wcapi.get("system_status")
+            if response.status_code == 200:
+                logger.info("WooCommerce API connection successful")
+                return True
+            else:
+                logger.error(f"WooCommerce API connection failed: {response.status_code} - {response.text}")
+                return False
         except Exception as e:
             logger.error(f"WooCommerce connection test failed: {e}")
             return False
