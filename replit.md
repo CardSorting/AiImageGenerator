@@ -22,7 +22,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Features**: 
   - Message content intents enabled
   - Async event handling
-  - Command prefix support
+  - Multi-turn image editing support
   - Comprehensive logging
 
 ### 2. Configuration (`config.py`)
@@ -47,14 +47,35 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Settings**: 1024x1024 resolution, standard quality
 - **Features**: Prompt validation, cleaning, and base64 image handling
 
+### 5. Responses Client (`utils/responses_client.py`)
+- **Purpose**: Handle multi-turn image generation using OpenAI's Responses API
+- **Model**: GPT-4.1-mini with image generation tool
+- **Features**: Initial image generation and iterative editing capabilities
+
+### 6. Conversation Manager (`utils/conversation_manager.py`)
+- **Purpose**: Manage multi-turn image editing sessions
+- **Implementation**: Session-based tracking with automatic cleanup
+- **Features**: 30-minute session timeout, per-channel sessions, generation counting
+
 ## Data Flow
 
-1. **User Interaction**: User sends slash command with image prompt
+### New Image Generation
+1. **User Interaction**: User sends `/generate` command with image prompt
 2. **Rate Limiting**: System checks if user is within usage limits
-3. **Prompt Processing**: Prompt is validated and cleaned
-4. **Image Generation**: OpenAI DALL-E API generates image
-5. **Response**: Bot sends generated image back to Discord channel
-6. **Logging**: All activities are logged for monitoring
+3. **Session Check**: System checks for existing editing sessions
+4. **Image Generation**: OpenAI Responses API generates initial image
+5. **Session Creation**: New editing session is created for multi-turn capability
+6. **Response**: Bot sends generated image with edit instructions
+7. **Logging**: All activities are logged for monitoring
+
+### Image Editing Flow
+1. **User Interaction**: User sends `/generate` with edit prompt in active session
+2. **Rate Limiting**: System checks usage limits
+3. **Session Validation**: System retrieves existing session data
+4. **Image Editing**: OpenAI Responses API edits image using previous context
+5. **Session Update**: Session is updated with new image and metadata
+6. **Response**: Bot sends edited image with generation counter
+7. **Logging**: Edit activities are tracked
 
 ## External Dependencies
 
@@ -95,6 +116,8 @@ The bot follows a modular Python architecture with clear separation of concerns:
 Changelog:
 - June 25, 2025. Initial setup with DALL-E 3
 - June 25, 2025. Upgraded to GPT Image (gpt-image-1) for superior image generation
+- June 25, 2025. Added multi-turn editing with OpenAI Responses API
+- June 25, 2025. Implemented session management and conversation tracking
 ```
 
 ## User Preferences

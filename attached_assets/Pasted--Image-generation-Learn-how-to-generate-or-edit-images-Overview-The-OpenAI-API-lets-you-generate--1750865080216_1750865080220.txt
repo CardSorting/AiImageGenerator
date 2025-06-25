@@ -1,0 +1,136 @@
+/
+
+Image generation
+Learn how to generate or edit images.
+Overview
+The OpenAI API lets you generate and edit images from text prompts, using the GPT Image or DALL·E models. You can access image generation capabilities through two APIs:
+
+Image API
+The Image API provides three endpoints, each with distinct capabilities:
+
+Generations: Generate images from scratch based on a text prompt
+Edits: Modify existing images using a new prompt, either partially or entirely
+Variations: Generate variations of an existing image (available with DALL·E 2 only)
+This API supports gpt-image-1 as well as dall-e-2 and dall-e-3.
+
+Responses API
+The Responses API allows you to generate images as part of conversations or multi-step flows. It supports image generation as a built-in tool, and accepts image inputs and outputs within context.
+
+Compared to the Image API, it adds:
+
+Multi-turn editing: Iteratively make high fidelity edits to images with prompting
+Streaming: Display partial images as the final output is being generated to improve perceived latency
+Flexible inputs: Accept image File IDs as input images, not just bytes
+The image generation tool in responses only supports gpt-image-1. For a list of mainline models that support calling this tool, refer to the supported models below.
+
+Choosing the right API
+If you only need to generate or edit a single image from one prompt, the Image API is your best choice.
+If you want to build conversational, editable image experiences with GPT Image or display partial images during generation, go with the Responses API.
+Both APIs let you customize output — adjust quality, size, format, compression, and enable transparent backgrounds.
+
+Model comparison
+Our latest and most advanced model for image generation is gpt-image-1, a natively multimodal language model.
+
+We recommend this model for its high-quality image generation and ability to use world knowledge in image creation. However, you can also use specialized image generation models—DALL·E 2 and DALL·E 3—with the Image API.
+
+Model	Endpoints	Use case
+DALL·E 2	Image API: Generations, Edits, Variations	Lower cost, concurrent requests, inpainting (image editing with a mask)
+DALL·E 3	Image API: Generations only	Higher image quality than DALL·E 2, support for larger resolutions
+GPT Image	Image API: Generations, Edits – Responses API support coming soon	Superior instruction following, text rendering, detailed editing, real-world knowledge
+This guide focuses on GPT Image, but you can also switch to the docs for DALL·E 2 and DALL·E 3.
+
+To ensure this model is used responsibly, you may need to complete the API Organization Verification from your developer console before using gpt-image-1.
+
+a vet with a baby otter
+Generate Images
+You can use the image generation endpoint to create images based on text prompts, or the image generation tool in the Responses API to generate images as part of a conversation.
+
+To learn more about customizing the output (size, quality, format, transparency), refer to the customize image output section below.
+
+You can set the n parameter to generate multiple images at once in a single request (by default, the API returns a single image).
+
+
+Responses API
+
+Image API
+Generate an image
+
+python
+from openai import OpenAI
+import base64
+
+client = OpenAI() 
+
+response = client.responses.create(
+    model="gpt-4.1-mini",
+    input="Generate an image of gray tabby cat hugging an otter with an orange scarf",
+    tools=[{"type": "image_generation"}],
+)
+
+# Save the image to a file
+image_data = [
+    output.result
+    for output in response.output
+    if output.type == "image_generation_call"
+]
+    
+if image_data:
+    image_base64 = image_data[0]
+    with open("otter.png", "wb") as f:
+        f.write(base64.b64decode(image_base64))
+Multi-turn image generation
+With the Responses API, you can build multi-turn conversations involving image generation either by providing image generation calls outputs within context (you can also just use the image ID), or by using the previous_response_id parameter. This makes it easy to iterate on images across multiple turns—refining prompts, applying new instructions, and evolving the visual output as the conversation progresses.
+
+
+Using previous response ID
+
+Using image ID
+Multi-turn image generation
+
+python
+from openai import OpenAI
+import base64
+
+client = OpenAI()
+
+response = client.responses.create(
+    model="gpt-4.1-mini",
+    input="Generate an image of gray tabby cat hugging an otter with an orange scarf",
+    tools=[{"type": "image_generation"}],
+)
+
+image_data = [
+    output.result
+    for output in response.output
+    if output.type == "image_generation_call"
+]
+
+if image_data:
+    image_base64 = image_data[0]
+
+    with open("cat_and_otter.png", "wb") as f:
+        f.write(base64.b64decode(image_base64))
+
+
+# Follow up
+
+response_fwup = client.responses.create(
+    model="gpt-4.1-mini",
+    previous_response_id=response.id,
+    input="Now make it look realistic",
+    tools=[{"type": "image_generation"}],
+)
+
+image_data_fwup = [
+    output.result
+    for output in response_fwup.output
+    if output.type == "image_generation_call"
+]
+
+if image_data_fwup:
+    image_base64 = image_data_fwup[0]
+    with open("cat_and_otter_realistic.png", "wb") as f:
+        f.write(base64.b64decode(image_base64))
+Result
+"Generate an image of gray tabby cat hugging an otter with an orange scarf"	A cat and an otter
+"Now make it look realistic"
