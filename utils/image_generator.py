@@ -60,7 +60,7 @@ class ImageGenerator:
             
             if response and response.data:
                 image_data = {
-                    'b64_json': response.data[0].b64_json,
+                    'url': response.data[0].url,  # DALL-E 3 returns URL by default
                     'revised_prompt': getattr(response.data[0], 'revised_prompt', cleaned_prompt),
                     'size': self.size,
                     'model': self.model
@@ -87,15 +87,15 @@ class ImageGenerator:
             OpenAI response object
         """
         try:
-            # Using GPT Image (gpt-image-1) for superior image generation
-            # This model offers better instruction following and image quality
+            # Using DALL-E 3 for high-quality image generation
+            # This model offers superior instruction following and image quality
             response = self.client.images.generate(
                 model=self.model,
                 prompt=prompt,
                 n=1,
                 size=self.size,
                 quality=self.quality,
-                response_format="b64_json"  # Get base64 encoded response
+                response_format="url"  # Get URL response (default for DALL-E 3)
             )
             return response
             

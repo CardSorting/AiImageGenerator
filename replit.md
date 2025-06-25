@@ -43,9 +43,9 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### 4. Image Generator (`utils/image_generator.py`)
 - **Purpose**: Handle AI image generation via OpenAI API
-- **Model**: GPT Image (gpt-image-1) for superior image generation
+- **Model**: DALL-E 3 for high-quality image generation
 - **Settings**: 1024x1024 resolution, standard quality
-- **Features**: Prompt validation, cleaning, and base64 image handling
+- **Features**: Prompt validation, cleaning, and URL-based image handling
 
 ### 5. Responses Client (`utils/responses_client.py`)
 - **Purpose**: Handle multi-turn image generation using OpenAI's Responses API
@@ -106,7 +106,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### Third-Party Services
 - **Discord API**: Bot hosting and user interaction
-- **OpenAI API**: AI image generation via GPT Image
+- **OpenAI API**: AI image generation via DALL-E 3
 - **Replit**: Development and hosting environment
 
 ## Deployment Strategy
