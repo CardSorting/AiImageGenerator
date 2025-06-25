@@ -81,18 +81,25 @@ The bot follows a modular Python architecture with clear separation of concerns:
 ### 11. WooCommerce Service (`services/woocommerce_service.py`)
 - **Purpose**: Sync generated images to WooCommerce store as products
 - **Features**: Product creation, image upload, categorization, pricing
-- **Integration**: Automatic syncing on image generation (optional)
+- **Integration**: Asynchronous syncing via queue system (optional)
 - **Product Details**: Creates playmat products at $34.99 with unique names and descriptions
+
+### 12. Sync Queue (`services/sync_queue.py`)
+- **Purpose**: Asynchronous queue for WooCommerce product sync operations
+- **Features**: Background processing, retry logic, job tracking, graceful failure handling
+- **Separation**: Completely decouples WooCommerce sync from image generation
+- **Reliability**: Prevents race conditions and ensures Discord responses remain fast
 
 ## Data Flow
 
-### New Image Generation with Style Buttons
+### New Image Generation with Async Sync
 1. **User Interaction**: User sends `/image` command with image prompt
 2. **Rate Limiting**: System checks if user is within usage limits
 3. **Image Generation**: Google Gemini generates initial image
-4. **Response**: Bot sends generated image with style transformation buttons
-5. **Style Transformation**: User clicks style buttons for instant transformations
-6. **Logging**: All activities are logged for monitoring
+4. **Instant Response**: Bot sends generated image with style transformation buttons immediately
+5. **Background Sync**: WooCommerce sync job queued and processed asynchronously
+6. **Style Transformation**: User clicks style buttons for instant transformations
+7. **Logging**: All activities are logged for monitoring
 
 ### Reference Image Editing Flow
 1. **User Interaction**: User sends `/edit` with uploaded image and edit prompt
@@ -164,6 +171,7 @@ Changelog:
 - June 25, 2025. Fixed WooCommerce product image upload and removed AI Generated/prompt-based tags
 - June 25, 2025. Updated to use Replit secrets instead of .env file for WooCommerce credentials
 - June 25, 2025. Improved WooCommerce error handling with silent fallback - Discord bot works regardless of WooCommerce status
+- June 25, 2025. Implemented async sync queue for complete separation of concerns - prevents race conditions between image generation and WooCommerce sync
 ```
 
 ## User Preferences

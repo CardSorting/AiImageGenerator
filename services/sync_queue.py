@@ -110,9 +110,12 @@ class SyncQueue:
             logger.info(f"Processing sync job: {job.job_id}")
             
             # Attempt WooCommerce sync
-            result = await self.woocommerce_service.sync_image_as_product(
-                job.image_bytes, job.prompt, job.user_name, job.user_id
-            )
+            if self.woocommerce_service:
+                result = await self.woocommerce_service.sync_image_as_product(
+                    job.image_bytes, job.prompt, job.user_name, job.user_id
+                )
+            else:
+                result = None
             
             if result:
                 # Success

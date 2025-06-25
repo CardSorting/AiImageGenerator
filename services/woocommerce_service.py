@@ -23,6 +23,12 @@ class WooCommerceService:
             consumer_key: WooCommerce API consumer key
             consumer_secret: WooCommerce API consumer secret
         """
+        # Ensure URL has proper scheme
+        if not store_url.startswith(('http://', 'https://')):
+            store_url = f"https://{store_url}"
+        
+        self.store_url = store_url
+        
         self.wcapi = API(
             url=store_url,
             consumer_key=consumer_key,

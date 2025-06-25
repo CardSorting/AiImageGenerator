@@ -64,6 +64,11 @@ class AIImageBot(commands.Bot):
         """Called when the bot is starting up"""
         logger.info("Bot is starting up...")
         
+        # Start WooCommerce sync queue if available
+        if self.image_service.sync_queue:
+            await self.image_service.start_sync_queue()
+            logger.info("WooCommerce sync queue started")
+        
     async def on_ready(self):
         """Called when the bot is ready"""
         logger.info(f'{self.user} has connected to Discord!')
@@ -75,6 +80,17 @@ class AIImageBot(commands.Bot):
             logger.info(f'Synced {len(synced)} command(s)')
         except Exception as e:
             logger.error(f'Failed to sync commands: {e}')
+    
+    async def close(self):
+        """Called when bot is shutting down"""
+        logger.info("Bot is shutting down...")
+        
+        # Stop WooCommerce sync queue
+        if self.image_service.sync_queue:
+            await self.image_service.stop_sync_queue()
+            logger.info("WooCommerce sync queue stopped")
+        
+        await super().close()
 
 # Create bot instance
 bot = AIImageBot()
