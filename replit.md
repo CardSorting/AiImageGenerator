@@ -78,6 +78,12 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Separation**: Clean separation of UI logic from business logic
 - **Community**: Remix functionality allows collaborative image creation
 
+### 11. WooCommerce Service (`services/woocommerce_service.py`)
+- **Purpose**: Sync generated images to WooCommerce store as products
+- **Features**: Product creation, image upload, categorization, pricing
+- **Integration**: Automatic syncing on image generation (optional)
+- **Product Details**: Creates playmat products at $34.99 with unique names and descriptions
+
 ## Data Flow
 
 ### New Image Generation with Style Buttons
@@ -121,6 +127,11 @@ The bot follows a modular Python architecture with clear separation of concerns:
 ### Configuration Requirements
 - Discord bot token (required)
 - Gemini API key (required)
+- Optional WooCommerce integration settings:
+  - WOOCOMMERCE_ENABLED=true
+  - WOOCOMMERCE_STORE_URL=https://yourstore.com
+  - WOOCOMMERCE_CONSUMER_KEY=ck_your_key_here
+  - WOOCOMMERCE_CONSUMER_SECRET=cs_your_secret_here
 - Optional rate limiting and image generation settings
 
 ### Startup Process
@@ -149,6 +160,7 @@ Changelog:
 - June 25, 2025. Updated image return modals with bee hive/bee theming and improved messaging throughout
 - June 25, 2025. Updated branding to use DreamBeesArt.com technology instead of Google Gemini references
 - June 25, 2025. Changed default aspect ratio from 1:1 to 16:9 for widescreen image generation
+- June 25, 2025. Added WooCommerce integration: auto-sync generated images as playmat products ($34.99)
 ```
 
 ## User Preferences

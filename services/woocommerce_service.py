@@ -134,18 +134,32 @@ class WooCommerceService:
     def _upload_image_to_media(self, image_bytes: bytes, filename: str) -> Optional[int]:
         """Upload image to WooCommerce media library"""
         try:
-            # Encode image as base64
-            image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+            # WooCommerce media upload using multipart form data
+            import requests
             
-            # Prepare media data
-            media_data = {
-                "title": filename.replace('.png', '').replace('_', ' ').title(),
-                "type": "image/png",
-                "source_url": f"data:image/png;base64,{image_base64}"
+            # Prepare the file for upload
+            files = {
+                'file': (filename, image_bytes, 'image/png')
             }
             
-            # Upload to media library
-            response = self.wcapi.post("media", media_data)
+            # Prepare headers with authentication
+            auth = (self.wcapi.consumer_key, self.wcapi.consumer_secret)
+            
+            # Upload URL
+            upload_url = f"{self.store_url}/wp-json/wp/v2/media"
+            
+            # Upload the file
+            response = requests.post(
+                upload_url,
+                files=files,
+                auth=auth,
+                data={
+                    'title': filename.replace('.png', '').replace('_', ' ').title(),
+                    'alt_text': f'AI Generated Playmat Design',
+                    'caption': 'Custom AI-generated artwork for gaming playmat'
+                },
+                timeout=30
+            )
             
             if response.status_code == 201:
                 media = response.json()
@@ -153,6 +167,7 @@ class WooCommerceService:
                 return media["id"]
             else:
                 logger.error(f"Failed to upload image to media: {response.status_code} - {response.text}")
+                # Fallback: try creating product without image
                 return None
                 
         except Exception as e:
