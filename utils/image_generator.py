@@ -1,39 +1,46 @@
 import asyncio
 import logging
+import tempfile
+import os
 from typing import Optional, Dict
-from openai import OpenAI
+from google import genai
+from google.genai import types
+from PIL import Image
+from io import BytesIO
+import base64
 
 logger = logging.getLogger(__name__)
 
 class ImageGenerator:
-    """Handles AI image generation using OpenAI's DALL-E API"""
+    """Handles AI image generation using Google's Gemini Imagen API"""
     
     def __init__(self, api_key: str):
         """
         Initialize the image generator
         
         Args:
-            api_key: OpenAI API key
+            api_key: Gemini API key
         """
         if not api_key:
-            raise ValueError("OpenAI API key is required")
+            raise ValueError("Gemini API key is required")
             
-        self.client = OpenAI(api_key=api_key)
+        self.client = genai.Client(api_key=api_key)
         
         # Image generation settings
-        self.model = "gpt-image-1"  # Using GPT Image for best quality
-        self.size = "1024x1024"
-        self.quality = "standard"  # standard, hd, or auto
+        self.model = "gemini-2.0-flash-preview-image-generation"  # Using Gemini for image generation
+        self.aspect_ratio = "1:1"  # 1:1, 3:4, 4:3, 9:16, 16:9
+        self.number_of_images = 1
+        self.person_generation = "allow_adult"  # dont_allow, allow_adult, allow_all
         
     async def generate_image(self, prompt: str) -> Optional[Dict]:
         """
-        Generate an image using DALL-E
+        Generate an image using Gemini
         
         Args:
             prompt: Text prompt describing the desired image
             
         Returns:
-            Dictionary with image URL and metadata, or None if failed
+            Dictionary with image data (bytes) and metadata, or None if failed
         """
         try:
             # Validate prompt
@@ -50,33 +57,33 @@ class ImageGenerator:
             
             logger.info(f"Generating image with prompt: {cleaned_prompt[:100]}...")
             
-            # Run the OpenAI API call in a thread to avoid blocking
+            # Run the Gemini API call in a thread to avoid blocking
             loop = asyncio.get_event_loop()
-            response = await loop.run_in_executor(
+            image_bytes = await loop.run_in_executor(
                 None, 
                 self._generate_image_sync, 
                 cleaned_prompt
             )
             
-            if response and response.data:
+            if image_bytes:
                 image_data = {
-                    'url': response.data[0].url,  # DALL-E 3 returns URL by default
-                    'revised_prompt': getattr(response.data[0], 'revised_prompt', cleaned_prompt),
-                    'size': self.size,
+                    'image_bytes': image_bytes,  # Direct image bytes
+                    'revised_prompt': cleaned_prompt,  # Gemini doesn't revise prompts like DALL-E
+                    'aspect_ratio': self.aspect_ratio,
                     'model': self.model
                 }
                 
                 logger.info("Image generated successfully")
                 return image_data
             else:
-                logger.error("No image data returned from OpenAI")
+                logger.error("No image data returned from Gemini")
                 return None
                 
         except Exception as e:
             logger.error(f"Error generating image: {e}")
             return None
     
-    def _generate_image_sync(self, prompt: str):
+    def _generate_image_sync(self, prompt: str) -> Optional[bytes]:
         """
         Synchronous image generation call
         
@@ -84,23 +91,41 @@ class ImageGenerator:
             prompt: Cleaned prompt for image generation
             
         Returns:
-            OpenAI response object
+            Image bytes or None if failed
         """
         try:
-            # Using DALL-E 3 for high-quality image generation
-            # This model offers superior instruction following and image quality
-            response = self.client.images.generate(
+            # Using Gemini for image generation with multimodal capabilities
+            response = self.client.models.generate_content(
                 model=self.model,
-                prompt=prompt,
-                n=1,
-                size=self.size,
-                quality=self.quality,
-                response_format="url"  # Get URL response (default for DALL-E 3)
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_modalities=['TEXT', 'IMAGE']  # Required for image generation
+                )
             )
-            return response
+            
+            if not response.candidates:
+                logger.error("No candidates returned from Gemini")
+                return None
+            
+            # Extract image data from response
+            content = response.candidates[0].content
+            if not content or not content.parts:
+                logger.error("No content parts in Gemini response")
+                return None
+            
+            # Look for image data in the response parts
+            for part in content.parts:
+                if part.inline_data and part.inline_data.data:
+                    logger.info("Successfully extracted image data from Gemini response")
+                    return part.inline_data.data
+                elif part.text:
+                    logger.info(f"Gemini text response: {part.text}")
+            
+            logger.error("No image data found in Gemini response")
+            return None
             
         except Exception as e:
-            logger.error(f"OpenAI API error: {e}")
+            logger.error(f"Gemini API error: {e}")
             raise
     
     def _clean_prompt(self, prompt: str) -> str:
@@ -117,7 +142,7 @@ class ImageGenerator:
         cleaned = prompt.strip()
         
         # Remove potentially problematic content
-        # Note: OpenAI has its own content filters, but we can add basic filtering
+        # Note: Gemini has its own content filters, but we can add basic filtering
         banned_words = [
             'nsfw', 'nude', 'naked', 'sex', 'porn', 'explicit',
             'gore', 'violence', 'blood', 'death', 'kill'
@@ -134,11 +159,15 @@ class ImageGenerator:
         if len(cleaned) > 1000:
             cleaned = cleaned[:1000].rsplit(' ', 1)[0]  # Cut at word boundary
             
+        # Add explicit image generation instruction for better results
+        if not any(word in cleaned_lower for word in ['image', 'picture', 'photo', 'generate', 'create', 'draw']):
+            cleaned = f"Generate an image of {cleaned}"
+            
         return cleaned
     
     async def test_connection(self) -> bool:
         """
-        Test the OpenAI API connection
+        Test the Gemini API connection
         
         Returns:
             True if connection successful, False otherwise
@@ -152,23 +181,60 @@ class ImageGenerator:
             logger.error(f"Connection test failed: {e}")
             return False
     
-    def update_settings(self, size: str = None, quality: str = None, model: str = None):
+    def update_settings(self, aspect_ratio: str = None, number_of_images: int = None, person_generation: str = None):
         """
         Update image generation settings
         
         Args:
-            size: Image size (1024x1024, 1792x1024, or 1024x1792 for DALL-E 3)
-            quality: Image quality (standard or hd)
-            model: Model to use (dall-e-3 or dall-e-2)
+            aspect_ratio: Image aspect ratio (1:1, 3:4, 4:3, 9:16, 16:9)
+            number_of_images: Number of images to generate (1-4)
+            person_generation: Person generation setting (dont_allow, allow_adult, allow_all)
         """
-        if size and size in ["1024x1024", "1792x1024", "1024x1792"]:
-            self.size = size
-            logger.info(f"Updated image size to {size}")
+        if aspect_ratio and aspect_ratio in ["1:1", "3:4", "4:3", "9:16", "16:9"]:
+            self.aspect_ratio = aspect_ratio
+            logger.info(f"Updated aspect ratio to {aspect_ratio}")
             
-        if quality and quality in ["standard", "hd"]:
-            self.quality = quality
-            logger.info(f"Updated image quality to {quality}")
+        if number_of_images and 1 <= number_of_images <= 4:
+            self.number_of_images = number_of_images
+            logger.info(f"Updated number of images to {number_of_images}")
             
-        if model and model in ["gpt-image-1", "dall-e-3", "dall-e-2"]:
-            self.model = model
-            logger.info(f"Updated model to {model}")
+        if person_generation and person_generation in ["dont_allow", "allow_adult", "allow_all"]:
+            self.person_generation = person_generation
+            logger.info(f"Updated person generation to {person_generation}")
+    
+    def generate_image_with_imagen(self, prompt: str) -> Optional[bytes]:
+        """
+        Generate image using Imagen models (for specialized high-quality generation)
+        
+        Args:
+            prompt: Text prompt describing the desired image
+            
+        Returns:
+            Image bytes or None if failed
+        """
+        try:
+            # Use Imagen 4 for specialized high-quality image generation
+            response = self.client.models.generate_images(
+                model='imagen-4.0-generate-preview-06-06',
+                prompt=prompt,
+                config=types.GenerateImagesConfig(
+                    number_of_images=self.number_of_images,
+                    aspect_ratio=self.aspect_ratio,
+                    person_generation=self.person_generation
+                )
+            )
+            
+            if response.generated_images:
+                # Return the first generated image as bytes
+                image = response.generated_images[0].image
+                
+                # Convert PIL Image to bytes
+                img_buffer = BytesIO()
+                image.save(img_buffer, format='PNG')
+                return img_buffer.getvalue()
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"Imagen API error: {e}")
+            return None

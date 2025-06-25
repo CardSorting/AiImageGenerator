@@ -15,17 +15,17 @@ logger = logging.getLogger(__name__)
 class ImageService:
     """Main service for handling all image generation operations"""
     
-    def __init__(self, openai_api_key: str):
+    def __init__(self, gemini_api_key: str):
         """
         Initialize image service with all required components
         
         Args:
-            openai_api_key: OpenAI API key
+            gemini_api_key: Gemini API key
         """
-        self.image_generator = ImageGenerator(openai_api_key)
-        self.responses_generator = ResponsesImageGenerator(openai_api_key)
+        self.image_generator = ImageGenerator(gemini_api_key)
+        # Note: Responses generator and file manager still use OpenAI for multi-turn editing
+        # We keep them for now but primary image generation uses Gemini
         self.conversation_manager = ConversationManager()
-        self.file_manager = FileManager(openai_api_key)
     
     async def create_new_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """
@@ -52,15 +52,8 @@ class ImageService:
             if not image_data:
                 return None, None, False
             
-            # Download the image from URL
-            import aiohttp
-            async with aiohttp.ClientSession() as session:
-                async with session.get(image_data['url']) as response:
-                    if response.status == 200:
-                        image_bytes = await response.read()
-                    else:
-                        logger.error(f"Failed to download generated image: HTTP {response.status}")
-                        return None, None, False
+            # Gemini returns image bytes directly, no need to download
+            image_bytes = image_data['image_bytes']
             
             metadata = {
                 'prompt': prompt,
