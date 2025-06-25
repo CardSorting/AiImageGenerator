@@ -8,20 +8,24 @@ from woocommerce import API
 import base64
 import io
 from datetime import datetime
+from .wordpress_media_service import WordPressMediaService
 
 logger = logging.getLogger(__name__)
 
 class WooCommerceService:
     """Service for syncing images to WooCommerce as playmat products"""
     
-    def __init__(self, store_url: str, consumer_key: str, consumer_secret: str):
+    def __init__(self, store_url: str, consumer_key: str, consumer_secret: str, 
+                 wp_username: REDACTED_SECRET = None, wp_password: REDACTED_SECRET = None):
         """
-        Initialize WooCommerce service
+        Initialize WooCommerce service with optional WordPress media upload capability
         
         Args:
             store_url: WooCommerce store URL
             consumer_key: WooCommerce API consumer key
             consumer_secret: WooCommerce API consumer secret
+            wp_username: WordPress username for media uploads (optional)
+            wp_password: WordPress application password for media uploads (optional)
         """
         # Ensure URL has proper scheme
         if not store_url.startswith(('http://', 'https://')):
@@ -37,8 +41,21 @@ class WooCommerceService:
             wp_api=True,
             timeout=30
         )
-        self.store_url = store_url
+        
+        # Initialize WordPress media service for proper image uploads
+        self.media_service = WordPressMediaService(
+            store_url=store_url,
+            username=wp_username,
+            password=wp_password,
+            consumer_key=consumer_key,
+            consumer_secret=consumer_secret
+        )
+        
         logger.info(f"WooCommerce service initialized for {store_url}")
+        if wp_username and wp_password:
+            logger.info("WordPress media upload capability enabled")
+        else:
+            logger.info("WordPress media upload will use fallback method")
 
     async def sync_image_as_product(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int) -> Optional[Dict[str, Any]]:
         """
@@ -63,24 +80,53 @@ class WooCommerceService:
             return None
 
     def _sync_image_sync(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int) -> Optional[Dict[str, Any]]:
-        """Synchronous image sync to WooCommerce"""
+        """Synchronous image sync to WooCommerce with proper image handling"""
         try:
             # Generate unique product name
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             product_name = f"AI Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''} - {timestamp}"
             
-            # Convert image to base64 for embedding in description
-            import base64
-            image_base64 = base64.b64encode(image_bytes).decode('utf-8')
-            
-            # Generate product description with embedded image
-            product_description = self._generate_product_description(prompt, user_name, image_base64)
-            
-            # Try to upload image, but continue without it if it fails
-            media_result = self._upload_image_to_media(image_bytes, f"playmat_{timestamp}.png")
-            
-            # Create product without images initially
+            # Attempt proper WordPress media upload first
             images_data = []
+            media_upload_success = False
+            
+            try:
+                # Use asyncio to run the async media upload
+                import asyncio
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                
+                media_result = loop.run_until_complete(
+                    self.media_service.upload_image(
+                        image_bytes=image_bytes,
+                        filename=f"playmat_{timestamp}.png",
+                        alt_text=f"AI Generated Playmat: {prompt[:100]}",
+                        title=f"Playmat {timestamp}"
+                    )
+                )
+                
+                if media_result:
+                    # Successfully uploaded to WordPress media library
+                    images_data = [{
+                        'id': media_result['id'],
+                        'src': media_result['url'],
+                        'name': media_result['title'],
+                        'alt': media_result['alt_text']
+                    }]
+                    media_upload_success = True
+                    logger.info(f"Successfully uploaded image to WordPress media library: {media_result['id']}")
+                    
+            except Exception as media_error:
+                REDACTED_SECRETf"WordPress media upload failed: {media_error}")
+                logger.info("Proceeding without image upload")
+            
+            # Generate product description (without embedded base64 if media upload succeeded)
+            if media_upload_success:
+                product_description = self._generate_product_description(prompt, user_name)
+            else:
+                # Fallback to embedded base64 image in description
+                image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+                product_description = self._generate_product_description(prompt, user_name, image_base64)
             
             # Create product data (with or without image)
             product_data = {
@@ -182,7 +228,7 @@ class WooCommerceService:
             logger.error(f"Error creating external image reference: {e}")
             return None
 
-    def _generate_product_description(self, prompt: str, user_name: str, image_base64: str = None) -> str:
+    def _generate_product_description(self, prompt: str, user_name: str, image_base64: REDACTED_SECRET = None) -> str:
         """Generate detailed product description with optional embedded image"""
         
         # Add embedded image if provided
