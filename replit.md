@@ -186,6 +186,9 @@ Changelog:
 - June 25, 2025. Implemented WordPress media upload separation of concerns - created dedicated WordPressMediaService for proper image uploads to media library
 - June 25, 2025. Added multi-tiered image handling: WordPress media upload (with authentication) and base64 fallback for robust operation
 - June 25, 2025. Diagnosed WordPress media upload authentication requirements - system works with WooCommerce credentials but needs WordPress application password for media uploads
+- June 25, 2025. Removed AI references from product titles and descriptions - now uses "Custom Art Playmat" branding instead of "AI Art Playmat"
+- June 25, 2025. Removed user IDs from product tags for cleaner product organization
+- June 25, 2025. Added standard shipping class to all products for consistent shipping handling
 ```
 
 ## User Preferences

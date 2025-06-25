@@ -84,7 +84,7 @@ class WooCommerceService:
         try:
             # Generate unique product name
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            product_name = f"AI Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''} - {timestamp}"
+            product_name = f"Custom Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''} - {timestamp}"
             
             # Attempt proper WordPress media upload first
             images_data = []
@@ -128,7 +128,7 @@ class WooCommerceService:
                 "type": "simple",
                 "regular_price": "34.99",
                 "description": product_description,
-                "short_description": f"Unique AI-generated playmat created from: '{prompt[:100]}{'...' if len(prompt) > 100 else ''}'",
+                "short_description": f"Unique custom playmat featuring: '{prompt[:100]}{'...' if len(prompt) > 100 else ''}'",
                 "categories": [
                     {"name": "Playmats"}
                 ],
@@ -138,6 +138,7 @@ class WooCommerceService:
                 "stock_quantity": 1,
                 "in_stock": True,
                 "status": "publish",
+                "shipping_class": "standard",
                 "meta_data": [
                     {
                         "key": "_discord_user_id",
@@ -313,7 +314,7 @@ class WooCommerceService:
             image_data = {
                 'src': external_url,
                 'name': filename.replace('.png', '').replace('_', ' ').title(),
-                'alt': 'AI Generated Playmat Design'
+                'alt': 'Custom Playmat Design'
             }
             
             logger.info(f"Created external image reference: {external_url}")
@@ -329,14 +330,14 @@ class WooCommerceService:
         # Add embedded image if provided
         image_html = ""
         if image_base64:
-            image_html = f'<img src="data:image/png;base64,{image_base64}" alt="AI Generated Playmat Design" style="max-width: 100%; height: auto; margin: 20px 0; border: 1px solid #ddd; border-radius: 8px;" />'
+            image_html = f'<img src="data:image/png;base64,{image_base64}" alt="Custom Playmat Design" style="max-width: 100%; height: auto; margin: 20px 0; border: 1px solid #ddd; border-radius: 8px;" />'
         
         return f"""
-<h2>🎨 Custom AI-Generated Playmat</h2>
+<h2>🎨 Custom Art Playmat</h2>
 
 {image_html}
 
-<p>This unique playmat features artwork created using cutting-edge AI technology, bringing your imagination to life on a high-quality gaming surface.</p>
+<p>This unique playmat features custom artwork designed from your creative vision, bringing imagination to life on a high-quality gaming surface.</p>
 
 <h3>✨ Product Details:</h3>
 <ul>
@@ -345,7 +346,7 @@ class WooCommerceService:
 <li><strong>Size:</strong> Standard playmat dimensions</li>
 <li><strong>Material:</strong> Premium rubber base with smooth cloth top</li>
 <li><strong>Print Quality:</strong> High-resolution digital printing</li>
-<li><strong>Uniqueness:</strong> One-of-a-kind AI-generated artwork</li>
+<li><strong>Uniqueness:</strong> One-of-a-kind custom artwork</li>
 </ul>
 
 <h3>🎮 Perfect For:</h3>
@@ -357,7 +358,7 @@ class WooCommerceService:
 </ul>
 
 <h3>🌟 Why Choose This Playmat:</h3>
-<p>Each playmat is a unique piece of digital art, created through advanced AI image generation. No two are exactly alike, making this a truly special addition to your gaming collection.</p>
+<p>Each playmat is a unique piece of digital art, created through advanced design technology. No two are exactly alike, making this a truly special addition to your gaming collection.</p>
 
 <p><em>Note: This is a made-to-order item. Please allow 3-5 business days for production before shipping.</em></p>
         """
@@ -368,8 +369,7 @@ class WooCommerceService:
             {"name": "Custom Playmat"},
             {"name": "Gaming Accessories"},
             {"name": "Digital Art"},
-            {"name": f"Created by {user_name}"},
-            {"name": f"User {user_id}"}
+            {"name": f"Created by {user_name}"}
         ]
         
         return tags
