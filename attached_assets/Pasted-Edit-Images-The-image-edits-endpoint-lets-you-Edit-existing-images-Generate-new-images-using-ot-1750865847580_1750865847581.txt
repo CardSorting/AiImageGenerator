@@ -1,0 +1,67 @@
+Edit Images
+The image edits endpoint lets you:
+• Edit existing images
+• Generate new images using other images as a reference
+• Edit parts of an image by uploading an image and mask indicating which areas should be replaced (a process known as inpainting)
+Create a new image using image references
+You can use one or more images as a reference to generate a new image.
+In this example, we'll use 4 input images to generate a new image of a gift basket containing the items in the reference images.
+
+• 
+Responses APIImage API
+With the Responses API, you can provide input images in 2 different ways:
+• By providing an image as a Base64-encoded data URL
+• By providing a file ID (created with the Files API)
+We're actively working on supporting fully qualified URLs to image files as input as well.
+Create a File
+Create a base64 encoded image
+Edit an image
+pythonjavascriptpython
+1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 from openai import OpenAI import base64 client = OpenAI() prompt = """Generate a photorealistic image of a gift basket on a white background labeled 'Relax & Unwind' with a ribbon and handwriting-like font, containing all the items in the reference pictures.""" base64_image1 = encode_image("body-lotion.png") base64_image2 = encode_image("soap.png") file_id1 = create_file("body-lotion.png") file_id2 = create_file("incense-kit.png") response = client.responses.create( model="gpt-4.1", input=[ { "role": "user", "content": [ {"type": "input_text", "text": prompt}, { "type": "input_image", "image_url": f"data:image/jpeg;base64,{base64_image1}", }, { "type": "input_image", "image_url": f"data:image/jpeg;base64,{base64_image2}", }, { "type": "input_image", "file_id": file_id1, }, { "type": "input_image", "file_id": file_id2, } ], } ], tools=[{"type": "image_generation"}], ) image_generation_calls = [ output for output in response.output if output.type == "image_generation_call" ] image_data = [output.result for output in image_generation_calls] if image_data: image_base64 = image_data[0] with open("gift-basket.png", "wb") as f: f.write(base64.b64decode(image_base64)) else: print(response.output.content)
+Edit an image using a mask (inpainting)
+You can provide a mask to indicate which part of the image should be edited.
+When using a mask with GPT Image, additional instructions are sent to the model to help guide the editing process accordingly.
+Unlike with DALL·E 2, masking with GPT Image is entirely prompt-based. This means the model uses the mask as guidance, but may not follow its exact shape with complete precision.
+If you provide multiple input images, the mask will be applied to the first image.
+Responses APIImage API
+Edit an image with a mask
+pythonjavascriptpython
+1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 from openai import OpenAI client = OpenAI() fileId = create_file("sunlit_lounge.png") maskId = create_file("mask.png") response = client.responses.create( model="gpt-4o", input=[ { "role": "user", "content": [ { "type": "input_text", "text": "generate an image of the same sunlit indoor lounge area with a pool but the pool should contain a flamingo", }, { "type": "input_image", "file_id": fileId, } ], }, ], tools=[ { "type": "image_generation", "quality": "high", "input_image_mask": { "file_id": maskId, }, }, ], ) image_data = [ output.result for output in response.output if output.type == "image_generation_call" ] if image_data: image_base64 = image_data[0] with open("lounge.png", "wb") as f: f.write(base64.b64decode(image_base64))
+• ImageMaskOutput
+Prompt: a sunlit indoor lounge area with a pool containing a flamingo
+Mask requirements
+The image to edit and mask must be of the same format and size (less than 50MB in size).
+The mask image must also contain an alpha channel. If you're using an image editing tool to create the mask, make sure to save the mask with an alpha channel.
+Add an alpha channel to a black and white mask
+Customize Image Output
+You can configure the following output options:
+• Size: Image dimensions (e.g., 1024x1024, 1024x1536)
+• Quality: Rendering quality (e.g. low, medium, high)
+• Format: File output format
+• Compression: Compression level (0-100%) for JPEG and WebP formats
+• Background: Transparent or opaque
+size, quality, and background support the auto option, where the model will automatically select the best option based on the prompt.
+Size and quality options
+Square images with standard quality are the fastest to generate. The default size is 1024x1024 pixels.
+Available sizes
+• 1024x1024 (square)
+• 1536x1024 (landscape)
+• 1024x1536 (portrait)
+• auto (default)
+Quality options
+• low
+• medium
+• high
+• auto (default)
+Output format
+The Image API returns base64-encoded image data. The default format is png, but you can also request jpeg or webp.
+If using jpeg or webp, you can also specify the output_compression parameter to control the compression level (0-100%). For example, output_compression=50 will compress the image by 50%.
+Using jpeg is faster than png, so you should prioritize this format if latency is a concern.
+Transparency
+The gpt-image-1 model supports transparent backgrounds. To enable transparency, set the background parameter to transparent.
+It is only supported with the png and webp output formats.
+Transparency works best when setting the quality to medium or high.
+Responses APIImage API
+Generate an image with a transparent background
+pythonjavascriptpython
+1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 import openai import base64 response = openai.responses.create( model="gpt-4.1-mini", input="Draw a 2D pixel art style sprite sheet of a tabby gray cat", tools=[ { "type": "image_generation", "background": "transparent", "quality": "high", } ], ) image_data = [ output.result for output in response.output if output.type == "image_generation_call" ] if image_data: image_base64 = image_data[0] with open("sprite.png", "wb") as f: f.write(base64.b64decode(image_base64))

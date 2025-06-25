@@ -4,10 +4,11 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from typing import Optional, Dict, Tuple
+from typing import Optional, Dict, Tuple, List
 from utils.image_generator import ImageGenerator
 from utils.responses_client import ResponsesImageGenerator
 from utils.conversation_manager import ConversationManager
+from utils.file_manager import FileManager
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ class ImageService:
         self.image_generator = ImageGenerator(openai_api_key)
         self.responses_generator = ResponsesImageGenerator(openai_api_key)
         self.conversation_manager = ConversationManager()
+        self.file_manager = FileManager(openai_api_key)
     
     async def create_or_edit_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """
@@ -150,6 +152,76 @@ class ImageService:
         
         success = self.conversation_manager.end_user_session(user_id, channel_id)
         return success, session_info
+    
+    async def edit_image_with_reference(self, user_id: int, channel_id: int, prompt: str, 
+                                        reference_images: List[Dict], mask_file_id: REDACTED_SECRET = None) -> Tuple[Optional[bytes], Optional[Dict], bool]:
+        """
+        Edit an image using reference images and optional mask
+        
+        Args:
+            user_id: Discord user ID
+            channel_id: Discord channel ID
+            prompt: Edit instruction
+            reference_images: List of image data dicts with file_id and/or base64
+            mask_file_id: Optional mask file ID for inpainting
+            
+        Returns:
+            Tuple of (image_bytes, metadata, is_edit)
+        """
+        try:
+            logger.info(f"Editing image with {len(reference_images)} reference(s) for user {user_id}")
+            
+            # Use the enhanced responses generator for image editing
+            image_data = await self.responses_generator.edit_image_with_references(
+                prompt, reference_images, mask_file_id
+            )
+            
+            if not image_data:
+                return None, None, True
+            
+            # Convert to bytes
+            image_bytes = base64.b64decode(image_data['b64_json'])
+            
+            metadata = {
+                'edit_instruction': prompt,
+                'revised_prompt': image_data.get('revised_prompt', prompt),
+                'reference_count': len(reference_images),
+                'has_mask': mask_file_id is not None,
+                'is_reference_edit': True
+            }
+            
+            return image_bytes, metadata, True
+            
+        except Exception as e:
+            logger.error(f"Error editing image with references: {e}")
+            return None, None, True
+    
+    async def process_attachments(self, attachments) -> Tuple[List[Dict], REDACTED_SECRET]:
+        """
+        Process Discord attachments for image editing
+        
+        Args:
+            attachments: List of Discord attachment objects
+            
+        Returns:
+            Tuple of (processed_images, error_message)
+        """
+        processed_images = []
+        
+        for attachment in attachments:
+            file_id, base64_string, error = await self.file_manager.process_discord_attachment(attachment)
+            
+            if error:
+                return [], error
+            
+            processed_images.append({
+                'file_id': file_id,
+                'base64': base64_string,
+                'filename': attachment.filename,
+                'size': attachment.size
+            })
+        
+        return processed_images, None
     
     def get_service_stats(self) -> Dict:
         """Get overall service statistics"""

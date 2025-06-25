@@ -191,6 +191,109 @@ class ResponsesImageGenerator:
             
         return cleaned
     
+    async def edit_image_with_references(self, prompt: str, reference_images: List[Dict], 
+                                         mask_file_id: REDACTED_SECRET = None) -> Optional[Dict]:
+        """
+        Edit images using reference images and optional mask
+        
+        Args:
+            prompt: Edit instruction
+            reference_images: List of image data with file_id and/or base64
+            mask_file_id: Optional mask file ID for inpainting
+            
+        Returns:
+            Dictionary with response data or None if failed
+        """
+        try:
+            cleaned_prompt = self._clean_prompt(prompt)
+            logger.info(f"Editing image with references: {cleaned_prompt[:100]}...")
+            
+            loop = asyncio.get_event_loop()
+            response = await loop.run_in_executor(
+                None,
+                self._edit_with_references_sync,
+                cleaned_prompt,
+                reference_images,
+                mask_file_id
+            )
+            
+            if response and response.output:
+                image_calls = [
+                    output for output in response.output
+                    if output.type == "image_generation_call"
+                ]
+                
+                if image_calls:
+                    image_call = image_calls[0]
+                    return {
+                        'response_id': response.id,
+                        'image_call_id': image_call.id,
+                        'b64_json': image_call.result,
+                        'revised_prompt': getattr(image_call, 'revised_prompt', cleaned_prompt),
+                        'status': image_call.status
+                    }
+            
+            logger.error("No image data returned from reference edit request")
+            return None
+            
+        except Exception as e:
+            logger.error(f"Error editing image with references: {e}")
+            return None
+    
+    def _edit_with_references_sync(self, prompt: str, reference_images: List[Dict], mask_file_id: REDACTED_SECRET):
+        """
+        Synchronous image editing with references
+        
+        Args:
+            prompt: Edit instruction
+            reference_images: List of image data
+            mask_file_id: Optional mask file ID
+            
+        Returns:
+            OpenAI response object
+        """
+        try:
+            # Build input content array
+            content = [
+                {
+                    "type": "input_text",
+                    "text": prompt
+                }
+            ]
+            
+            # Add reference images
+            for img_data in reference_images:
+                if img_data.get('file_id'):
+                    content.append({
+                        "type": "input_image",
+                        "file_id": img_data['file_id']
+                    })
+                elif img_data.get('base64'):
+                    content.append({
+                        "type": "input_image",
+                        "image_url": f"data:image/png;base64,{img_data['base64']}"
+                    })
+            
+            # Prepare tools with optional mask
+            tools = [{"type": "image_generation"}]
+            if mask_file_id:
+                tools[0]["input_image_mask"] = {"file_id": mask_file_id}
+            
+            response = self.client.responses.create(
+                model=self.model,
+                input=[{
+                    "role": "user",
+                    "content": content
+                }],
+                tools=tools
+            )
+            
+            return response
+            
+        except Exception as e:
+            logger.error(f"OpenAI Responses API reference edit error: {e}")
+            raise
+    
     async def test_connection(self) -> bool:
         """
         Test the OpenAI Responses API connection

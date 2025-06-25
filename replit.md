@@ -67,6 +67,11 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Features**: Creates embeds, manages Discord responses, standardized error handling
 - **Separation**: Pure Discord presentation layer
 
+### 9. File Manager (`utils/file_manager.py`)
+- **Purpose**: Handle Discord attachments and OpenAI Files API integration
+- **Features**: Download attachments, file validation, base64 encoding, OpenAI file creation
+- **Support**: Image format validation, file size limits, temporary file management
+
 ## Data Flow
 
 ### New Image Generation
@@ -130,6 +135,7 @@ Changelog:
 - June 25, 2025. Implemented session management and conversation tracking
 - June 25, 2025. Refactored with separation of concerns: service layer architecture
 - June 25, 2025. Improved command names: /image, /new, /finish, /status for intuitive UX
+- June 25, 2025. Added image editing with /edit command: upload images, mask support, inpainting
 ```
 
 ## User Preferences

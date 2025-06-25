@@ -138,6 +138,7 @@ class DiscordService:
             value=(
                 "`/image <description>` - Create new image or edit current one\n"
                 "`/new <description>` - Start fresh with a new image\n"
+                "`/edit <description> <image>` - Edit an uploaded image\n"
                 "`/status` - Check your usage and active projects\n"
                 "`/finish` - Complete your current editing session"
             ),
@@ -149,6 +150,7 @@ class DiscordService:
             value=(
                 "• Use `/image` to create your first image\n"
                 "• Use `/image` again to edit that same image\n"
+                "• Use `/edit` to modify uploaded images\n"
                 "• Sessions last 30 minutes of inactivity\n"
                 "• Each channel has its own editing session"
             ),
@@ -158,10 +160,10 @@ class DiscordService:
         embed.add_field(
             name="✏️ Editing Examples",
             value=(
-                "• `make it more colorful and vibrant`\n"
-                "• `add a sunset background`\n"
-                "• `change the style to watercolor painting`\n"
-                "• `remove the background, make it transparent`"
+                "**Text prompts:** `make it more colorful`, `add sunset background`\n"
+                "**Image uploads:** `change this photo to anime style`\n"
+                "**With mask:** `replace the sky in this landscape`\n"
+                "**Style transfer:** `make this look like a watercolor painting`"
             ),
             inline=False
         )
@@ -170,9 +172,10 @@ class DiscordService:
             name="⚡ Pro Tips",
             value=(
                 "• Be specific with your descriptions\n"
+                "• Upload high-quality reference images\n"
+                "• Use masks for precise editing areas\n"
                 "• Try different art styles and moods\n"
-                "• Edit step-by-step for best results\n"
-                "• Use `/new` if you want to start completely over"
+                "• Use `/new` to start completely over"
             ),
             inline=False
         )
