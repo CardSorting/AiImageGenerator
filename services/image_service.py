@@ -9,6 +9,7 @@ from utils.image_generator import ImageGenerator
 from utils.responses_client import ResponsesImageGenerator
 from utils.conversation_manager import ConversationManager
 from utils.file_manager import FileManager
+from .sync_queue import SyncQueue
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,9 @@ class ImageService:
         # We keep them for now but primary image generation uses Gemini
         self.conversation_manager = ConversationManager()
         self.woocommerce_service = woocommerce_service
+        
+        # Initialize sync queue for WooCommerce operations
+        self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None
     
     async def create_new_image(self, user_id: int, channel_id: int, prompt: str, user_name: str = None) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """
@@ -60,27 +64,23 @@ class ImageService:
             # Gemini returns image bytes directly, no need to download
             image_bytes = image_data['image_bytes']
             
-            # Sync to WooCommerce if service is available
-            woocommerce_result = None
-            if self.woocommerce_service and user_name:
+            # Queue WooCommerce sync (non-blocking)
+            sync_job_id = None
+            if self.sync_queue and user_name:
                 try:
-                    logger.info(f"Syncing image to WooCommerce for user {user_name}")
-                    woocommerce_result = await self.woocommerce_service.sync_image_as_product(
+                    sync_job_id = await self.sync_queue.add_sync_job(
                         image_bytes, prompt, user_name, user_id
                     )
-                    if woocommerce_result:
-                        logger.info(f"Successfully synced to WooCommerce: Product ID {woocommerce_result['product_id']}")
-                    else:
-                        REDACTED_SECRET"Failed to sync image to WooCommerce")
+                    logger.info(f"Queued WooCommerce sync job: {sync_job_id}")
                 except Exception as e:
-                    logger.error(f"Error syncing to WooCommerce: {e}")
+                    REDACTED_SECRETf"Failed to queue WooCommerce sync: {e}")
             
             metadata = {
                 'prompt': prompt,
                 'revised_prompt': image_data.get('revised_prompt', prompt),
                 'enable_style_buttons': True,  # Enable style transformation buttons
-                'woocommerce_sync': woocommerce_result is not None,
-                'woocommerce_product_id': woocommerce_result.get('product_id') if woocommerce_result else None
+                'sync_job_id': sync_job_id,  # Track sync job instead of immediate result
+                'woocommerce_enabled': self.sync_queue is not None
             }
             
             return image_bytes, metadata, False
@@ -88,6 +88,37 @@ class ImageService:
         except Exception as e:
             logger.error(f"Error creating new image: {e}")
             return None, None, False
+    
+    async def start_sync_queue(self):
+        """Start the WooCommerce sync queue worker"""
+        if self.sync_queue:
+            await self.sync_queue.start()
+            logger.info("WooCommerce sync queue started")
+    
+    async def stop_sync_queue(self):
+        """Stop the WooCommerce sync queue worker"""
+        if self.sync_queue:
+            await self.sync_queue.stop()
+            logger.info("WooCommerce sync queue stopped")
+    
+    def get_sync_status(self, job_id: str) -> Optional[Dict]:
+        """Get status of a WooCommerce sync job"""
+        if self.sync_queue:
+            return self.sync_queue.get_job_status(job_id)
+        return None
+    
+    def get_sync_stats(self) -> Dict:
+        """Get WooCommerce sync queue statistics"""
+        if self.sync_queue:
+            return self.sync_queue.get_queue_stats()
+        return {
+            'queue_size': 0,
+            'running': False,
+            'processed_jobs': 0,
+            'successful_jobs': 0,
+            'failed_jobs': 0,
+            'woocommerce_enabled': False
+        }
     
     async def _edit_existing_image(self, user_id: int, channel_id: int, prompt: str, session) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """Edit existing image in active session"""

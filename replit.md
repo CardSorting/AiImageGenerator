@@ -163,6 +163,7 @@ Changelog:
 - June 25, 2025. Added WooCommerce integration: auto-sync generated images as playmat products ($34.99)
 - June 25, 2025. Fixed WooCommerce product image upload and removed AI Generated/prompt-based tags
 - June 25, 2025. Updated to use Replit secrets instead of .env file for WooCommerce credentials
+- June 25, 2025. Improved WooCommerce error handling with silent fallback - Discord bot works regardless of WooCommerce status
 ```
 
 ## User Preferences
