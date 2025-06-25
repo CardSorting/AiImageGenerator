@@ -57,6 +57,16 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Implementation**: Session-based tracking with automatic cleanup
 - **Features**: 30-minute session timeout, per-channel sessions, generation counting
 
+### 7. Image Service (`services/image_service.py`)
+- **Purpose**: Main service layer for image operations
+- **Features**: Orchestrates image generation and editing workflows
+- **Separation**: Handles business logic independent of Discord interactions
+
+### 8. Discord Service (`services/discord_service.py`)
+- **Purpose**: Discord-specific UI and interaction handling
+- **Features**: Creates embeds, manages Discord responses, standardized error handling
+- **Separation**: Pure Discord presentation layer
+
 ## Data Flow
 
 ### New Image Generation
@@ -118,6 +128,8 @@ Changelog:
 - June 25, 2025. Upgraded to GPT Image (gpt-image-1) for superior image generation
 - June 25, 2025. Added multi-turn editing with OpenAI Responses API
 - June 25, 2025. Implemented session management and conversation tracking
+- June 25, 2025. Refactored with separation of concerns: service layer architecture
+- June 25, 2025. Improved command names: /image, /new, /finish, /status for intuitive UX
 ```
 
 ## User Preferences

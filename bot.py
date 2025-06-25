@@ -9,9 +9,8 @@ from dotenv import load_dotenv
 
 from config import Config
 from utils.rate_limiter import RateLimiter
-from utils.image_generator import ImageGenerator
-from utils.responses_client import ResponsesImageGenerator
-from utils.conversation_manager import ConversationManager
+from services.image_service import ImageService
+from services.discord_service import DiscordService
 
 # Load environment variables
 load_dotenv()
@@ -40,9 +39,8 @@ class AIImageBot(commands.Bot):
         
         self.config = Config()
         self.rate_limiter = RateLimiter()
-        self.image_generator = ImageGenerator(REDACTED_SECRET)
-        self.responses_generator = ResponsesImageGenerator(REDACTED_SECRET)
-        self.conversation_manager = ConversationManager()
+        self.image_service = ImageService(REDACTED_SECRET)
+        self.discord_service = DiscordService()
         
     async def setup_hook(self):
         """Called when the bot is starting up"""
@@ -63,45 +61,49 @@ class AIImageBot(commands.Bot):
 # Create bot instance
 bot = AIImageBot()
 
-@bot.tree.command(name="generate", description="Generate an AI image using DALL-E")
-@app_commands.describe(prompt="Describe the image you want to generate")
-async def generate_image(interaction: discord.Interaction, prompt: str):
-    """Generate an AI image using DALL-E based on user prompt"""
+@bot.tree.command(name="image", description="Create a new image or edit your current one")
+@app_commands.describe(prompt="Describe the image you want or how to edit your current image")
+async def image_command(interaction: discord.Interaction, prompt: str):
+    """Create a new image or edit your current one"""
+    
+    user_id = interaction.user.id
+    channel_id = interaction.channel_id
     
     # Check rate limiting
-    user_id = interaction.user.id
     if not bot.rate_limiter.check_rate_limit(user_id):
         cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
-        await interaction.response.send_message(
-            f"⏰ You're being rate limited! Please wait {cooldown_time:.0f} seconds before generating another image.",
-            ephemeral=True
+        embed = bot.discord_service.create_error_embed(
+            f"Please wait {cooldown_time:.0f} seconds before creating another image.",
+            is_user_error=True
         )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
         return
     
-    # Validate prompt length
+    # Validate prompt
     if len(prompt) > 1000:
-        await interaction.response.send_message(
-            "❌ Prompt is too long! Please keep it under 1000 characters.",
-            ephemeral=True
+        embed = bot.discord_service.create_error_embed(
+            "Your description is too long! Please keep it under 1000 characters.",
+            is_user_error=True
         )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
         return
     
     if len(prompt.strip()) < 3:
-        await interaction.response.send_message(
-            "❌ Prompt is too short! Please provide a more detailed description.",
-            ephemeral=True
+        embed = bot.discord_service.create_error_embed(
+            "Please provide a more detailed description (at least 3 characters).",
+            is_user_error=True
         )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
         return
     
     # Defer response since image generation takes time
     await interaction.response.defer()
     
     try:
-        logger.info(f"Generating image for user {interaction.user.name} with prompt: {prompt[:100]}...")
-        
-        # Check if user has an active session
-        channel_id = interaction.channel_id
-        existing_session = bot.conversation_manager.get_session(user_id, channel_id)
+        # Use image service to handle creation/editing logic
+        image_bytes, metadata, is_edit = await bot.image_service.create_or_edit_image(
+            user_id, channel_id, prompt
+        )
         
         if existing_session:
             # This is an edit request - use Responses API
@@ -191,119 +193,121 @@ async def generate_image(interaction: discord.Interaction, prompt: str):
             "❌ An error occurred while generating the image. Please try again later."
         )
 
-@bot.tree.command(name="help", description="Show help information about the AI image bot")
-async def help_command(interaction: discord.Interaction):
-    """Display help information"""
-    
-    embed = discord.Embed(
-        title="🤖 AI Image Bot Help",
-        description="Generate amazing AI images using GPT Image!",
-        color=0x0099ff
-    )
-    
-    embed.add_field(
-        name="📝 Commands",
-        value="`/generate <prompt>` - Generate or edit an AI image\n`/status` - Check rate limits and session info\n`/end_session` - End current editing session\n`/help` - Show this help message",
-        inline=False
-    )
-    
-    embed.add_field(
-        name="🎨 Multi-turn Editing",
-        value="• Generate an image with `/generate`\n• Use `/generate` again to edit the same image\n• Sessions last 30 minutes of inactivity\n• Use `/end_session` to start fresh",
-        inline=False
-    )
-    
-    embed.add_field(
-        name="⚡ Usage Tips",
-        value="• Be descriptive with your prompts\n• Specify art styles, colors, or mood\n• Keep prompts under 1000 characters\n• Try editing: 'make it more colorful', 'add a sunset background'",
-        inline=False
-    )
-    
-    embed.add_field(
-        name="⏰ Rate Limits",
-        value="• 3 images per 10 minutes per user\n• This helps prevent spam and manage costs",
-        inline=False
-    )
-    
-    embed.add_field(
-        name="🎨 Example Prompts",
-        value="• `a majestic dragon flying over a crystal lake at sunset`\n• `cyberpunk cityscape with neon lights, digital art`\n• `cute cat wearing a wizard hat, cartoon style`",
-        inline=False
-    )
-    
-    embed.set_footer(text="Powered by OpenAI GPT Image")
-    
-    await interaction.response.send_message(embed=embed)
-
-@bot.tree.command(name="end_session", description="End your current image editing session")
-async def end_session_command(interaction: discord.Interaction):
-    """End the current image editing session"""
+@bot.tree.command(name="new", description="Start fresh with a new image (ends current editing session)")
+@app_commands.describe(prompt="Describe the new image you want to create")
+async def new_image_command(interaction: discord.Interaction, prompt: str):
+    """Start a completely new image, ending any current editing session"""
     
     user_id = interaction.user.id
     channel_id = interaction.channel_id
     
-    session = bot.conversation_manager.get_session(user_id, channel_id)
+    # End existing session first
+    bot.image_service.end_session(user_id, channel_id)
     
-    if not session:
-        await interaction.response.send_message(
-            "❌ You don't have an active image editing session in this channel.",
-            ephemeral=True
+    # Check rate limiting
+    if not bot.rate_limiter.check_rate_limit(user_id):
+        cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
+        embed = bot.discord_service.create_error_embed(
+            f"Please wait {cooldown_time:.0f} seconds before creating another image.",
+            is_user_error=True
         )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
         return
     
-    bot.conversation_manager.end_user_session(user_id, channel_id)
+    # Validate prompt
+    if len(prompt) > 1000:
+        embed = bot.discord_service.create_error_embed(
+            "Your description is too long! Please keep it under 1000 characters.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
     
-    embed = discord.Embed(
-        title="✅ Session Ended",
-        description=f"Your image editing session has been ended.\nTotal generations in this session: **{session.generation_count}**",
-        color=0x00ff00
-    )
+    if len(prompt.strip()) < 3:
+        embed = bot.discord_service.create_error_embed(
+            "Please provide a more detailed description (at least 3 characters).",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
     
-    await interaction.response.send_message(embed=embed, ephemeral=True)
-    logger.info(f"User {interaction.user.name} ended their editing session")
+    # Defer response since image generation takes time
+    await interaction.response.defer()
+    
+    try:
+        # Create new image (will always be new since we ended the session)
+        image_bytes, metadata, _ = await bot.image_service.create_or_edit_image(
+            user_id, channel_id, prompt
+        )
+        
+        if not image_bytes:
+            embed = bot.discord_service.create_error_embed(
+                "Failed to create your new image. Please try again in a moment."
+            )
+            await interaction.followup.send(embed=embed)
+            return
+        
+        # Create Discord file and embed
+        file = discord.File(fp=image_bytes, filename="new_image.png")
+        embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
+        
+        await interaction.followup.send(embed=embed, file=file)
+        
+        # Update rate limiter
+        bot.rate_limiter.record_usage(user_id)
+        
+        logger.info(f"Successfully created new image for user {interaction.user.name}")
+        
+    except Exception as e:
+        logger.error(f"Error in new image command: {e}")
+        embed = bot.discord_service.create_error_embed(
+            "An unexpected error occurred while creating your new image."
+        )
+        await interaction.followup.send(embed=embed)
 
-@bot.tree.command(name="status", description="Check your current rate limit status")
-async def status_command(interaction: discord.Interaction):
-    """Check user's rate limit status"""
+@bot.tree.command(name="help", description="Learn how to use the AI Image Studio")
+async def help_command(interaction: discord.Interaction):
+    """Display comprehensive help information"""
+    embed = bot.discord_service.create_help_embed()
+    await interaction.response.send_message(embed=embed)
+
+@bot.tree.command(name="finish", description="Complete your current image project")
+async def finish_session_command(interaction: discord.Interaction):
+    """Complete the current image editing project"""
     
     user_id = interaction.user.id
     channel_id = interaction.channel_id
+    
+    success, session_info = bot.image_service.end_session(user_id, channel_id)
+    
+    if not success:
+        embed = bot.discord_service.create_error_embed(
+            "You don't have an active image project in this channel.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    embed = bot.discord_service.create_session_ended_embed(session_info)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+    
+    logger.info(f"User {interaction.user.name} completed their editing session with {session_info['generation_count']} generations")
+
+@bot.tree.command(name="status", description="Check your usage and active image projects")
+async def status_command(interaction: discord.Interaction):
+    """Check user's current status and active projects"""
+    
+    user_id = interaction.user.id
+    channel_id = interaction.channel_id
+    
+    # Get rate limiting info
     remaining_uses = bot.rate_limiter.get_remaining_uses(user_id)
     cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
-    session = bot.conversation_manager.get_session(user_id, channel_id)
     
-    embed = discord.Embed(
-        title="📊 Your Status",
-        color=0x00ff00 if remaining_uses > 0 else 0xff9900
-    )
+    # Get session info
+    session_info = bot.image_service.get_session_info(user_id, channel_id)
     
-    if remaining_uses > 0:
-        embed.add_field(
-            name="✅ Available Generations",
-            value=f"{remaining_uses}/3 remaining",
-            inline=False
-        )
-    else:
-        embed.add_field(
-            name="⏰ Rate Limited",
-            value=f"Reset in {cooldown_time:.0f} seconds",
-            inline=False
-        )
-    
-    # Add session info
-    if session:
-        embed.add_field(
-            name="🎨 Active Editing Session",
-            value=f"Generation #{session.generation_count}\nUse `/generate` to continue editing\nUse `/end_session` to end",
-            inline=False
-        )
-    else:
-        embed.add_field(
-            name="💡 Multi-turn Editing",
-            value="Use `/generate` to create an image, then use `/generate` again to edit it!",
-            inline=False
-        )
-    
+    embed = bot.discord_service.create_session_status_embed(session_info, remaining_uses, cooldown_time)
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
 @bot.event
