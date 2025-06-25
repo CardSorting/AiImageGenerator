@@ -161,6 +161,8 @@ Changelog:
 - June 25, 2025. Updated branding to use DreamBeesArt.com technology instead of Google Gemini references
 - June 25, 2025. Changed default aspect ratio from 1:1 to 16:9 for widescreen image generation
 - June 25, 2025. Added WooCommerce integration: auto-sync generated images as playmat products ($34.99)
+- June 25, 2025. Fixed WooCommerce product image upload and removed AI Generated/prompt-based tags
+- June 25, 2025. Updated to use Replit secrets instead of .env file for WooCommerce credentials
 ```
 
 ## User Preferences

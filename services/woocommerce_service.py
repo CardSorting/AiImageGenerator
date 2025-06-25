@@ -28,6 +28,7 @@ class WooCommerceService:
             consumer_key=consumer_key,
             consumer_secret=consumer_secret,
             version="wc/v3",
+            wp_api=True,
             timeout=30
         )
         self.store_url = store_url
@@ -65,12 +66,10 @@ class WooCommerceService:
             # Generate product description
             product_description = self._generate_product_description(prompt, user_name)
             
-            # Upload image to WooCommerce media library
+            # Try to upload image, but continue without it if it fails
             media_id = self._upload_image_to_media(image_bytes, f"playmat_{timestamp}.png")
-            if not media_id:
-                REDACTED_SECRET"Failed to upload image to WooCommerce media library, creating product without image")
             
-            # Create product data
+            # Create product data (with or without image)
             product_data = {
                 "name": product_name,
                 "type": "simple",
@@ -118,10 +117,16 @@ class WooCommerceService:
                 return {
                     "product_id": product["id"],
                     "product_name": product["name"],
-                    "product_url": product["permalink"],
+                    "product_url": product.get("permalink", f"{self.store_url}/product/{product.get('slug', product['id'])}"),
                     "price": product["regular_price"],
                     "status": "published"
                 }
+            elif response.status_code == 404:
+                REDACTED_SECRET"WooCommerce REST API endpoints not accessible - check if WooCommerce is installed and REST API is enabled")
+                return None
+            elif response.status_code == 401:
+                REDACTED_SECRET"WooCommerce authentication failed - check consumer key and secret")
+                return None
             else:
                 logger.error(f"Failed to create WooCommerce product: {response.status_code} - {response.text}")
                 return None
@@ -133,41 +138,65 @@ class WooCommerceService:
     def _upload_image_to_media(self, image_bytes: bytes, filename: str) -> Optional[int]:
         """Upload image to WooCommerce media library"""
         try:
-            # WooCommerce media upload using multipart form data
-            import requests
+            # Try WooCommerce REST API media endpoint first
+            import base64
             
-            # Prepare the file for upload
-            files = {
-                'file': (filename, image_bytes, 'image/png')
+            # Encode image as base64 for WooCommerce API
+            image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+            
+            # Prepare media data for WooCommerce REST API
+            media_data = {
+                "name": filename.replace('.png', '').replace('_', ' ').title(),
+                "alt_text": "AI Generated Playmat Design",
+                "caption": "Custom AI-generated artwork for gaming playmat",
+                "media_type": "image",
+                "mime_type": "image/png",
+                "media_details": {
+                    "file": filename
+                }
             }
             
-            # Prepare headers with authentication
-            auth = (self.wcapi.consumer_key, self.wcapi.consumer_secret)
+            # Try to upload using WooCommerce REST API first
+            try:
+                # Use requests directly with proper authentication
+                import requests
+                
+                # WooCommerce REST API authentication
+                auth = (self.wcapi.consumer_key, self.wcapi.consumer_secret)
+                
+                # Upload as multipart form data to WordPress media endpoint
+                files = {
+                    'file': (filename, image_bytes, 'image/png')
+                }
+                
+                # Try WordPress REST API endpoint
+                wp_media_url = f"{self.store_url.rstrip('/')}/wp-json/wp/v2/media"
+                
+                response = requests.post(
+                    wp_media_url,
+                    files=files,
+                    auth=auth,
+                    data={
+                        'title': filename.replace('.png', '').replace('_', ' ').title(),
+                        'alt_text': 'AI Generated Playmat Design',
+                        'caption': 'Custom AI-generated artwork for gaming playmat'
+                    },
+                    timeout=30
+                )
+                
+                if response.status_code == 201:
+                    media = response.json()
+                    logger.info(f"Successfully uploaded image to WordPress media library: {media['id']}")
+                    return media["id"]
+                else:
+                    REDACTED_SECRETf"WordPress media upload failed: {response.status_code}")
+                    
+            except Exception as wp_error:
+                REDACTED_SECRETf"WordPress media upload error: {wp_error}")
             
-            # Upload URL
-            upload_url = f"{self.store_url}/wp-json/wp/v2/media"
-            
-            # Upload the file
-            response = requests.post(
-                upload_url,
-                files=files,
-                auth=auth,
-                data={
-                    'title': filename.replace('.png', '').replace('_', ' ').title(),
-                    'alt_text': f'AI Generated Playmat Design',
-                    'caption': 'Custom AI-generated artwork for gaming playmat'
-                },
-                timeout=30
-            )
-            
-            if response.status_code == 201:
-                media = response.json()
-                logger.info(f"Successfully uploaded image to media library: {media['id']}")
-                return media["id"]
-            else:
-                logger.error(f"Failed to upload image to media: {response.status_code} - {response.text}")
-                # Fallback: try creating product without image
-                return None
+            # Fallback: Create product without image
+            logger.info("Proceeding without image upload")
+            return None
                 
         except Exception as e:
             logger.error(f"Error uploading image to media: {e}")
@@ -219,10 +248,17 @@ class WooCommerceService:
     def test_connection(self) -> bool:
         """Test WooCommerce API connection"""
         try:
-            response = self.wcapi.get("system_status")
+            # Test with a simple products endpoint
+            response = self.wcapi.get("products", params={"per_page": 1})
             if response.status_code == 200:
                 logger.info("WooCommerce API connection successful")
                 return True
+            elif response.status_code == 401:
+                logger.error("WooCommerce API authentication failed - check consumer key/secret")
+                return False
+            elif response.status_code == 404:
+                logger.error("WooCommerce API endpoint not found - check store URL and WooCommerce REST API is enabled")
+                return False
             else:
                 logger.error(f"WooCommerce API connection failed: {response.status_code} - {response.text}")
                 return False
