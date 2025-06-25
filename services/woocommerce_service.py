@@ -254,7 +254,23 @@ class WooCommerceService:
     def test_connection(self) -> bool:
         """Test WooCommerce API connection"""
         try:
-            # Test with a simple products endpoint
+            import requests
+            
+            # First test basic domain connectivity
+            try:
+                basic_response = requests.get(self.store_url, timeout=10)
+                logger.info(f"Domain connectivity test: {basic_response.status_code}")
+            except requests.exceptions.ConnectTimeout:
+                REDACTED_SECRET"Domain connection timeout - website may be down or blocking requests")
+                return False
+            except requests.exceptions.ConnectionError:
+                REDACTED_SECRET"Domain connection failed - check domain name and network connectivity")
+                return False
+            except Exception as domain_error:
+                REDACTED_SECRETf"Domain connectivity issue: {domain_error}")
+                return False
+            
+            # Test WooCommerce API endpoints
             response = self.wcapi.get("products", params={"per_page": 1})
             if response.status_code == 200:
                 logger.info("WooCommerce API connection successful")

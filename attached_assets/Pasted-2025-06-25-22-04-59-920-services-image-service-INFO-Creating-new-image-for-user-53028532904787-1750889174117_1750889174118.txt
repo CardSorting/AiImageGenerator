@@ -1,0 +1,17 @@
+2025-06-25 22:04:59,920 - services.image_service - INFO - Creating new image for user 530285329047879681: robotic bees collecting pollen from a rose...
+2025-06-25 22:04:59,921 - utils.image_generator - INFO - Generating image with prompt: Generate an image of robotic bees collecting pollen from a rose...
+2025-06-25 22:04:59,921 - google_genai.models - INFO - AFC is enabled with max remote calls: 10.
+2025-06-25 22:05:02,942 - httpx - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-preview-image-generation:generateContent "HTTP/1.1 200 OK"
+2025-06-25 22:05:02,988 - google_genai.models - INFO - AFC remote call 1 is done.
+2025-06-25 22:05:02,988 - utils.image_generator - INFO - Gemini text response: I will generate an image depicting several small, metallic, bee-like robots with intricate details, hovering around a vibrant red rose. The robots will have tiny cameras and collection devices visible, and they will appear to be gathering yellow pollen from the rose's petals and stamen in a garden setting.
+
+2025-06-25 22:05:02,988 - utils.image_generator - INFO - Successfully extracted image data from Gemini response
+2025-06-25 22:05:02,988 - utils.image_generator - INFO - Image generated successfully
+2025-06-25 22:05:02,988 - services.sync_queue - INFO - Added sync job to queue: sync_530285329047879681_1750889102
+2025-06-25 22:05:02,988 - services.image_service - INFO - Queued WooCommerce sync job: sync_530285329047879681_1750889102
+2025-06-25 22:05:02,991 - services.sync_queue - INFO - Processing sync job: sync_530285329047879681_1750889102
+2025-06-25 22:05:03,320 - services.woocommerce_service - WARNING - WordPress media upload failed: 404
+2025-06-25 22:05:03,320 - services.woocommerce_service - INFO - Proceeding without image upload
+2025-06-25 22:05:03,416 - services.woocommerce_service - WARNING - WooCommerce REST API endpoints not accessible - check if WooCommerce is installed and REST API is enabled
+2025-06-25 22:05:03,417 - services.sync_queue - INFO - Sync job sync_530285329047879681_1750889102 failed - API not accessible
+2025-06-25 22:05:03,827 - utils.rate_limiter - INFO - Recorded usage for user 530285329047879681: 1/3
