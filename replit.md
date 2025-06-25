@@ -145,6 +145,7 @@ Changelog:
 - June 25, 2025. Separated UI components, added remix functionality for community collaboration
 - June 25, 2025. Migrated from OpenAI DALL-E to Google Gemini Imagen for image generation
 - June 25, 2025. Streamlined image creation: removed /new command, /image now always creates fresh images
+- June 25, 2025. Cleaned up button layouts: shortened button labels for better mobile display
 ```
 
 ## User Preferences

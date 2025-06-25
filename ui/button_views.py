@@ -27,7 +27,7 @@ class StyleButtonView(discord.ui.View):
     async def scifi_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_style_button(interaction, "sci_fi", "Sci-Fi")
     
-    @discord.ui.button(label="🎮 Pixel Art", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="🎮 Pixel", style=discord.ButtonStyle.secondary, row=1)
     async def pixel_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_style_button(interaction, "pixel", "Pixel Art")
     
@@ -39,7 +39,7 @@ class StyleButtonView(discord.ui.View):
     async def cartoon_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_style_button(interaction, "cartoon", "Cartoon")
     
-    @discord.ui.button(label="✨ Remix This", style=discord.ButtonStyle.primary, row=2)
+    @discord.ui.button(label="✨ Remix", style=discord.ButtonStyle.primary, row=2)
     async def remix_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Allow any user to remix this image with their own prompt"""
         await self._handle_remix_button(interaction)
@@ -207,7 +207,7 @@ class ImageEditButtonView(discord.ui.View):
         self.discord_service = discord_service
         self.rate_limiter = rate_limiter
     
-    @discord.ui.button(label="✨ Remix This Edit", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(label="✨ Remix", style=discord.ButtonStyle.primary, row=0)
     async def remix_edit_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Allow any user to remix this edited image"""
         modal = RemixModal(

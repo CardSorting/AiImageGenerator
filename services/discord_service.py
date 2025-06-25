@@ -223,7 +223,7 @@ class DiscordService:
             name="✏️ Community Features",
             value=(
                 "**Quick Styles:** Pop Art, Classical, Sci-Fi, Pixel, Anime, Cartoon\n"
-                "**Remix Any Image:** Click ✨ Remix to create your variation\n"
+                "**Remix Images:** Click ✨ Remix to create your variation\n"
                 "**Upload Editing:** `/edit` with your own images and masks\n"
                 "**Collaborative:** Build on each other's creative work"
             ),
