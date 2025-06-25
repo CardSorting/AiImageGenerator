@@ -34,22 +34,86 @@ class DiscordService:
     @staticmethod
     def create_edited_image_embed(edit_instruction: str, metadata: Dict, user: discord.User) -> discord.Embed:
         """Create embed for edited image"""
-        generation_num = metadata.get('generation_number', 1)
-        
         embed = discord.Embed(
-            title="✏️ Image Updated",
-            description=f"**Your Edit:** {edit_instruction}",
-            color=0x00aaff
+            title="✏️ Image Edited",
+            description=f"**Edit Applied:** {edit_instruction}",
+            color=0x9932cc
         )
         
+        if metadata.get('has_mask'):
+            embed.add_field(
+                name="🎭 Technique",
+                value="Inpainting with mask",
+                inline=True
+            )
+        
+        if metadata.get('reference_count', 0) > 0:
+            embed.add_field(
+                name="📎 References",
+                value=f"{metadata['reference_count']} image(s) used",
+                inline=True
+            )
+        
         embed.add_field(
-            name="🔄 Continue Editing",
-            value="Use `/image` to make more changes, or `/new` to start over",
+            name="💡 Remix Available",
+            value="Anyone can remix this with the button below",
             inline=False
         )
         
         embed.set_image(url="attachment://edited_image.png")
-        embed.set_footer(text=f"Edited by {user.display_name} • Generation #{generation_num}")
+        embed.set_footer(text=f"Edited by {user.display_name} • Click remix to create your variation")
+        
+        return embed
+    
+    @staticmethod
+    def create_style_applied_embed(original_prompt: str, style_name: str, user: discord.User) -> discord.Embed:
+        """Create embed for style-transformed image"""
+        embed = discord.Embed(
+            title=f"✨ {style_name} Style Applied",
+            description=f"**Original:** {original_prompt}\n**Style:** {style_name}",
+            color=0xff6b35
+        )
+        
+        embed.add_field(
+            name="🎨 Style Info",
+            value=f"Applied {style_name.lower()} artistic transformation",
+            inline=True
+        )
+        
+        embed.add_field(
+            name="💡 Keep Exploring",
+            value="Try other styles or remix with your own ideas",
+            inline=True
+        )
+        
+        embed.set_image(url=f"attachment://{style_name.lower().replace(' ', '_')}_styled_image.png")
+        embed.set_footer(text=f"Styled by {user.display_name} • All buttons remain active")
+        
+        return embed
+    
+    @staticmethod
+    def create_remix_embed(original_prompt: str, remix_instruction: str, user: discord.User, original_user_id: int) -> discord.Embed:
+        """Create embed for remixed image"""
+        embed = discord.Embed(
+            title="🔄 Image Remixed",
+            description=f"**Original Concept:** {original_prompt}\n**Remix:** {remix_instruction}",
+            color=0x00ced1
+        )
+        
+        embed.add_field(
+            name="🎭 Collaboration",
+            value=f"Remixed by {user.display_name}",
+            inline=True
+        )
+        
+        embed.add_field(
+            name="💡 Chain Reactions",
+            value="This remix can also be remixed by others",
+            inline=True
+        )
+        
+        embed.set_image(url="attachment://remixed_image.png")
+        embed.set_footer(text=f"Community remix by {user.display_name} • Keep the creativity flowing")
         
         return embed
     
@@ -148,8 +212,8 @@ class DiscordService:
         embed.add_field(
             name="💡 How It Works",
             value=(
-                "• Use `/image` to create images with style buttons\n"
-                "• Click style buttons for instant transformations\n"
+                "• Use `/image` to create images with style & remix buttons\n"
+                "• Anyone can remix any image with the ✨ Remix button\n"
                 "• Use `/edit` to modify uploaded images\n"
                 "• Use `/new` to start completely fresh\n"
                 "• Each operation counts towards your usage limit"
@@ -158,12 +222,12 @@ class DiscordService:
         )
         
         embed.add_field(
-            name="✏️ Style Options & Editing",
+            name="✏️ Community Features",
             value=(
                 "**Quick Styles:** Pop Art, Classical, Sci-Fi, Pixel, Anime, Cartoon\n"
-                "**Image uploads:** `change this photo to anime style`\n"
-                "**With mask:** `replace the sky in this landscape`\n"
-                "**Fresh start:** Use `/new` for completely different images"
+                "**Remix Any Image:** Click ✨ Remix to create your variation\n"
+                "**Upload Editing:** `/edit` with your own images and masks\n"
+                "**Collaborative:** Build on each other's creative work"
             ),
             inline=False
         )
@@ -172,10 +236,10 @@ class DiscordService:
             name="⚡ Pro Tips",
             value=(
                 "• Be specific with your descriptions\n"
+                "• Remix others' work to spark new ideas\n"
                 "• Upload high-quality reference images\n"
                 "• Use masks for precise editing areas\n"
-                "• Try different art styles and moods\n"
-                "• Use `/new` to start completely over"
+                "• Experiment with style combinations"
             ),
             inline=False
         )

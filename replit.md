@@ -72,6 +72,12 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Features**: Download attachments, file validation, base64 encoding, OpenAI file creation
 - **Support**: Image format validation, file size limits, temporary file management
 
+### 10. UI Components (`ui/button_views.py`)
+- **Purpose**: Discord UI components and interaction handling
+- **Features**: Style transformation buttons, remix modals, community interactions
+- **Separation**: Clean separation of UI logic from business logic
+- **Community**: Remix functionality allows collaborative image creation
+
 ## Data Flow
 
 ### New Image Generation with Style Buttons
@@ -135,6 +141,7 @@ Changelog:
 - June 25, 2025. Improved command names: /image, /new, /finish, /status for intuitive UX
 - June 25, 2025. Added image editing with /edit command: upload images, mask support, inpainting
 - June 25, 2025. Replaced continuous editing with style transformation buttons for better UX
+- June 25, 2025. Separated UI components, added remix functionality for community collaboration
 ```
 
 ## User Preferences
