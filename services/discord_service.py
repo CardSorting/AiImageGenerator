@@ -15,19 +15,40 @@ class DiscordService:
     def create_new_image_embed(prompt: str, metadata: Dict, user: discord.User) -> discord.Embed:
         """Create embed for newly generated image"""
         embed = discord.Embed(
-            title="🎨 New Image Created",
-            description=f"**Your Request:** {prompt}",
-            color=0x00ff00
+            title="🐝 Your Image is Ready from the Hive!",
+            description=f"**{user.display_name}**, the worker bees have crafted something special for you! ✨",
+            color=0xFFD700  # Golden honey color
         )
         
         embed.add_field(
-            name="💡 What's Next?",
-            value="Use `/image` again to edit this image, or `/new` to start fresh",
+            name="🍯 What You Asked For",
+            value=f"```{prompt}```",
             inline=False
         )
         
-        embed.set_image(url="attachment://generated_image.png")
-        embed.set_footer(text=f"Created by {user.display_name} • Generation #1")
+        embed.add_field(
+            name="🔥 Fresh from the Creative Hive",
+            value="Your image was generated using our buzzing AI colony, powered by Google's Gemini technology!",
+            inline=False
+        )
+        
+        if metadata.get('generation_time'):
+            embed.add_field(
+                name="⚡ Bee Speed",
+                value=f"Created in {metadata['generation_time']:.1f} seconds",
+                inline=True
+            )
+        
+        embed.add_field(
+            name="🎨 Style Transformations",
+            value="The queen bee has prepared style options below! Click any button to transform your image instantly.",
+            inline=True
+        )
+        
+        embed.set_footer(
+            text="🐝 Busy as a bee creating art! Use the buttons below or /help for more hive commands",
+            icon_url=user.avatar.url if user.avatar else None
+        )
         
         return embed
     
@@ -35,33 +56,54 @@ class DiscordService:
     def create_edited_image_embed(edit_instruction: str, metadata: Dict, user: discord.User) -> discord.Embed:
         """Create embed for edited image"""
         embed = discord.Embed(
-            title="✏️ Image Edited",
-            description=f"**Edit Applied:** {edit_instruction}",
-            color=0x9932cc
+            title="🐝 The Hive Has Refined Your Creation!",
+            description=f"**{user.display_name}**, our worker bees have carefully edited your image according to your wishes! 🎨",
+            color=0xFFA500  # Orange honey color
+        )
+        
+        embed.add_field(
+            name="✏️ Your Edit Request",
+            value=f"```{edit_instruction}```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🔧 Hive Workshop Magic",
+            value="Your image was precisely edited by our specialized editor bees, using advanced AI techniques to bring your vision to life!",
+            inline=False
         )
         
         if metadata.get('has_mask'):
             embed.add_field(
-                name="🎭 Technique",
-                value="Inpainting with mask",
+                name="🎭 Precision Technique",
+                value="Inpainting with mask - our detail bees worked on specific areas!",
                 inline=True
             )
         
         if metadata.get('reference_count', 0) > 0:
             embed.add_field(
-                name="📎 References",
-                value=f"{metadata['reference_count']} image(s) used",
+                name="📎 Reference Materials",
+                value=f"{metadata['reference_count']} image(s) used as inspiration by the hive",
+                inline=True
+            )
+        
+        if metadata.get('generation_time'):
+            embed.add_field(
+                name="⚡ Crafting Time",
+                value=f"Edited in {metadata['generation_time']:.1f} seconds",
                 inline=True
             )
         
         embed.add_field(
-            name="💡 Remix Available",
-            value="Anyone can remix this with the button below",
+            name="🌟 Community Remix",
+            value="The hive welcomes collaboration! Anyone can remix this masterpiece with the button below.",
             inline=False
         )
         
-        embed.set_image(url="attachment://edited_image.png")
-        embed.set_footer(text=f"Edited by {user.display_name} • Click remix to create your variation")
+        embed.set_footer(
+            text="🐝 The hive never rests! Your edited masterpiece is complete • Use /help for more commands",
+            icon_url=user.avatar.url if user.avatar else None
+        )
         
         return embed
     
@@ -69,25 +111,39 @@ class DiscordService:
     def create_style_applied_embed(original_prompt: str, style_name: str, user: discord.User) -> discord.Embed:
         """Create embed for style-transformed image"""
         embed = discord.Embed(
-            title=f"✨ {style_name} Style Applied",
-            description=f"**Original:** {original_prompt}\n**Style:** {style_name}",
-            color=0xff6b35
+            title=f"🎨 The Hive Has Applied {style_name} Magic!",
+            description=f"**{user.display_name}**, our artistic bees have transformed your creation with their specialized {style_name.lower()} techniques! ✨",
+            color=0xFF6B35  # Vibrant orange-red
         )
         
         embed.add_field(
-            name="🎨 Style Info",
-            value=f"Applied {style_name.lower()} artistic transformation",
+            name="🍯 Original Sweet Concept",
+            value=f"```{original_prompt}```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🎭 Style Transformation",
+            value=f"Our **{style_name}** specialist bees have worked their magic, adding their unique artistic flair to your vision!",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🐝 Hive Artistry",
+            value=f"Each {style_name.lower()} element was carefully crafted by our most talented worker bees in the creative wing of the hive!",
             inline=True
         )
         
         embed.add_field(
-            name="💡 Keep Exploring",
-            value="Try other styles or remix with your own ideas",
+            name="🎨 More Styles Await",
+            value="The hive has many more artistic talents! Try the other buttons to see different style transformations.",
             inline=True
         )
         
-        embed.set_image(url=f"attachment://{style_name.lower().replace(' ', '_')}_styled_image.png")
-        embed.set_footer(text=f"Styled by {user.display_name} • All buttons remain active")
+        embed.set_footer(
+            text=f"🐝 {style_name} transformation complete! The hive buzzes with creative energy • Try more styles below",
+            icon_url=user.avatar.url if user.avatar else None
+        )
         
         return embed
     
@@ -95,25 +151,45 @@ class DiscordService:
     def create_remix_embed(original_prompt: str, remix_instruction: str, user: discord.User, original_user_id: int) -> discord.Embed:
         """Create embed for remixed image"""
         embed = discord.Embed(
-            title="🔄 Image Remixed",
-            description=f"**Original Concept:** {original_prompt}\n**Remix:** {remix_instruction}",
-            color=0x00ced1
+            title="🐝 Community Hive Collaboration!",
+            description=f"**{user.display_name}** has joined the creative swarm and remixed a fellow bee's work! The hive grows stronger together! 🎨",
+            color=0xDA70D6  # Orchid color for collaboration
         )
         
         embed.add_field(
-            name="🎭 Collaboration",
-            value=f"Remixed by {user.display_name}",
+            name="🍯 Original Hive Creation",
+            value=f"```{original_prompt}```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="✨ Your Creative Remix",
+            value=f"```{remix_instruction}```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🤝 Hive Collaboration",
+            value=f"This beautiful remix builds upon <@{original_user_id}>'s original vision, showing how the creative hive works together!",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🌟 Community Spirit",
+            value="The hive thrives when bees share, build, and create together! Every remix adds sweetness to our collective creativity.",
             inline=True
         )
         
         embed.add_field(
-            name="💡 Chain Reactions",
-            value="This remix can also be remixed by others",
+            name="🎨 Keep Creating",
+            value="Your remix is now part of the hive's growing gallery of collaborative art!",
             inline=True
         )
         
-        embed.set_image(url="attachment://remixed_image.png")
-        embed.set_footer(text=f"Community remix by {user.display_name} • Keep the creativity flowing")
+        embed.set_footer(
+            text="🐝 Hive collaboration complete! The creative swarm continues to grow • Keep buzzing with creativity",
+            icon_url=user.avatar.url if user.avatar else None
+        )
         
         return embed
     
@@ -121,8 +197,9 @@ class DiscordService:
     def create_session_status_embed(session_info: Optional[Dict], remaining_uses: int, cooldown_time: float) -> discord.Embed:
         """Create embed showing user's current status"""
         embed = discord.Embed(
-            title="📊 Your Image Studio Status",
-            color=0x00ff00 if remaining_uses > 0 else 0xff9900
+            title="🐝 Your Hive Status & Activity",
+            description="Here's what's buzzing in your creative corner of the hive!",
+            color=0xFFD700 if remaining_uses > 0 else 0xFF9900
         )
         
         # Rate limiting info
@@ -220,12 +297,12 @@ class DiscordService:
         )
         
         embed.add_field(
-            name="✏️ Community Features",
+            name="🤝 Hive Community Features",
             value=(
-                "**Quick Styles:** Pop Art, Classical, Sci-Fi, Pixel, Anime, Cartoon\n"
-                "**Remix Images:** Click ✨ Remix to create your variation\n"
-                "**Upload Editing:** `/edit` with your own images and masks\n"
-                "**Collaborative:** Build on each other's creative work"
+                "**Style Specialists:** Our artistic bees offer 6 unique transformation styles\n"
+                "**Remix Collaboration:** Click ✨ Remix to build upon others' creations\n"
+                "**Upload Enhancement:** `/edit` with your own images for precision refinement\n"
+                "**Creative Swarm:** The hive grows stronger when bees collaborate and share ideas!"
             ),
             inline=False
         )
