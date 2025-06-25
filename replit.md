@@ -189,6 +189,8 @@ Changelog:
 - June 25, 2025. Removed AI references from product titles and descriptions - now uses "Custom Art Playmat" branding instead of "AI Art Playmat"
 - June 25, 2025. Removed user IDs from product tags for cleaner product organization
 - June 25, 2025. Added standard shipping class to all products for consistent shipping handling
+- June 25, 2025. Removed timestamps from product titles for cleaner naming
+- June 25, 2025. Implemented SKU system based on username with auto-incrementing numbers (e.g., USERNAME001, USERNAME002)
 ```
 
 ## User Preferences

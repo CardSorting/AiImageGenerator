@@ -82,9 +82,11 @@ class WooCommerceService:
     def _sync_image_sync(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int) -> Optional[Dict[str, Any]]:
         """Synchronous image sync to WooCommerce with proper image handling"""
         try:
-            # Generate unique product name
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            product_name = f"Custom Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''} - {timestamp}"
+            # Generate product name without timestamp
+            product_name = f"Custom Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''}"
+            
+            # Generate SKU based on username with increment
+            product_sku = self._generate_sku(user_name)
             
             # Attempt proper WordPress media upload first
             images_data = []
@@ -94,9 +96,9 @@ class WooCommerceService:
                 # Attempt synchronous WordPress media upload using requests directly
                 media_result = self._upload_image_to_wordpress_media_sync(
                     image_bytes=image_bytes,
-                    filename=f"playmat_{timestamp}.png",
-                    alt_text=f"AI Generated Playmat: {prompt[:100]}",
-                    title=f"Playmat {timestamp}"
+                    filename=f"playmat_{product_sku}.png",
+                    alt_text=f"Custom Playmat: {prompt[:100]}",
+                    title=f"Playmat {product_sku}"
                 )
                 
                 if media_result:
@@ -125,6 +127,7 @@ class WooCommerceService:
             # Create product data (with or without image)
             product_data = {
                 "name": product_name,
+                "sku": product_sku,
                 "type": "simple",
                 "regular_price": "34.99",
                 "description": product_description,
@@ -373,6 +376,50 @@ class WooCommerceService:
         ]
         
         return tags
+
+    def _generate_sku(self, user_name: str) -> str:
+        """Generate SKU based on username with increment"""
+        # Clean username for SKU (remove special characters, limit length)
+        clean_username = ''.join(c for c in user_name if c.isalnum())[:10].upper()
+        if not clean_username:
+            clean_username = "USER"
+        
+        try:
+            # Search for existing products with similar SKUs to find the next increment
+            response = self.wcapi.get("products", params={
+                "search": clean_username,
+                "per_page": 100,
+                "orderby": "date",
+                "order": "desc"
+            })
+            
+            increment = 1
+            if response.status_code == 200:
+                products = response.json()
+                # Find the highest increment for this username
+                for product in products:
+                    sku = product.get('sku', '')
+                    if sku.startswith(clean_username):
+                        # Extract increment number from SKU format: USERNAME001, USERNAME002, etc.
+                        try:
+                            increment_part = sku[len(clean_username):]
+                            if increment_part.isdigit():
+                                current_increment = int(increment_part)
+                                if current_increment >= increment:
+                                    increment = current_increment + 1
+                        except (ValueError, IndexError):
+                            continue
+            
+            # Format SKU with zero-padded increment
+            sku = f"{clean_username}{increment:03d}"
+            logger.info(f"Generated SKU for {user_name}: {sku}")
+            return sku
+            
+        except Exception as e:
+            # Fallback to timestamp-based SKU if API call fails
+            REDACTED_SECRETf"Error generating SKU, using fallback: {e}")
+            timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+            return f"{clean_username}{timestamp[-6:]}"
 
     def test_connection(self) -> bool:
         """Test WooCommerce API connection"""
