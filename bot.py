@@ -135,6 +135,116 @@ async def image_command(interaction: discord.Interaction, prompt: str):
         )
         await interaction.followup.send(embed=embed)
 
+@bot.tree.command(name="edit", description="Edit an image using uploaded images as reference")
+@app_commands.describe(
+    prompt="Describe how you want to edit the image",
+    image="Primary image to edit (required)",
+    mask="Optional: Mask image for inpainting (white areas will be edited)"
+)
+async def edit_image_command(interaction: discord.Interaction, prompt: str, 
+                           image: discord.Attachment, mask: discord.Attachment = None):
+    """Edit an uploaded image using AI"""
+    
+    user_id = interaction.user.id
+    
+    # Check rate limiting
+    if not bot.rate_limiter.check_rate_limit(user_id):
+        cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
+        embed = bot.discord_service.create_error_embed(
+            f"Please wait {cooldown_time:.0f} seconds before editing another image.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    # Validate prompt
+    if len(prompt) > 1000:
+        embed = bot.discord_service.create_error_embed(
+            "Your description is too long! Please keep it under 1000 characters.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    if len(prompt.strip()) < 3:
+        embed = bot.discord_service.create_error_embed(
+            "Please provide a more detailed description (at least 3 characters).",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    # Defer response since image processing takes time
+    await interaction.response.defer()
+    
+    try:
+        # Process primary image
+        attachments_to_process = [image]
+        if mask:
+            attachments_to_process.append(mask)
+        
+        processed_images, error = await bot.image_service.process_attachments(attachments_to_process)
+        
+        if error:
+            embed = bot.discord_service.create_error_embed(error)
+            await interaction.followup.send(embed=embed)
+            return
+        
+        # Separate primary image and mask
+        primary_image = processed_images[0]
+        mask_file_id = processed_images[1]['file_id'] if len(processed_images) > 1 else None
+        
+        # Edit the image
+        image_bytes, metadata, _ = await bot.image_service.edit_image_with_reference(
+            user_id, interaction.channel_id, prompt, [primary_image], mask_file_id
+        )
+        
+        if not image_bytes:
+            embed = bot.discord_service.create_error_embed(
+                "Failed to edit your image. Please try again in a moment."
+            )
+            await interaction.followup.send(embed=embed)
+            return
+        
+        # Create Discord file and embed
+        file = discord.File(fp=image_bytes, filename="edited_image.png")
+        
+        embed = discord.Embed(
+            title="✏️ Image Edited",
+            description=f"**Edit:** {prompt}",
+            color=0x9932cc
+        )
+        
+        if mask:
+            embed.add_field(
+                name="🎭 Inpainting",
+                value="Used mask for selective editing",
+                inline=True
+            )
+        
+        embed.add_field(
+            name="📎 Original",
+            value=f"Based on: {image.filename}",
+            inline=True
+        )
+        
+        embed.set_image(url="attachment://edited_image.png")
+        embed.set_footer(text=f"Edited by {interaction.user.display_name} • Reference-based editing")
+        
+        await interaction.followup.send(embed=embed, file=file)
+        
+        # Update rate limiter
+        bot.rate_limiter.record_usage(user_id)
+        
+        logger.info(f"Successfully edited reference image for user {interaction.user.name}")
+        
+    except Exception as e:
+        logger.error(f"Error in edit image command: {e}")
+        embed = bot.discord_service.create_error_embed(
+            "An unexpected error occurred while editing your image."
+        )
+        await interaction.followup.send(embed=embed)
+
 @bot.tree.command(name="new", description="Start fresh with a new image (ends current editing session)")
 @app_commands.describe(prompt="Describe the new image you want to create")
 async def new_image_command(interaction: discord.Interaction, prompt: str):
