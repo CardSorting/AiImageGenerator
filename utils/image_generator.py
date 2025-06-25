@@ -21,9 +21,9 @@ class ImageGenerator:
         self.client = OpenAI(api_key=api_key)
         
         # Image generation settings
-        self.model = "gpt-image-1"  # Using GPT Image for best quality
+        self.model = "dall-e-3"  # Using DALL-E 3 for best quality
         self.size = "1024x1024"
-        self.quality = "standard"  # standard, hd, or auto
+        self.quality = "standard"  # standard or hd
         
     async def generate_image(self, prompt: str) -> Optional[Dict]:
         """
@@ -87,7 +87,7 @@ class ImageGenerator:
             OpenAI response object
         """
         try:
-            # Using GPT Image (gpt-image-1) for superior image generation
+            # Using DALL-E 3 for superior image generation
             # This model offers better instruction following and image quality
             response = self.client.images.generate(
                 model=self.model,
