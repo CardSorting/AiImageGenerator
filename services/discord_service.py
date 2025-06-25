@@ -205,40 +205,47 @@ class DiscordService:
         # Rate limiting info
         if remaining_uses > 0:
             embed.add_field(
-                name="✅ Available Creations",
-                value=f"{remaining_uses}/3 remaining",
+                name="🍯 Honey Reserves",
+                value=f"**{remaining_uses}** sweet creations remaining in your allowance",
                 inline=True
             )
         else:
+            cooldown_minutes = int(cooldown_time / 60)
             embed.add_field(
-                name="⏰ Please Wait",
-                value=f"Reset in {cooldown_time:.0f} seconds",
+                name="⏳ Hive Rest Period",
+                value=f"The bees need a break! Fresh honey in **{cooldown_minutes}** minutes",
                 inline=True
             )
         
-        # Session info
+        # Active session info
         if session_info:
             embed.add_field(
-                name="🎨 Active Project",
-                value=f"Generation #{session_info['generation_count']}\nUse `/image` to continue editing",
+                name="🎨 Active Hive Project",
+                value=f"Worker bees are busy with your creation!\nThis is generation **#{session_info.get('generation_count', 1)}** in your current project",
                 inline=True
             )
             
-            # Calculate session duration
-            duration = time.time() - session_info['created_at']
-            duration_minutes = int(duration / 60)
-            
+            time_active = time.time() - session_info.get('created_at', time.time())
+            minutes_active = int(time_active / 60)
             embed.add_field(
-                name="⏱️ Session Time",
-                value=f"{duration_minutes} minutes active\nAuto-expires after 30 min of inactivity",
-                inline=False
+                name="⏱️ Project Duration",
+                value=f"The hive has been working on this for **{minutes_active}** minutes",
+                inline=True
             )
         else:
             embed.add_field(
-                name="💡 Ready to Create",
-                value="Use `/image` to generate your first image",
+                name="🌟 Ready to Create",
+                value="No active projects - the hive is ready for your next creative vision! Use `/image` to start buzzing with ideas.",
                 inline=True
             )
+        
+        embed.add_field(
+            name="🚀 Hive Commands",
+            value="• `/image` - Let the creative bees generate your vision\n• `/edit` - Have specialist bees refine uploaded images\n• `/help` - Explore all the hive's capabilities",
+            inline=False
+        )
+        
+        embed.set_footer(text="🐝 The hive is always buzzing with creativity! Use /finish to complete your current project")
         
         return embed
     
@@ -246,52 +253,71 @@ class DiscordService:
     def create_session_ended_embed(session_info: Dict) -> discord.Embed:
         """Create embed for session end confirmation"""
         embed = discord.Embed(
-            title="✅ Project Completed",
-            description="Your image editing session has been ended successfully.",
-            color=0x00ff00
+            title="🐝 Project Complete - The Hive Celebrates!",
+            description="Your creative project has been successfully completed by the hardworking bees!",
+            color=0xFFD700
         )
         
         embed.add_field(
-            name="📈 Session Summary",
-            value=f"Total generations: **{session_info['generation_count']}**\nDuration: **{session_info['duration_minutes']:.1f} minutes**",
+            name="🎨 Project Summary",
+            value=f"The hive created **{session_info.get('generation_count', 1)}** generations for your masterpiece",
+            inline=True
+        )
+        
+        duration = time.time() - session_info.get('created_at', time.time())
+        minutes = int(duration / 60)
+        embed.add_field(
+            name="⏱️ Total Crafting Time",
+            value=f"**{minutes}** minutes of dedicated bee work",
+            inline=True
+        )
+        
+        embed.add_field(
+            name="🌟 Ready for More",
+            value="The creative bees are eager for your next vision! Use `/image` to start a fresh project in the hive.",
             inline=False
         )
         
         embed.add_field(
-            name="🆕 Start Fresh",
-            value="Use `/image` to begin a new image creation session",
-            inline=False
+            name="🍯 Sweet Success",
+            value="Another successful collaboration between human creativity and bee artistry!",
+            inline=True
         )
         
+        embed.set_footer(text="🐝 Thank you for creating with our buzzing hive community!")
         return embed
     
     @staticmethod
     def create_help_embed() -> discord.Embed:
         """Create comprehensive help embed"""
         embed = discord.Embed(
-            title="🤖 AI Image Studio Help",
-            description="Create and edit amazing AI images with conversational commands!",
-            color=0x0099ff
+            title="🐝 Welcome to the Creative Hive!",
+            description="Our buzzing community of AI bees is ready to bring your artistic visions to life using cutting-edge technology!",
+            color=0xFFD700
         )
         
         embed.add_field(
-            name="🎨 Primary Commands",
+            name="🍯 Essential Hive Commands",
             value=(
-                "`/image <description>` - Create a fresh new image\n"
-                "`/edit <description> <image>` - Edit an uploaded image\n"
-                "`/status` - Check your usage and active projects\n"
-                "`/finish` - Complete your current editing session"
+                "**`/image <description>`** - Let the creative bees generate your vision\n"
+                "**`/edit <description> <image>`** - Have specialist bees refine uploaded images\n"
+                "**`/status`** - Check your hive activity and honey reserves\n"
+                "**`/finish`** - Complete your current creative project\n"
+                "**`/help`** - Explore all the hive's capabilities (this message)"
             ),
             inline=False
         )
         
         embed.add_field(
-            name="💡 How It Works",
+            name="🎨 Artistic Bee Specialists",
             value=(
-                "• Use `/image` to create images with style & remix buttons\n"
-                "• Anyone can remix any image with the ✨ Remix button\n"
-                "• Use `/edit` to modify uploaded images\n"
-                "• Each operation counts towards your usage limit"
+                "After creating an image, our specialized artistic bees offer instant transformations:\n"
+                "🎨 **Pop Art** - Bold, vibrant comic book magic\n"
+                "🏛️ **Classical** - Renaissance and classical masterpieces\n"
+                "🚀 **Sci-Fi** - Futuristic, cyberpunk visions\n"
+                "🎮 **Pixel** - Retro pixel art nostalgia\n" 
+                "🌸 **Anime** - Japanese animation artistry\n"
+                "😄 **Cartoon** - Playful, whimsical illustrations"
             ),
             inline=False
         )
@@ -308,24 +334,24 @@ class DiscordService:
         )
         
         embed.add_field(
-            name="⚡ Pro Tips",
-            value=(
-                "• Be specific with your descriptions\n"
-                "• Remix others' work to spark new ideas\n"
-                "• Upload high-quality reference images\n"
-                "• Use masks for precise editing areas\n"
-                "• Experiment with style combinations"
-            ),
-            inline=False
+            name="🍯 Honey Conservation",
+            value="**3 sweet creations per 10 minutes** - this keeps our hive healthy and ensures quality work for all bees!",
+            inline=True
         )
         
         embed.add_field(
-            name="⏰ Usage Limits",
-            value="3 images per 10 minutes per user (helps manage costs and server load)",
+            name="🎯 Master Beekeeper Tips",
+            value="• Paint detailed word pictures for the bees\n• Experiment with different artistic styles\n• Use masks for surgical precision in `/edit`",
+            inline=True
+        )
+        
+        embed.add_field(
+            name="🔥 Hive Technology",
+            value="Powered by Google's Gemini AI - the most advanced creative bee colony in the digital world!",
             inline=False
         )
         
-        embed.set_footer(text="Powered by OpenAI GPT Image • Multi-turn editing enabled")
+        embed.set_footer(text="🐝 Welcome to the hive! Every bee contributes to our growing creative community")
         
         return embed
     
