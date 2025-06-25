@@ -101,7 +101,7 @@ async def image_command(interaction: discord.Interaction, prompt: str):
     await interaction.response.defer()
     
     try:
-        # Create new image (no longer does continuous editing)
+        # Always create a fresh new image - no session continuation
         image_bytes, metadata, is_edit = await bot.image_service.create_new_image(
             user_id, channel_id, prompt
         )
@@ -230,78 +230,7 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
         )
         await interaction.followup.send(embed=embed)
 
-@bot.tree.command(name="new", description="Start fresh with a new image (ends current editing session)")
-@app_commands.describe(prompt="Describe the new image you want to create")
-async def new_image_command(interaction: discord.Interaction, prompt: str):
-    """Start a completely new image, ending any current editing session"""
-    
-    user_id = interaction.user.id
-    channel_id = interaction.channel_id
-    
-    # End existing session first
-    bot.image_service.end_session(user_id, channel_id)
-    
-    # Check rate limiting
-    if not bot.rate_limiter.check_rate_limit(user_id):
-        cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
-        embed = bot.discord_service.create_error_embed(
-            f"Please wait {cooldown_time:.0f} seconds before creating another image.",
-            is_user_error=True
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        return
-    
-    # Validate prompt
-    if len(prompt) > 1000:
-        embed = bot.discord_service.create_error_embed(
-            "Your description is too long! Please keep it under 1000 characters.",
-            is_user_error=True
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        return
-    
-    if len(prompt.strip()) < 3:
-        embed = bot.discord_service.create_error_embed(
-            "Please provide a more detailed description (at least 3 characters).",
-            is_user_error=True
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        return
-    
-    # Defer response since image generation takes time
-    await interaction.response.defer()
-    
-    try:
-        # Create new image (will always be new since we ended the session)
-        image_bytes, metadata, _ = await bot.image_service.create_new_image(
-            user_id, channel_id, prompt
-        )
-        
-        if not image_bytes:
-            embed = bot.discord_service.create_error_embed(
-                "Failed to create your new image. Please try again in a moment."
-            )
-            await interaction.followup.send(embed=embed)
-            return
-        
-        # Create Discord file and embed
-        from io import BytesIO
-        file = discord.File(fp=BytesIO(image_bytes), filename="new_image.png")
-        embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
-        
-        await interaction.followup.send(embed=embed, file=file)
-        
-        # Update rate limiter
-        bot.rate_limiter.record_usage(user_id)
-        
-        logger.info(f"Successfully created new image for user {interaction.user.name}")
-        
-    except Exception as e:
-        logger.error(f"Error in new image command: {e}")
-        embed = bot.discord_service.create_error_embed(
-            "An unexpected error occurred while creating your new image."
-        )
-        await interaction.followup.send(embed=embed)
+
 
 @bot.tree.command(name="help", description="Learn how to use the AI Image Studio")
 async def help_command(interaction: discord.Interaction):

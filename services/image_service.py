@@ -29,7 +29,7 @@ class ImageService:
     
     async def create_new_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """
-        Create a new image (no longer supports continuous editing)
+        Create a fresh new image - always generates a new image without session continuation
         
         Args:
             user_id: Discord user ID
@@ -39,6 +39,8 @@ class ImageService:
         Returns:
             Tuple of (image_bytes, metadata, is_edit)
         """
+        # Always end any existing session to ensure fresh start
+        self.end_session(user_id, channel_id)
         return await self._create_new_image(user_id, channel_id, prompt)
     
     async def _create_new_image(self, user_id: int, channel_id: int, prompt: str) -> Tuple[Optional[bytes], Optional[Dict], bool]:

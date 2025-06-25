@@ -139,11 +139,12 @@ Changelog:
 - June 25, 2025. Added multi-turn editing with OpenAI Responses API
 - June 25, 2025. Implemented session management and conversation tracking
 - June 25, 2025. Refactored with separation of concerns: service layer architecture
-- June 25, 2025. Improved command names: /image, /new, /finish, /status for intuitive UX
+- June 25, 2025. Improved command names: /image, /finish, /status for intuitive UX
 - June 25, 2025. Added image editing with /edit command: upload images, mask support, inpainting
 - June 25, 2025. Replaced continuous editing with style transformation buttons for better UX
 - June 25, 2025. Separated UI components, added remix functionality for community collaboration
 - June 25, 2025. Migrated from OpenAI DALL-E to Google Gemini Imagen for image generation
+- June 25, 2025. Streamlined image creation: removed /new command, /image now always creates fresh images
 ```
 
 ## User Preferences

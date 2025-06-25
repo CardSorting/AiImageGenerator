@@ -200,8 +200,7 @@ class DiscordService:
         embed.add_field(
             name="🎨 Primary Commands",
             value=(
-                "`/image <description>` - Create new image or edit current one\n"
-                "`/new <description>` - Start fresh with a new image\n"
+                "`/image <description>` - Create a fresh new image\n"
                 "`/edit <description> <image>` - Edit an uploaded image\n"
                 "`/status` - Check your usage and active projects\n"
                 "`/finish` - Complete your current editing session"
@@ -215,7 +214,6 @@ class DiscordService:
                 "• Use `/image` to create images with style & remix buttons\n"
                 "• Anyone can remix any image with the ✨ Remix button\n"
                 "• Use `/edit` to modify uploaded images\n"
-                "• Use `/new` to start completely fresh\n"
                 "• Each operation counts towards your usage limit"
             ),
             inline=False
