@@ -43,9 +43,9 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### 4. Image Generator (`utils/image_generator.py`)
 - **Purpose**: Handle AI image generation via OpenAI API
-- **Model**: DALL-E 3 for high-quality image generation
+- **Model**: GPT Image (gpt-image-1) for superior image generation
 - **Settings**: 1024x1024 resolution, standard quality
-- **Features**: Prompt validation and cleaning
+- **Features**: Prompt validation, cleaning, and base64 image handling
 
 ## Data Flow
 
@@ -66,7 +66,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### Third-Party Services
 - **Discord API**: Bot hosting and user interaction
-- **OpenAI API**: AI image generation via DALL-E
+- **OpenAI API**: AI image generation via GPT Image
 - **Replit**: Development and hosting environment
 
 ## Deployment Strategy
@@ -93,7 +93,8 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ```
 Changelog:
-- June 25, 2025. Initial setup
+- June 25, 2025. Initial setup with DALL-E 3
+- June 25, 2025. Upgraded to GPT Image (gpt-image-1) for superior image generation
 ```
 
 ## User Preferences

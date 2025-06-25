@@ -18,9 +18,9 @@ class Config:
         self.rate_limit_window = int(os.getenv("RATE_LIMIT_WINDOW", "600"))  # 10 minutes
         
         # Image generation configuration
-        self.dalle_model = os.getenv("DALLE_MODEL", "dall-e-3")
+        self.dalle_model = os.getenv("DALLE_MODEL", "gpt-image-1")
         self.image_size = os.getenv("IMAGE_SIZE", "1024x1024")
-        self.image_quality = os.getenv("IMAGE_QUALITY", "standard")  # standard or hd
+        self.image_quality = os.getenv("IMAGE_QUALITY", "standard")  # standard, hd, or auto
         
         # Logging configuration
         self.log_level = os.getenv("LOG_LEVEL", "INFO")

@@ -21,9 +21,9 @@ class ImageGenerator:
         self.client = OpenAI(api_key=api_key)
         
         # Image generation settings
-        self.model = "dall-e-3"  # Using DALL-E 3 for best quality
+        self.model = "gpt-image-1"  # Using GPT Image for best quality
         self.size = "1024x1024"
-        self.quality = "standard"  # standard or hd
+        self.quality = "standard"  # standard, hd, or auto
         
     async def generate_image(self, prompt: str) -> Optional[Dict]:
         """
@@ -60,7 +60,7 @@ class ImageGenerator:
             
             if response and response.data:
                 image_data = {
-                    'url': response.data[0].url,
+                    'b64_json': response.data[0].b64_json,
                     'revised_prompt': getattr(response.data[0], 'revised_prompt', cleaned_prompt),
                     'size': self.size,
                     'model': self.model
@@ -87,16 +87,15 @@ class ImageGenerator:
             OpenAI response object
         """
         try:
-            # the newest OpenAI model is "gpt-4o" which was released May 13, 2024.
-            # do not change this unless explicitly requested by the user
-            # For image generation, we use dall-e-3
+            # Using GPT Image (gpt-image-1) for superior image generation
+            # This model offers better instruction following and image quality
             response = self.client.images.generate(
                 model=self.model,
                 prompt=prompt,
                 n=1,
                 size=self.size,
                 quality=self.quality,
-                style="vivid"  # vivid or natural
+                response_format="b64_json"  # Get base64 encoded response
             )
             return response
             
@@ -170,6 +169,6 @@ class ImageGenerator:
             self.quality = quality
             logger.info(f"Updated image quality to {quality}")
             
-        if model and model in ["dall-e-3", "dall-e-2"]:
+        if model and model in ["gpt-image-1", "dall-e-3", "dall-e-2"]:
             self.model = model
             logger.info(f"Updated model to {model}")
