@@ -69,8 +69,12 @@ class WooCommerceService:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             product_name = f"AI Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''} - {timestamp}"
             
-            # Generate product description
-            product_description = self._generate_product_description(prompt, user_name)
+            # Convert image to base64 for embedding in product description
+            import base64
+            image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+            
+            # Generate product description with embedded image
+            product_description = self._generate_product_description(prompt, user_name, image_base64)
             
             # Try to upload image, but continue without it if it fails
             media_id = self._upload_image_to_media(image_bytes, f"playmat_{timestamp}.png")
@@ -162,56 +166,27 @@ class WooCommerceService:
                 }
             }
             
-            # Try to upload using WooCommerce REST API first
-            try:
-                # Use requests directly with proper authentication
-                import requests
-                
-                # WooCommerce REST API authentication
-                auth = (self.wcapi.consumer_key, self.wcapi.consumer_secret)
-                
-                # Upload as multipart form data to WordPress media endpoint
-                files = {
-                    'file': (filename, image_bytes, 'image/png')
-                }
-                
-                # Try WordPress REST API endpoint
-                wp_media_url = f"{self.store_url.rstrip('/')}/wp-json/wp/v2/media"
-                
-                response = requests.post(
-                    wp_media_url,
-                    files=files,
-                    auth=auth,
-                    data={
-                        'title': filename.replace('.png', '').replace('_', ' ').title(),
-                        'alt_text': 'AI Generated Playmat Design',
-                        'caption': 'Custom AI-generated artwork for gaming playmat'
-                    },
-                    timeout=30
-                )
-                
-                if response.status_code == 201:
-                    media = response.json()
-                    logger.info(f"Successfully uploaded image to WordPress media library: {media['id']}")
-                    return media["id"]
-                else:
-                    REDACTED_SECRETf"WordPress media upload failed: {response.status_code}")
-                    
-            except Exception as wp_error:
-                REDACTED_SECRETf"WordPress media upload error: {wp_error}")
-            
-            # Fallback: Create product without image
-            logger.info("Proceeding without image upload")
+            # WordPress media upload requires application password authentication
+            # WooCommerce consumer keys don't have media upload permissions
+            logger.info("WordPress media upload requires application password - creating product without featured image")
             return None
                 
         except Exception as e:
             logger.error(f"Error uploading image to media: {e}")
             return None
 
-    def _generate_product_description(self, prompt: str, user_name: str) -> str:
-        """Generate detailed product description"""
+    def _generate_product_description(self, prompt: str, user_name: str, image_base64: str = None) -> str:
+        """Generate detailed product description with optional embedded image"""
+        
+        # Add embedded image if provided
+        image_html = ""
+        if image_base64:
+            image_html = f'<img src="data:image/png;base64,{image_base64}" alt="AI Generated Playmat Design" style="max-width: 100%; height: auto; margin: 20px 0;" />'
+        
         return f"""
 <h2>🎨 Custom AI-Generated Playmat</h2>
+
+{image_html}
 
 <p>This unique playmat features artwork created using cutting-edge AI technology, bringing your imagination to life on a high-quality gaming surface.</p>
 

@@ -173,6 +173,7 @@ Changelog:
 - June 25, 2025. Improved WooCommerce error handling with silent fallback - Discord bot works regardless of WooCommerce status
 - June 25, 2025. Implemented async sync queue for complete separation of concerns - prevents race conditions between image generation and WooCommerce sync
 - June 25, 2025. Added enhanced WooCommerce connectivity diagnostics and created troubleshooting guide for domain accessibility issues
+- June 25, 2025. Fixed WooCommerce connectivity - product creation now working with embedded base64 images in product descriptions
 ```
 
 ## User Preferences
