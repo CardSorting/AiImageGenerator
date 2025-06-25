@@ -69,20 +69,18 @@ class WooCommerceService:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             product_name = f"AI Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''} - {timestamp}"
             
-            # Generate product description without embedded image
-            product_description = self._generate_product_description(prompt, user_name)
+            # Convert image to base64 for embedding in description
+            import base64
+            image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+            
+            # Generate product description with embedded image
+            product_description = self._generate_product_description(prompt, user_name, image_base64)
             
             # Try to upload image, but continue without it if it fails
             media_result = self._upload_image_to_media(image_bytes, f"playmat_{timestamp}.png")
             
-            # Handle different types of media results
+            # Create product without images initially
             images_data = []
-            if isinstance(media_result, int):
-                # WordPress media ID
-                images_data = [{"id": media_result}]
-            elif isinstance(media_result, dict):
-                # External image data
-                images_data = [media_result]
             
             # Create product data (with or without image)
             product_data = {
@@ -149,108 +147,53 @@ class WooCommerceService:
             return None
 
     def _upload_image_to_media(self, image_bytes: bytes, filename: str):
-        """Upload image to WooCommerce using multiple methods"""
+        """Create external image reference for WooCommerce products"""
         try:
-            import requests
-            import base64
-            from urllib.parse import urlencode
+            import os
             import hashlib
-            import hmac
-            import time
-            import secrets
             
-            # Method 1: Try WooCommerce OAuth 1.0a signed request for media
-            try:
-                # OAuth 1.0a parameters
-                timestamp = str(int(time.time()))
-                nonce = secrets.token_hex(16)
-                
-                # Prepare OAuth parameters
-                oauth_params = {
-                    'oauth_consumer_key': self.wcapi.consumer_key,
-                    'oauth_timestamp': timestamp,
-                    'oauth_nonce': nonce,
-                    'oauth_signature_method': 'HMAC-SHA256'
-                }
-                
-                # Create base string for signature
-                wp_media_url = f"{self.store_url.rstrip('/')}/wp-json/wp/v2/media"
-                base_string_params = '&'.join([f"{k}={v}" for k, v in sorted(oauth_params.items())])
-                base_string = f"POST&{requests.utils.quote(wp_media_url, safe='')}&{requests.utils.quote(base_string_params, safe='')}"
-                
-                # Create signature
-                signing_key = f"{requests.utils.quote(self.wcapi.consumer_secret, safe='')}&"
-                signature = base64.b64encode(
-                    hmac.new(signing_key.encode(), base_string.encode(), hashlib.sha256).digest()
-                ).decode()
-                
-                oauth_params['oauth_signature'] = signature
-                
-                # Create Authorization header
-                auth_header = 'OAuth ' + ', '.join([f'{k}="{requests.utils.quote(str(v), safe="")}"' for k, v in oauth_params.items()])
-                
-                headers = {
-                    'Authorization': auth_header
-                }
-                
-                files = {
-                    'file': (filename, image_bytes, 'image/png')
-                }
-                
-                data = {
-                    'title': filename.replace('.png', '').replace('_', ' ').title(),
-                    'alt_text': 'AI Generated Playmat Design'
-                }
-                
-                response = requests.post(
-                    wp_media_url,
-                    files=files,
-                    data=data,
-                    headers=headers,
-                    timeout=30
-                )
-                
-                if response.status_code == 201:
-                    media = response.json()
-                    logger.info(f"Successfully uploaded image using OAuth: {media['id']}")
-                    return media['id']
-                else:
-                    REDACTED_SECRETf"OAuth media upload failed: {response.status_code} - {response.text[:200]}")
-                    
-            except Exception as oauth_error:
-                REDACTED_SECRETf"OAuth media upload error: {oauth_error}")
+            # Save image to local storage for serving
+            images_dir = "generated_images"
+            os.makedirs(images_dir, exist_ok=True)
             
-            # Method 2: Try simple WooCommerce external image reference
-            try:
-                # Create temporary external reference using base64 data URL
-                image_base64 = base64.b64encode(image_bytes).decode('utf-8')
-                
-                # Create a mock external image entry that WooCommerce can reference
-                external_image = {
-                    'src': f"data:image/png;base64,{image_base64[:100]}...",  # Truncated for size
-                    'name': filename.replace('.png', '').replace('_', ' ').title(),
-                    'alt': 'AI Generated Playmat Design'
-                }
-                
-                logger.info("Using external image reference for WooCommerce product")
-                return external_image
-                
-            except Exception as external_error:
-                REDACTED_SECRETf"External image creation error: {external_error}")
+            # Create unique filename based on content hash
+            image_hash = hashlib.md5(image_bytes).hexdigest()
+            local_filename = f"{image_hash}.png"
+            local_path = os.path.join(images_dir, local_filename)
             
-            # Method 3: Fallback - no image
-            logger.info("All image upload methods failed - creating product without featured image")
-            return None
+            # Save image locally
+            with open(local_path, 'wb') as f:
+                f.write(image_bytes)
+            
+            # Create external image reference
+            # Use a publicly accessible URL for the image
+            external_url = f"https://replit.com/@{os.getenv('REPL_OWNER', 'user')}/{os.getenv('REPL_SLUG', 'discord-bot')}/raw/main/{images_dir}/{local_filename}"
+            
+            image_data = {
+                'src': external_url,
+                'name': filename.replace('.png', '').replace('_', ' ').title(),
+                'alt': 'AI Generated Playmat Design'
+            }
+            
+            logger.info(f"Created external image reference: {external_url}")
+            return image_data
                 
         except Exception as e:
-            logger.error(f"Error uploading image to media: {e}")
+            logger.error(f"Error creating external image reference: {e}")
             return None
 
-    def _generate_product_description(self, prompt: str, user_name: str) -> str:
-        """Generate detailed product description"""
+    def _generate_product_description(self, prompt: str, user_name: str, image_base64: str = None) -> str:
+        """Generate detailed product description with optional embedded image"""
+        
+        # Add embedded image if provided
+        image_html = ""
+        if image_base64:
+            image_html = f'<img src="data:image/png;base64,{image_base64}" alt="AI Generated Playmat Design" style="max-width: 100%; height: auto; margin: 20px 0; border: 1px solid #ddd; border-radius: 8px;" />'
         
         return f"""
 <h2>🎨 Custom AI-Generated Playmat</h2>
+
+{image_html}
 
 <p>This unique playmat features artwork created using cutting-edge AI technology, bringing your imagination to life on a high-quality gaming surface.</p>
 
