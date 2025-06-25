@@ -83,8 +83,16 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Features**: Product creation, image upload, categorization, pricing
 - **Integration**: Asynchronous syncing via queue system (optional)
 - **Product Details**: Creates playmat products at $34.99 with unique names and descriptions
+- **Image Handling**: Multi-tiered approach with WordPress media upload and base64 fallback
 
-### 12. Sync Queue (`services/sync_queue.py`)
+### 12. WordPress Media Service (`services/wordpress_media_service.py`)
+- **Purpose**: Handle WordPress media library uploads with proper authentication
+- **Features**: Image upload to WordPress media library, authentication management, error handling
+- **Authentication**: Supports WordPress application passwords and basic auth
+- **Separation**: Dedicated service for WordPress-specific media operations
+- **Fallback**: Graceful degradation when authentication is unavailable
+
+### 13. Sync Queue (`services/sync_queue.py`)
 - **Purpose**: Asynchronous queue for WooCommerce product sync operations
 - **Features**: Background processing, retry logic, job tracking, graceful failure handling
 - **Separation**: Completely decouples WooCommerce sync from image generation
@@ -175,6 +183,9 @@ Changelog:
 - June 25, 2025. Added enhanced WooCommerce connectivity diagnostics and created troubleshooting guide for domain accessibility issues
 - June 25, 2025. Fixed WooCommerce connectivity - product creation now working with embedded base64 images in product descriptions
 - June 25, 2025. Resolved WooCommerce product image issue - products created successfully with images embedded in descriptions (Product ID 83 test successful)
+- June 25, 2025. Implemented WordPress media upload separation of concerns - created dedicated WordPressMediaService for proper image uploads to media library
+- June 25, 2025. Added multi-tiered image handling: WordPress media upload (with authentication) and base64 fallback for robust operation
+- June 25, 2025. Diagnosed WordPress media upload authentication requirements - system works with WooCommerce credentials but needs WordPress application password for media uploads
 ```
 
 ## User Preferences
