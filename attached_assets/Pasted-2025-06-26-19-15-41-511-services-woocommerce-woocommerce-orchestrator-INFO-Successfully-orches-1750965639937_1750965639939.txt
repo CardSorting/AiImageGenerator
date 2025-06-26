@@ -1,0 +1,34 @@
+2025-06-26 19:15:41,511 - services.woocommerce.woocommerce_orchestrator - INFO - Successfully orchestrated product creation: Premium Gaming Playmat - cinematic and futuristic panorama of a space army
+2025-06-26 19:15:41,511 - services.woocommerce_service_v2 - INFO - Successfully created product using SOLID architecture: Premium Gaming Playmat - cinematic and futuristic panorama of a space army
+2025-06-26 19:15:41,511 - services.sync_queue - INFO - Successfully processed sync job sync_530285329047879681_1750965335075: Product ID 3833
+2025-06-26 19:20:01,444 - services.database_service - ERROR - Error getting/creating user 530285329047879681: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2025-06-26 19:20:01,444 - services.database_service - ERROR - Error logging user query: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2025-06-26 19:20:01,445 - services.persistent_session_service - ERROR - Error logging user interaction: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2025-06-26 19:20:01,445 - ui.enhanced_button_views - ERROR - Error in mockup button handler: object bool can't be used in 'await' expression
+2025-06-26 19:20:06,523 - services.database_service - ERROR - Error getting/creating user 530285329047879681: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2025-06-26 19:20:06,523 - services.database_service - ERROR - Error logging user query: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2025-06-26 19:20:06,523 - services.persistent_session_service - ERROR - Error logging user interaction: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.

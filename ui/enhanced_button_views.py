@@ -8,6 +8,8 @@ import discord
 import io
 from typing import Optional, Tuple
 from services.persistent_session_service import PersistentSessionService
+from services.simplified_button_service import SimplifiedButtonService
+from main import app
 
 logger = logging.getLogger(__name__)
 
@@ -63,14 +65,15 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 )
                 return
             
-            # Log the interaction
-            await self.persistent_session.log_user_interaction(
-                interaction.user.id,
-                channel_id,
-                'button_click',
-                f"Product mockup: {product_type}",
-                'processing'
-            )
+            # Log the interaction with Flask context
+            with app.app_context():
+                await self.persistent_session.log_user_interaction(
+                    interaction.user.id,
+                    channel_id,
+                    'button_click',
+                    f"Product mockup: {product_type}",
+                    'processing'
+                )
             
             # Check rate limits
             allowed, remaining = await self.rate_limiter.check_rate_limit(interaction.user.id)
@@ -80,13 +83,14 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                     ephemeral=True
                 )
                 
-                await self.persistent_session.log_user_interaction(
-                    interaction.user.id,
-                    channel_id,
-                    'button_click',
-                    f"Rate limited: {product_type}",
-                    'rate_limited'
-                )
+                with app.app_context():
+                    await self.persistent_session.log_user_interaction(
+                        interaction.user.id,
+                        channel_id,
+                        'button_click',
+                        f"Rate limited: {product_type}",
+                        'rate_limited'
+                    )
                 return
             
             # Get current session data
