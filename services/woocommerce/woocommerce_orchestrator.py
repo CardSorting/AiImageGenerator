@@ -117,6 +117,19 @@ class WooCommerceOrchestrator:
                 aspect_ratio=aspect_ratio
             )
             
+            # Defensive check for metadata
+            if not enhanced_metadata or not isinstance(enhanced_metadata, dict):
+                logger.error(f"Metadata enhancer returned invalid data: {type(enhanced_metadata)}")
+                enhanced_metadata = {
+                    'title': f"Custom {product_type.title()} Artwork",
+                    'description': prompt,
+                    'alt_text': f"Custom {product_type} artwork",
+                    'creator': user_name,
+                    'creation_date': '2025-06-26T00:00:00',
+                    'product_type': product_type,
+                    'aspect_ratio': aspect_ratio
+                }
+            
             logger.info(f"Processing {product_type} product with enhanced metadata")
             
             # Step 2: Generate enhanced alt text
@@ -132,8 +145,12 @@ class WooCommerceOrchestrator:
             temp_filename = f"{product_type}_{user_name}_{len(user_name)}.png"
             filename = temp_filename
             
-            # Get title safely from metadata
-            image_title = enhanced_metadata.get('title', f"Custom {product_type} artwork") if enhanced_metadata else f"Custom {product_type} artwork"
+            # Get title safely from metadata with defensive programming
+            if enhanced_metadata and isinstance(enhanced_metadata, dict):
+                image_title = enhanced_metadata.get('title', f"Custom {product_type} artwork")
+            else:
+                image_title = f"Custom {product_type} artwork"
+                REDACTED_SECRETf"Enhanced metadata is None or invalid type, using fallback title: {image_title}")
             
             # Queue image upload with collision prevention
             upload_job_id = asyncio.run(

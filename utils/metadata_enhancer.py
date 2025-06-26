@@ -137,8 +137,18 @@ class ImageMetadataEnhancer:
             revised_prompt: AI-revised prompt if available
             
         Returns:
-            Dictionary containing comprehensive metadata
+            Dictionary containing comprehensive metadata (never None)
         """
+        # Validate inputs first
+        if not prompt or not isinstance(prompt, str):
+            prompt = "custom artwork"
+        if not user_name or not isinstance(user_name, str):
+            user_name = "Anonymous"
+        if not product_type or not isinstance(product_type, str):
+            product_type = "playmat"
+        if not aspect_ratio or not isinstance(aspect_ratio, str):
+            aspect_ratio = "16:9"
+            
         try:
             # Extract analytical data
             art_style = self._detect_art_style(prompt)
@@ -201,13 +211,30 @@ class ImageMetadataEnhancer:
             
         except Exception as e:
             logger.error(f"Error generating image metadata: {e}")
-            return {
+            # Always return a valid dictionary, never None
+            fallback_metadata = {
                 'title': f"Custom {product_type.title()}",
                 'description': prompt,
                 'alt_text': f"Custom {product_type} artwork",
                 'creator': user_name,
-                'creation_date': datetime.now().isoformat()
+                'creation_date': datetime.now().isoformat(),
+                'product_type': product_type,
+                'aspect_ratio': aspect_ratio,
+                'detected_style': None,
+                'detected_colors': [],
+                'detected_mood': None,
+                'detected_subjects': [],
+                'keywords': [],
+                'seo_keywords': [],
+                'category_tags': [],
+                'original_prompt': prompt,
+                'revised_prompt': prompt,
+                'format': 'AI-generated digital artwork',
+                'commercial_use': True,
+                'license': 'Custom artwork for personal/commercial use'
             }
+            logger.info(f"Using fallback metadata for {product_type}")
+            return fallback_metadata
     
     def _detect_art_style(self, prompt: str) -> REDACTED_SECRET:
         """Detect the primary art style from the prompt"""
@@ -220,7 +247,7 @@ class ImageMetadataEnhancer:
                 style_scores[style] = score
         
         if style_scores:
-            return max(style_scores, key=style_scores.get)
+            return max(style_scores.keys(), key=lambda k: style_scores[k])
         return None
     
     def _extract_colors(self, prompt: str) -> List[str]:
@@ -280,7 +307,7 @@ class ImageMetadataEnhancer:
         # Limit to most relevant keywords
         return keywords[:10]
     
-    def _generate_image_title(self, prompt: str, product_type: str, art_style: str = None) -> str:
+    def _generate_image_title(self, prompt: str, product_type: str, art_style: REDACTED_SECRET = None) -> str:
         """Generate SEO-optimized title for the image"""
         # Extract first meaningful phrase from prompt
         words = prompt.split()[:6]  # Take first 6 words
@@ -301,7 +328,7 @@ class ImageMetadataEnhancer:
                 return f"{title_base} - Custom Gaming Playmat"
     
     def _generate_image_description(self, prompt: str, subjects: List[str], 
-                                  art_style: str = None, mood: str = None, colors: List[str] = None) -> str:
+                                  art_style: REDACTED_SECRET = None, mood: REDACTED_SECRET = None, colors: Optional[List[str]] = None) -> str:
         """Generate detailed description for the image"""
         description_parts = []
         
@@ -323,8 +350,8 @@ class ImageMetadataEnhancer:
         
         return ". ".join(description_parts) + "."
     
-    def _generate_seo_keywords(self, prompt: str, art_style: str = None, colors: List[str] = None,
-                             mood: str = None, subjects: List[str] = None, product_type: str = "playmat") -> List[str]:
+    def _generate_seo_keywords(self, prompt: str, art_style: REDACTED_SECRET = None, colors: Optional[List[str]] = None,
+                             mood: REDACTED_SECRET = None, subjects: Optional[List[str]] = None, product_type: str = "playmat") -> List[str]:
         """Generate SEO-optimized keywords"""
         keywords = []
         
@@ -359,7 +386,7 @@ class ImageMetadataEnhancer:
         
         return list(set(keywords))[:15]  # Remove duplicates and limit
     
-    def _generate_category_tags(self, art_style: str = None, subjects: List[str] = None, 
+    def _generate_category_tags(self, art_style: REDACTED_SECRET = None, subjects: Optional[List[str]] = None, 
                               product_type: str = "playmat") -> List[str]:
         """Generate category tags for organization"""
         tags = []
