@@ -1,0 +1,29 @@
+2025-06-26 08:28:01,401 - google_genai.models - INFO - AFC remote call 1 is done.
+2025-06-26 08:28:01,401 - utils.image_generator - INFO - Gemini text response: I will generate an image depicting a small, metallic robot shaped like a bee, buzzing freely through a sun-dappled meadow filled with wildflowers of various colors. Its mechanical wings will be slightly blurred to suggest motion, and the overall atmosphere will evoke a sense of natural freedom and whimsical technology.
+
+2025-06-26 08:28:01,401 - utils.image_generator - INFO - Successfully extracted image data from Gemini response
+2025-06-26 08:28:01,402 - utils.image_generator - INFO - Image generated successfully
+2025-06-26 08:28:01,402 - services.sync_queue - INFO - Added sync job to queue: sync_530285329047879681_1750926481402
+2025-06-26 08:28:01,402 - services.image_orchestration_service - INFO - Generated new image for user 530285329047879681
+2025-06-26 08:28:01,405 - services.sync_queue - INFO - Processing sync job: sync_530285329047879681_1750926481402
+2025-06-26 08:28:01,409 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring artwork inspired by 'bee free robot bee wild and fr...' in sci-fi style optimized f...
+2025-06-26 08:28:01,412 - utils.metadata_enhancer - INFO - Generated comprehensive metadata for playmat: 22 fields
+2025-06-26 08:28:01,412 - services.woocommerce.woocommerce_orchestrator - INFO - Processing playmat product with enhanced metadata
+2025-06-26 08:28:01,412 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring artwork inspired by 'bee free robot bee wild and fr...' in sci-fi style optimized f...
+2025-06-26 08:28:01,413 - services.wordpress_upload_queue - INFO - WordPress upload queue workers started
+2025-06-26 08:28:01,413 - services.woocommerce.image_upload_service - INFO - WordPress upload queue started
+2025-06-26 08:28:01,413 - services.wordpress_upload_queue - INFO - Added product upload job to queue: wp_upload_53a54b6b
+2025-06-26 08:28:01,414 - services.woocommerce.image_upload_service - INFO - Queued product image upload for Bozo Egg: wp_upload_53a54b6b
+2025-06-26 08:28:01,414 - services.wordpress_upload_queue - INFO - WordPress upload worker worker-0 started
+2025-06-26 08:28:01,414 - services.wordpress_upload_queue - INFO - WordPress upload worker worker-1 started
+2025-06-26 08:28:01,425 - services.woocommerce.image_upload_service - WARNING - WordPress Application Password request failed: Invalid URL 'printeregg.com/wp-json/wp/v2/media': No scheme supplied. Perhaps you meant https://printeregg.com/wp-json/wp/v2/media?
+2025-06-26 08:28:01,425 - services.woocommerce.image_upload_service - WARNING - WooCommerce Consumer Key request failed: Invalid URL 'printeregg.com/wp-json/wp/v2/media': No scheme supplied. Perhaps you meant https://printeregg.com/wp-json/wp/v2/media?
+2025-06-26 08:28:01,425 - services.woocommerce.image_upload_service - WARNING - All WordPress authentication methods failed
+2025-06-26 08:28:01,426 - services.woocommerce.image_upload_service - INFO - WordPress upload failed, using base64 fallback
+2025-06-26 08:28:01,428 - services.woocommerce.woocommerce_orchestrator - INFO - Queued WordPress upload: wp_upload_53a54b6b, using fallback for immediate product creation
+2025-06-26 08:28:01,428 - services.woocommerce.woocommerce_orchestrator - ERROR - Error in product workflow: 'NoneType' object has no attribute 'title'
+2025-06-26 08:28:01,429 - services.sync_queue - INFO - Sync job sync_530285329047879681_1750926481402 failed - API not accessible
+2025-06-26 08:28:04,236 - utils.rate_limiter - INFO - Recorded usage for user 530285329047879681: 1/3
+2025-06-26 08:28:04,237 - __main__ - INFO - Successfully created image for user oleegg
+2025-06-26 08:28:39,067 - services.mockup_system_v2 - ERROR - Failed to initialize MockupSystemV2: cannot import name 'ApparelGenerators' from 'services.mockup.generators' (/home/runner/workspace/services/mockup/generators/__init__.py)
+2025-06-26 08:28:39,067 - services.image_orchestration_service - ERROR - Error generating product mockups: cannot import name 'ApparelGenerators' from 'services.mockup.generators' (/home/runner/workspace/services/mockup/generators/__init__.py)
