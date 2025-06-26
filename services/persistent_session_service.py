@@ -170,7 +170,6 @@ class PersistentSessionService:
             List of image information dictionaries
         """
         try:
-            with db.session.begin():
                 images = self.db_service.get_session_images(session_key)
                 
                 return [{
@@ -199,7 +198,6 @@ class PersistentSessionService:
             List of image information dictionaries
         """
         try:
-            with db.session.begin():
                 images = self.db_service.get_user_images(str(user_id), limit)
                 
                 return [{
@@ -230,20 +228,26 @@ class PersistentSessionService:
             Tuple of (image_id, image_bytes, original_prompt) or None
         """
         try:
-            with db.session.begin():
-                session = self.db_service.get_session(str(user_id), str(channel_id))
-                
-                if not session or not session.current_image_id:
-                    REDACTED_SECRETf"No current image found for user {user_id} in channel {channel_id}")
-                    return None
-                
+            session = self.db_service.get_session(str(user_id), str(channel_id))
+            
+            if not session:
+                REDACTED_SECRETf"No session found for user {user_id} in channel {channel_id}")
+                return None
+            
+            # If session has current image, use that
+            if hasattr(session, 'current_image_id') and session.current_image_id:
                 image = self.db_service.get_image(session.current_image_id)
-                
-                if not image:
-                    REDACTED_SECRETf"Image {session.current_image_id} not found in database")
-                    return None
-                
-                return image.id, image.image_data, session.original_prompt
+                if image and hasattr(image, 'image_data') and image.image_data:
+                    return (image.id, image.image_data, session.original_prompt)
+            
+            # Otherwise, get most recent image for this user
+            recent_images = self.db_service.get_user_images(str(user_id), limit=1)
+            if recent_images:
+                image = recent_images[0]
+                return (image.id, image.image_data, image.prompt)
+            
+            REDACTED_SECRETf"No images found for user {user_id}")
+            return None
                 
         except Exception as e:
             logger.error(f"Error getting current image for mockup: {e}")
@@ -266,7 +270,6 @@ class PersistentSessionService:
             Mockup ID if successful
         """
         try:
-            with db.session.begin():
                 mockup = self.db_service.store_product_mockup(
                     original_image_id,
                     str(user_id),
@@ -308,7 +311,6 @@ class PersistentSessionService:
             True if logged successfully
         """
         try:
-            with db.session.begin():
                 return self.db_service.log_user_query(
                     str(user_id),
                     str(channel_id),
@@ -336,7 +338,6 @@ class PersistentSessionService:
             Tuple of (is_allowed, remaining_requests)
         """
         try:
-            with db.session.begin():
                 return self.db_service.check_rate_limit(str(user_id))
                 
         except Exception as e:
@@ -354,7 +355,6 @@ class PersistentSessionService:
             True if incremented successfully
         """
         try:
-            with db.session.begin():
                 return self.db_service.increment_rate_limit(str(user_id))
                 
         except Exception as e:
@@ -371,7 +371,6 @@ class PersistentSessionService:
             Number of sessions cleaned up
         """
         try:
-            with db.session.begin():
                 return self.db_service.cleanup_expired_sessions()
                 
         except Exception as e:
@@ -391,7 +390,6 @@ class PersistentSessionService:
             Dictionary with user statistics
         """
         try:
-            with db.session.begin():
                 return self.db_service.get_user_stats(str(user_id))
                 
         except Exception as e:
