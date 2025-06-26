@@ -13,6 +13,9 @@ class Config:
         # Gemini configuration
         self.gemini_api_key = os.getenv("GEMINI_API_KEY")
         
+        # FAL AI configuration for FLUX.1 Kontext image editing
+        self.fal_api_key = os.getenv("FAL_KEY")
+        
         # WooCommerce configuration - use Replit secrets
         self.woocommerce_store_url = os.getenv("WOOCOMMERCE_STORE_URL")
         self.woocommerce_consumer_key = os.getenv("WOOCOMMERCE_CONSUMER_KEY")

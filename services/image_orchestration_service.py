@@ -15,13 +15,13 @@ class ImageOrchestrationService:
     Replaces the monolithic ImageService with better separation of concerns
     """
     
-    def __init__(self, gemini_api_key: str, openai_api_key: REDACTED_SECRET = None, woocommerce_service=None):
+    def __init__(self, gemini_api_key: str, fal_api_key: REDACTED_SECRET = None, woocommerce_service=None):
         """
         Initialize the image orchestration service with all specialized services
         
         Args:
             gemini_api_key: Google Gemini API key for image generation
-            openai_api_key: OpenAI API key for image editing (optional)
+            fal_api_key: FAL AI API key for FLUX.1 Kontext image editing (optional)
             woocommerce_service: Optional WooCommerce service for product syncing
         """
         # Initialize specialized services
@@ -29,8 +29,8 @@ class ImageOrchestrationService:
         self.session_service = SessionManagementService()
         self.metadata_service = MetadataService()
         
-        # Only initialize editing service if OpenAI key is provided
-        self.editing_service = ImageEditingService(openai_api_key) if openai_api_key else None
+        # Only initialize editing service if FAL key is provided
+        self.editing_service = ImageEditingService(fal_api_key) if fal_api_key else None
         
         # Initialize sync queue for WooCommerce operations
         self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None

@@ -61,7 +61,7 @@ class AIImageBot(commands.Bot):
         
         self.image_service = ImageOrchestrationService(
             gemini_api_key=REDACTED_SECRET,
-            openai_api_key=REDACTED_SECRET, 'openai_api_key', None),
+            fal_api_key=self.config.fal_api_key,
             woocommerce_service=woocommerce_service
         )
         self.discord_service = DiscordService()
