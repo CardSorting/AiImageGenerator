@@ -44,7 +44,7 @@ class ProductMockupButtonView(discord.ui.View):
     async def sticker_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "sticker", "Sticker Pack")
     
-    # Row 3: Home & Office (2 buttons)
+    # Row 3: Home & Office + Professional (4 buttons efficiently packed within Discord's 5-button row limit)
     @discord.ui.button(label="📓 Notebook", style=discord.ButtonStyle.secondary, row=3)
     async def notebook_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "notebook", "Notebook")
@@ -53,21 +53,20 @@ class ProductMockupButtonView(discord.ui.View):
     async def mug_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "mug", "Coffee Mug")
     
-    # Row 4: Professional Items (2 buttons)
-    @discord.ui.button(label="💼 Business Card", style=discord.ButtonStyle.secondary, row=4)
+    @discord.ui.button(label="💼 Card", style=discord.ButtonStyle.secondary, row=3)
     async def business_card_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "business_card", "Business Card")
     
-    @discord.ui.button(label="📸 Instant Print", style=discord.ButtonStyle.secondary, row=4)
+    @discord.ui.button(label="📸 Print", style=discord.ButtonStyle.secondary, row=3)
     async def instant_film_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "instant_film", "Instant Print")
     
-    # Row 5: Special Actions (distinct colors, clear separation)
-    @discord.ui.button(label="🎨 Trading Card", style=discord.ButtonStyle.success, row=5)
+    # Row 4: Special Actions (distinct colors, maximum row limit)
+    @discord.ui.button(label="🎨 Trading Card", style=discord.ButtonStyle.success, row=4)
     async def tall_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_aspect_ratio_button(interaction, "9:16", "Trading Card")
     
-    @discord.ui.button(label="✨ Remix Art", style=discord.ButtonStyle.danger, row=5)
+    @discord.ui.button(label="✨ Remix Art", style=discord.ButtonStyle.danger, row=4)
     async def remix_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Allow any user to remix this image with their own prompt"""
         await self._handle_remix_button(interaction)
@@ -84,18 +83,13 @@ class ProductMockupButtonView(discord.ui.View):
             await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         
-        # Send initial status update with category context
+        # Mobile-optimized status update - more compact
         embed = discord.Embed(
             title=f"🎨 Creating {mockup_name}",
-            description=f"Generating professional product mockup...\n⏳ This may take 15-30 seconds",
+            description=f"⏳ Generating product mockup (15-30s)\n📦 Category: {self._get_category_description(product_category)}",
             color=0x7289da
         )
-        embed.add_field(
-            name="📦 Product Category",
-            value=self._get_category_description(product_category),
-            inline=True
-        )
-        embed.set_footer(text="Powered by FLUX.1 Kontext AI • DreamBeesArt.com")
+        embed.set_footer(text="FLUX.1 Kontext AI • DreamBeesArt.com")
         await interaction.response.send_message(embed=embed)
         
         try:
@@ -282,6 +276,18 @@ class ProductMockupButtonView(discord.ui.View):
             # Don't fail the mockup generation if WooCommerce sync fails
 
 
+class ImageEditButtonView(discord.ui.View):
+    """Simple view for image editing actions"""
+    
+    def __init__(self, timeout=180):
+        super().__init__(timeout=timeout)
+    
+    @discord.ui.button(label="Edit Image", style=discord.ButtonStyle.primary)
+    async def edit_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # This is a placeholder - actual implementation would be in the main bot
+        await interaction.response.send_message("Use /edit command to edit images", ephemeral=True)
+
+
 class RemixModal(discord.ui.Modal, title="Remix This Image"):
     """Modal for users to enter custom remix prompts"""
     
@@ -360,32 +366,11 @@ class RemixModal(discord.ui.Modal, title="Remix This Image"):
             # Update rate limiter
             self.rate_limiter.record_usage(interaction.user.id)
             
-            logger.info(f"Created remix for user {interaction.user.name}")
+            logger.info(f"Generated remix for user {interaction.user.name}")
             
         except Exception as e:
-            logger.error(f"Error creating remix: {e}")
+            logger.error(f"Error generating remix: {e}")
             embed = self.discord_service.create_error_embed(
                 "An error occurred while creating your remix."
             )
             await interaction.followup.send(embed=embed)
-
-
-class ImageEditButtonView(discord.ui.View):
-    """View for images edited via /edit command"""
-    
-    def __init__(self, edit_prompt: str, original_user_id: int, image_service, discord_service, rate_limiter):
-        super().__init__(timeout=1800)  # 30 minutes timeout
-        self.edit_prompt = edit_prompt
-        self.original_user_id = original_user_id
-        self.image_service = image_service
-        self.discord_service = discord_service
-        self.rate_limiter = rate_limiter
-    
-    @discord.ui.button(label="✨ Remix", style=discord.ButtonStyle.primary, row=0)
-    async def remix_edit_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Allow any user to remix this edited image"""
-        modal = RemixModal(
-            self.edit_prompt, self.original_user_id,
-            self.image_service, self.discord_service, self.rate_limiter
-        )
-        await interaction.response.send_modal(modal)
