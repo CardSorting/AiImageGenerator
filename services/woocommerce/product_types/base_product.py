@@ -137,7 +137,7 @@ class BaseProductFactory(ABC):
     def _generate_seo_optimized_content(self, prompt: str, enhanced_metadata: Optional[Dict[str, Any]], price: str) -> Dict[str, Any]:
         """Generate SEO-optimized content using Gemini AI"""
         seo_service = self._get_seo_service()
-        if seo_service:
+        if seo_service and hasattr(seo_service, 'optimize_product_seo'):
             try:
                 # Check if we're already in an async context
                 try:
@@ -161,13 +161,15 @@ class BaseProductFactory(ABC):
                         )
                     )
                     logger.info(f"Generated SEO content for {self.get_product_type_key()}")
-                    return seo_content
+                    # Ensure we return a dictionary
+                    return seo_content if isinstance(seo_content, dict) else {}
                 finally:
                     loop.close()
             except Exception as e:
                 REDACTED_SECRETf"SEO optimization failed, using fallback: {e}")
         
-        # Fallback to basic content if SEO service fails
+        # Fallback to basic content if SEO service fails - always return dict
+        logger.info(f"Using fallback SEO content for {self.get_product_type_key()}")
         return {}
     
     def _merge_seo_tags(self, existing_tags: List[Dict[str, str]], seo_tags: List[Dict[str, str]]) -> List[Dict[str, str]]:
