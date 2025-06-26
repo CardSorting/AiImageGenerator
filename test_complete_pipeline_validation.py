@@ -7,7 +7,7 @@ Tests the complete Discord bot to WooCommerce pipeline to ensure mug buttons cre
 import asyncio
 import logging
 from services.sync_queue import SyncQueue, SyncJob
-from services.woocommerce_service_v2 import WooCommerceServiceV2
+from services.woocommerce_service_v2 import WooCommerceService
 from services.woocommerce.product_category_mapping_service import ProductCategoryMappingService
 import os
 from PIL import Image
@@ -36,8 +36,8 @@ async def test_complete_pipeline():
     # Test various product types
     test_products = ["mug", "shirt", "hoodie", "notebook", "phone_case"]
     for product_type in test_products:
-        factory_class = mapping_service.get_factory_class(product_type)
-        print(f"   {product_type} -> {factory_class.__name__ if factory_class else 'None'}")
+        has_mapping = mapping_service.has_category_mapping(product_type)
+        print(f"   {product_type} -> {'Available' if has_mapping else 'None'}")
     
     # Test 2: WooCommerce Service Integration
     print("\n2. Testing WooCommerce service integration...")
@@ -49,7 +49,7 @@ async def test_complete_pipeline():
         print("   ⚠️  WooCommerce credentials not available - skipping live test")
         return
     
-    woocommerce_service = WooCommerceServiceV2(
+    woocommerce_service = WooCommerceService(
         store_url=os.getenv('WOOCOMMERCE_STORE_URL'),
         consumer_key=os.getenv('WOOCOMMERCE_CONSUMER_KEY'),
         consumer_secret=os.getenv('WOOCOMMERCE_CONSUMER_SECRET')
