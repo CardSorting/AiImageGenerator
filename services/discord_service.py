@@ -390,11 +390,20 @@ class DiscordService:
         embed.add_field(
             name="🍯 Essential Hive Commands",
             value=(
-                "**`/image <description>`** - Let the creative bees generate your vision\n"
+                "**`/image <description>`** - General image creation (auto-detects best format)\n"
                 "**`/edit <description> <image>`** - Have specialist bees refine uploaded images\n"
-                "**`/status`** - Check your hive activity and honey reserves\n"
-                "**`/finish`** - Complete your current creative project\n"
                 "**`/help`** - Explore all the hive's capabilities (this message)"
+            ),
+            inline=False
+        )
+        
+        embed.add_field(
+            name="📏 Format-Specific Commands",
+            value=(
+                "**`/image-wide <description>`** - 16:9 widescreen for playmats, business cards\n"
+                "**`/image-square <description>`** - 1:1 square for shirts, mugs, social media\n"
+                "**`/image-tall <description>`** - 9:16 portrait for phone cases, trading cards\n"
+                "*Each format shows only compatible product buttons for optimal results*"
             ),
             inline=False
         )

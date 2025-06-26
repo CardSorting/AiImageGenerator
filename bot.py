@@ -371,8 +371,8 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
     
     try:
         # Create image with specific aspect ratio
-        image_bytes, metadata, is_edit = await bot.image_service.create_new_image_with_aspect_ratio(
-            user_id, channel_id, prompt, aspect_ratio, interaction.user.display_name
+        image_bytes, metadata, is_edit = await bot.image_service.create_new_image(
+            user_id, channel_id, prompt, interaction.user.display_name, aspect_ratio
         )
         
         if not image_bytes:
