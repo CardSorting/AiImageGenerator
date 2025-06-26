@@ -261,6 +261,7 @@ Changelog:
 - June 26, 2025. Created dedicated MockupQueue with complete separation from sync operations - implemented priority-based asynchronous queue with concurrency control to prevent pipeline collisions, enabling main image sync to proceed immediately while mockup generation runs in background without blocking Discord responses
 - June 26, 2025. Enhanced ProductMockupService with registry-based architecture for complete separation of concerns - implemented centralized MockupRegistry supporting 6+ product categories (playmats, ATCs, posters, canvas, stickers, general) across 5+ aspect ratios with runtime generator registration/removal, priority-based selection, and specialized generators using factory pattern for maximum extensibility
 - June 26, 2025. Expanded product catalog with 7 additional product types - added specialized mockup generators for Shirts, Pinback buttons, Sweatshirts, Phone Cases, Notebooks, Mugs, and Hoodies, bringing total to 15 generators supporting 13 product categories with tailored prompts and appropriate aspect ratio support for each product type
+- June 26, 2025. Replaced style transformation buttons with product mockup category buttons - replaced 6 style buttons (Pop Art, Classical, Sci-Fi, Pixel, Anime, Cartoon) with 6 product mockup buttons (Shirt, Hoodie, Phone Case, Notebook, Mug, Pin) that generate realistic product mockups using the first generated image and registry-based architecture
 ```
 
 ## User Preferences
