@@ -46,8 +46,11 @@ class MockupSystemV2:
             return
         
         try:
-            # Import existing working generators
-            from .specialized_generators import create_all_generators
+            # Create generators using SOLID architecture
+            from .mockup.generators import (
+                ApparelGenerators, AccessoryGenerators, PrintGenerators, 
+                PlaymatGenerators, GeneralGenerator
+            )
             
             # Create components
             from .mockup.registry import MockupRegistry
@@ -68,8 +71,25 @@ class MockupSystemV2:
                 validator=self.validator
             )
             
-            # Register existing generators
-            generators = create_all_generators(self.editing_service)
+            # Create and register generators using SOLID architecture
+            generators = []
+            
+            # Add apparel generators
+            generators.extend(ApparelGenerators.create_all(self.editing_service))
+            
+            # Add accessory generators  
+            generators.extend(AccessoryGenerators.create_all(self.editing_service))
+            
+            # Add print generators
+            generators.extend(PrintGenerators.create_all(self.editing_service))
+            
+            # Add playmat generators
+            generators.extend(PlaymatGenerators.create_all(self.editing_service))
+            
+            # Add general generator
+            generators.append(GeneralGenerator(self.editing_service))
+            
+            # Register all generators
             for generator in generators:
                 self.registry.register_generator(generator)
             
