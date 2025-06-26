@@ -81,9 +81,16 @@ class ImageOrchestrationService:
                 generation_data=generation_result
             )
             
-            # Queue WooCommerce sync if enabled
-            sync_job_id = await self._queue_sync_job(
-                generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio
+            # Create additional product mockups if this is a widescreen playmat image and editing service is available
+            additional_mockups = []
+            if aspect_ratio == "16:9" and self.editing_service:
+                additional_mockups = await self._create_product_mockups(
+                    generation_result['image_bytes'], prompt, user_name, user_id
+                )
+            
+            # Queue WooCommerce sync with all images (main + mockups)
+            sync_job_id = await self._queue_sync_job_with_mockups(
+                generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio, additional_mockups
             )
             
             # Add sync metadata
@@ -91,7 +98,12 @@ class ImageOrchestrationService:
                 metadata, sync_job_id, self.sync_queue is not None
             )
             
-            logger.info(f"Created new image for user {user_id}: {prompt[:100]}...")
+            # Add mockup metadata
+            if additional_mockups:
+                metadata['additional_mockups'] = len(additional_mockups)
+                metadata['mockup_types'] = ['product_showcase', 'lifestyle_photo']
+            
+            logger.info(f"Created new image for user {user_id} with {len(additional_mockups)} mockups: {prompt[:100]}...")
             return generation_result['image_bytes'], metadata, False
             
         except Exception as e:
@@ -281,3 +293,111 @@ class ImageOrchestrationService:
         except Exception as e:
             REDACTED_SECRETf"Failed to queue WooCommerce sync: {e}")
             return None
+    
+    async def _create_product_mockups(self, base_image_bytes: bytes, original_prompt: str, user_name: str, user_id: int) -> List[Dict]:
+        """
+        Create 2 additional product mockups using FLUX.1 Kontext
+        
+        Args:
+            base_image_bytes: Original generated image bytes
+            original_prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            
+        Returns:
+            List of mockup dictionaries with image_bytes, prompt, and type
+        """
+        mockups = []
+        
+        if not self.editing_service:
+            REDACTED_SECRET"FLUX.1 Kontext editing service not available for mockups")
+            return mockups
+        
+        try:
+            logger.info(f"Creating product mockups for user {user_id}")
+            
+            # Convert base image to format suitable for FLUX.1 Kontext
+            import base64
+            base64_image = base64.b64encode(base_image_bytes).decode('utf-8')
+            reference_images = [{'base64': base64_image}]
+            
+            # Mockup 1: Product showcase on gaming table
+            showcase_prompt = f"Transform this artwork into a professional product photo showing it as a gaming playmat on a wooden gaming table with dice, cards, and gaming accessories around it. Studio lighting, product photography style."
+            
+            showcase_result = await self.editing_service.edit_image_with_reference(
+                showcase_prompt, reference_images
+            )
+            
+            if showcase_result:
+                mockups.append({
+                    'image_bytes': showcase_result['image_bytes'],
+                    'prompt': showcase_prompt,
+                    'type': 'product_showcase',
+                    'original_prompt': original_prompt
+                })
+                logger.info("Created product showcase mockup")
+            
+            # Mockup 2: Lifestyle photo with players using it
+            lifestyle_prompt = f"Transform this artwork into a lifestyle photo showing gamers using this playmat during an intense gaming session. Show hands reaching for cards/dice over the playmat, atmospheric gaming room lighting, engaging gameplay scene."
+            
+            lifestyle_result = await self.editing_service.edit_image_with_reference(
+                lifestyle_prompt, reference_images
+            )
+            
+            if lifestyle_result:
+                mockups.append({
+                    'image_bytes': lifestyle_result['image_bytes'],
+                    'prompt': lifestyle_prompt,
+                    'type': 'lifestyle_photo',
+                    'original_prompt': original_prompt
+                })
+                logger.info("Created lifestyle photo mockup")
+            
+            logger.info(f"Successfully created {len(mockups)} product mockups")
+            return mockups
+            
+        except Exception as e:
+            logger.error(f"Error creating product mockups: {e}")
+            return mockups
+    
+    async def _queue_sync_job_with_mockups(self, main_image_bytes: bytes, prompt: str, user_name: str, 
+                                         user_id: int, aspect_ratio: str, mockups: List[Dict]) -> REDACTED_SECRET:
+        """
+        Queue WooCommerce sync job for main image and additional mockups
+        
+        Args:
+            main_image_bytes: Main generated image bytes
+            prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            aspect_ratio: Image aspect ratio
+            mockups: List of additional mockup images
+            
+        Returns:
+            Sync job ID if queued successfully, None otherwise
+        """
+        if not self.sync_queue or not user_name:
+            return None
+        
+        try:
+            # Queue main image sync
+            main_sync_job_id = await self.sync_queue.add_sync_job(
+                main_image_bytes, prompt, user_name, user_id, aspect_ratio
+            )
+            
+            # Queue mockup syncs as separate products
+            for i, mockup in enumerate(mockups):
+                mockup_prompt = f"{prompt} - {mockup['type'].replace('_', ' ').title()}"
+                await self.sync_queue.add_sync_job(
+                    mockup['image_bytes'], mockup_prompt, user_name, user_id, aspect_ratio,
+                    product_type=f"playmat_{mockup['type']}"
+                )
+                logger.info(f"Queued {mockup['type']} mockup sync for user {user_id}")
+            
+            logger.info(f"Queued main sync job: {main_sync_job_id} with {len(mockups)} mockups")
+            return main_sync_job_id
+            
+        except Exception as e:
+            REDACTED_SECRETf"Failed to queue WooCommerce sync with mockups: {e}")
+            # Fallback to original sync method
+            return await self._queue_sync_job(main_image_bytes, prompt, user_name, user_id, aspect_ratio)

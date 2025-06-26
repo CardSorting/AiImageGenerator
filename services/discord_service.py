@@ -39,6 +39,17 @@ class DiscordService:
                 inline=True
             )
         
+        # Show mockup information if available
+        if metadata.get('additional_mockups'):
+            mockup_count = metadata['additional_mockups']
+            mockup_types = metadata.get('mockup_types', [])
+            mockup_text = f"Creating {mockup_count} additional product photos: {', '.join(mockup_types)}"
+            embed.add_field(
+                name="📸 Product Photos",
+                value=mockup_text,
+                inline=False
+            )
+        
         embed.add_field(
             name="🎨 Style Transformations",
             value="The queen bee has prepared style options below! Click any button to transform your image instantly.",

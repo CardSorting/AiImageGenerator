@@ -243,6 +243,7 @@ Changelog:
 - June 26, 2025. Implemented extensible ProductFactory using Strategy Pattern - refactored ProductFactory to use specialized product-specific factories (PlaymatFactory, ATCFactory) with BaseProductFactory abstract class, enabling easy addition of new product types without modifying existing code
 - June 26, 2025. Created comprehensive extensible architecture with Template Method pattern - new product types can be added by creating factory classes that inherit from BaseProductFactory, automatically integrating with existing WooCommerce workflow and maintaining full backward compatibility
 - June 26, 2025. Migrated from OpenAI-based to FLUX.1 Kontext image editing - replaced OpenAI Responses API with FAL AI's FLUX.1 Kontext for superior context-aware image editing using natural language instructions like "add sunset background" or "change outfit to medieval armor"
+- June 26, 2025. Enhanced /image command with automatic product mockup generation - widescreen playmat images now automatically create 2 additional product photos using FLUX.1 Kontext: professional product showcase on gaming table and lifestyle photo with players, providing variety for WooCommerce products
 ```
 
 ## User Preferences

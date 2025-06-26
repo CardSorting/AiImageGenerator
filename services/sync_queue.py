@@ -19,6 +19,7 @@ class SyncJob:
     user_id: int
     created_at: datetime
     aspect_ratio: REDACTED_SECRET = None
+    product_type: REDACTED_SECRET = None  # For mockup variants like 'playmat_product_showcase'
     retries: int = 0
     max_retries: int = 3
 
@@ -56,7 +57,8 @@ class SyncQueue:
                 pass
         logger.info("Sync queue worker stopped")
     
-    async def add_sync_job(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int, aspect_ratio: REDACTED_SECRET = None) -> str:
+    async def add_sync_job(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int, 
+                          aspect_ratio: REDACTED_SECRET = None, product_type: REDACTED_SECRET = None) -> str:
         """
         Add a sync job to the queue
         
@@ -66,11 +68,13 @@ class SyncQueue:
             user_name: Discord user name
             user_id: Discord user ID
             aspect_ratio: Image aspect ratio for product categorization
+            product_type: Product type for mockup variants (e.g., 'playmat_product_showcase')
             
         Returns:
             Job ID for tracking
         """
-        job_id = f"sync_{user_id}_{int(datetime.now().timestamp())}"
+        import time
+        job_id = f"sync_{user_id}_{int(time.time() * 1000)}"  # Use milliseconds for uniqueness
         
         job = SyncJob(
             job_id=job_id,
@@ -79,7 +83,8 @@ class SyncQueue:
             user_name=user_name,
             user_id=user_id,
             created_at=datetime.now(),
-            aspect_ratio=aspect_ratio
+            aspect_ratio=aspect_ratio,
+            product_type=product_type
         )
         
         await self.queue.put(job)
