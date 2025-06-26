@@ -158,3 +158,23 @@ class SessionManagementService:
         """
         session = self.conversation_manager.get_session(user_id, channel_id)
         return session is not None
+    
+    def create_session(self, user_id: int, channel_id: int, prompt: str) -> str:
+        """
+        Create a new session (compatibility method for orchestration service)
+        
+        Args:
+            user_id: Discord user ID
+            channel_id: Discord channel ID
+            prompt: Initial prompt for the session
+            
+        Returns:
+            Session key/ID
+        """
+        # Use the conversation manager's create_session method directly
+        return self.conversation_manager.create_session(
+            user_id, 
+            channel_id, 
+            response_id="", 
+            image_data=""
+        )
