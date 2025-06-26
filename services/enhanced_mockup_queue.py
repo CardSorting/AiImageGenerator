@@ -424,9 +424,15 @@ class EnhancedMockupQueue:
         try:
             # Import the simple mockup service to avoid circular imports
             from .simple_mockup_service import SimpleMockupService
+            from .image_editing_service import ImageEditingService
+            from config import Config
+            
+            # Get editing service for mockup system
+            config = Config()
+            editing_service = ImageEditingService(config.fal_api_key)
             
             # Get mockup system - using SimpleMockupService which integrates with existing SOLID architecture
-            mockup_system = SimpleMockupService()
+            mockup_system = SimpleMockupService(editing_service)
             
             # Process each request in the batch with controlled concurrency
             semaphore = asyncio.Semaphore(2)  # Limit concurrent API calls within batch
@@ -513,7 +519,7 @@ class EnhancedMockupQueue:
             self._api_request_times.append(time.time())
             self._stats['api_requests_made'] += 1
             
-            # Generate mockup
+            # Generate mockup using SimpleMockupService
             result = await mockup_system.generate_mockup(
                 image_bytes=request.base_image_bytes,
                 product_category=request.product_category,
