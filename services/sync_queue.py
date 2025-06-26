@@ -1,5 +1,6 @@
 """
-Asynchronous queue service for WooCommerce syncing to prevent race conditions
+Asynchronous queue service for WooCommerce syncing with SEO queue integration
+Prevents race conditions and separates SEO optimization from WooCommerce sync
 """
 import asyncio
 import logging

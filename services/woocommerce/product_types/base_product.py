@@ -75,7 +75,7 @@ class BaseProductFactory(ABC):
         config = self.product_configuration
         
         # Generate SEO-optimized content with error handling
-        seo_content = self._generate_seo_optimized_content(prompt, enhanced_metadata, config.price)
+        seo_content = self._generate_seo_optimized_content(prompt, enhanced_metadata, config.price, precomputed_seo)
         
         # Ensure seo_content is a dictionary (defensive programming)
         if not isinstance(seo_content, dict):
@@ -154,37 +154,29 @@ class BaseProductFactory(ABC):
         logger.info(f"Created SEO-optimized {self.get_product_type_key()} product: {product_name}")
         return product_data
     
-    def _generate_seo_optimized_content(self, prompt: str, enhanced_metadata: Optional[Dict[str, Any]], price: str) -> Dict[str, Any]:
-        """Generate SEO-optimized content using Gemini AI"""
+    def _generate_seo_optimized_content(self, prompt: str, enhanced_metadata: Optional[Dict[str, Any]], 
+                                       price: str, precomputed_seo: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Generate SEO-optimized content using Gemini AI or pre-computed content"""
+        # If we have pre-computed SEO content, use it directly
+        if precomputed_seo and isinstance(precomputed_seo, dict):
+            logger.info(f"Using pre-computed SEO content for {self.get_product_type_key()}")
+            return precomputed_seo
+        
         seo_service = self._get_seo_service()
         if seo_service and hasattr(seo_service, 'optimize_product_seo'):
             try:
-                # Check if we're already in an async context
-                try:
-                    current_loop = asyncio.get_running_loop()
-                    REDACTED_SECRET"Already in async context, skipping SEO optimization to avoid conflicts")
-                    return {}
-                except RuntimeError:
-                    # No running loop, safe to create one
-                    pass
+                # Call the synchronous SEO optimization method directly
+                seo_content = seo_service.optimize_product_seo(
+                    product_type=self.get_product_type_key(),
+                    original_prompt=prompt,
+                    enhanced_metadata=enhanced_metadata,
+                    price=price
+                )
                 
-                # Run async SEO optimization in sync context
-                loop = asyncio.new_event_loop()
-                asyncio.set_event_loop(loop)
-                try:
-                    seo_content = loop.run_until_complete(
-                        seo_service.optimize_product_seo(
-                            product_type=self.get_product_type_key(),
-                            original_prompt=prompt,
-                            enhanced_metadata=enhanced_metadata,
-                            price=price
-                        )
-                    )
-                    logger.info(f"Generated SEO content for {self.get_product_type_key()}")
-                    # Ensure we return a dictionary
-                    return seo_content if isinstance(seo_content, dict) else {}
-                finally:
-                    loop.close()
+                logger.info(f"Generated SEO content for {self.get_product_type_key()}")
+                # Ensure we return a dictionary
+                return seo_content if isinstance(seo_content, dict) else {}
+                
             except Exception as e:
                 REDACTED_SECRETf"SEO optimization failed, using fallback: {e}")
         
