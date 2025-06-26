@@ -12,7 +12,7 @@ from utils.rate_limiter import RateLimiter
 from services.image_orchestration_service import ImageOrchestrationService
 from services.discord_service import DiscordService
 from services.woocommerce_service_v2 import WooCommerceService
-from ui.enhanced_button_views import EnhancedProductMockupButtonView, ImageEditButtonView
+from button_system import StreamlinedProductMockupButtonView
 from services.persistent_session_service import PersistentSessionService
 from main import app
 
@@ -185,15 +185,12 @@ async def image_command(interaction: discord.Interaction, prompt: str):
         file = discord.File(fp=BytesIO(image_bytes), filename="generated_image.png")
         embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
         
-        # Create enhanced product mockup buttons with persistent session integration
-        view = EnhancedProductMockupButtonView(
-            prompt, 
-            interaction.user.id, 
-            bot.image_service, 
-            bot.discord_service, 
-            bot.rate_limiter, 
-            image_bytes,
-            bot.persistent_session
+        # Create streamlined product mockup buttons with collision prevention
+        view = StreamlinedProductMockupButtonView(
+            original_prompt=prompt,
+            original_user_id=interaction.user.id,
+            image_service=bot.image_service,
+            image_bytes=image_bytes
         )
         
         await interaction.followup.send(embed=embed, file=file, view=view)
