@@ -37,6 +37,7 @@ class SyncQueue:
             woocommerce_service: WooCommerce service instance
         """
         self.woocommerce_service = woocommerce_service
+        self.product_mapping_service = ProductCategoryMappingService()
         self.queue = asyncio.Queue()
         self.running = False
         self.worker_task = None
@@ -122,9 +123,18 @@ class SyncQueue:
             
             # Attempt WooCommerce sync
             if self.woocommerce_service:
-                result = await self.woocommerce_service.sync_image_as_product(
-                    job.image_bytes, job.prompt, job.user_name, job.user_id, job.aspect_ratio
-                )
+                # Use specific product type if provided (for button mockups)
+                if job.product_type:
+                    logger.info(f"Syncing with explicit product type: {job.product_type}")
+                    result = await self.woocommerce_service.sync_image_as_product_with_type(
+                        job.image_bytes, job.prompt, job.user_name, job.user_id, job.product_type
+                    )
+                else:
+                    # Fall back to aspect ratio-based product determination
+                    logger.info(f"Syncing with aspect ratio determination: {job.aspect_ratio}")
+                    result = await self.woocommerce_service.sync_image_as_product(
+                        job.image_bytes, job.prompt, job.user_name, job.user_id, job.aspect_ratio
+                    )
             else:
                 result = None
             

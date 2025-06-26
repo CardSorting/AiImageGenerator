@@ -91,6 +91,48 @@ class WooCommerceService:
             logger.error(f"Error syncing image to WooCommerce: {e}")
             return None
     
+    async def sync_image_as_product_with_type(self, image_bytes: bytes, prompt: str, user_name: str, 
+                                            user_id: int, product_type: str) -> Optional[Dict[str, Any]]:
+        """
+        Sync generated image to WooCommerce with specific product type
+        Uses explicit product type instead of determining from aspect ratio
+        
+        Args:
+            image_bytes: Generated image data
+            prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            product_type: Specific product type (mug, shirt, hoodie, etc.)
+            
+        Returns:
+            Dictionary with product info or None if failed
+        """
+        try:
+            # Validate input
+            is_valid, error_msg = self.orchestrator.validate_image_for_upload(image_bytes)
+            if not is_valid:
+                logger.error(f"Image validation failed: {error_msg}")
+                return None
+            
+            # Use orchestrator with specific product type
+            result = self.orchestrator._sync_product_workflow_with_type(
+                image_bytes=image_bytes,
+                prompt=prompt,
+                user_name=user_name,
+                user_id=user_id,
+                aspect_ratio="1:1",  # Not used when product_type is specified
+                product_type=product_type
+            )
+            
+            if result:
+                logger.info(f"Successfully created {product_type} product using SOLID architecture: {result['product_name']}")
+            
+            return result
+            
+        except Exception as e:
+            logger.error(f"Error syncing {product_type} image to WooCommerce: {e}")
+            return None
+    
     def test_connection(self) -> bool:
         """
         Test WooCommerce API connection
