@@ -326,29 +326,26 @@ class WooCommerceOrchestrator:
             filename = f"custom_{product_type}_{user_name}_{aspect_ratio.replace(':', 'x')}.png"
             
             # Step 4: Upload image to WordPress media library
-            upload_result = self.image_upload_service.upload_image(
+            upload_result = self.image_upload_service.upload_product_image(
                 image_bytes=image_bytes,
                 filename=filename,
                 alt_text=enhanced_alt_text,
-                user_name=user_name,
-                user_id=user_id
+                title=enhanced_metadata.get('title', f'Custom {product_type.title()} Design')
             )
             
             # Step 5: Generate enhanced product description
-            description = self.description_generator.create_enhanced_description(
-                prompt=prompt,
+            description = self.description_generator.generate_description(
                 product_type=product_type,
+                prompt=prompt,
                 user_name=user_name,
                 enhanced_metadata=enhanced_metadata,
-                enhanced_alt_text=enhanced_alt_text
+                image_base64=upload_result.fallback_base64 if upload_result else None
             )
             
             # Step 6: Generate product tags
             tags = self.tag_generator.generate_product_tags(
-                prompt=prompt,
-                user_name=user_name,
-                product_type=product_type,
-                enhanced_metadata=enhanced_metadata
+                enhanced_metadata=enhanced_metadata,
+                user_name=user_name
             )
             
             # Validate tags
