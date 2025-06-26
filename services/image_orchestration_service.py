@@ -275,24 +275,16 @@ class ImageOrchestrationService:
                 category=product_category
             )
             
-            # Debug: Log the result type and content
-            logger.info(f"Mockup generation result type: {type(result)}")
-            if result:
-                logger.info(f"Result has success attribute: {hasattr(result, 'success')}")
-                if hasattr(result, 'success'):
-                    logger.info(f"Result success value: {result.success}")
-                if hasattr(result, 'error_message'):
-                    logger.info(f"Result error message: {result.error_message}")
-            
-            if result and hasattr(result, 'success') and result.success:
+            # Handle dictionary result from MockupSystemV2
+            if result and isinstance(result, dict) and result.get('success'):
                 logger.info(f"Successfully generated {product_category} mockup for user {user_id}")
                 return {
                     'success': True,
-                    'image_bytes': result.image_bytes,
-                    'metadata': result.metadata
+                    'image_bytes': result.get('image_bytes'),
+                    'metadata': result.get('metadata', {})
                 }
             else:
-                error_msg = getattr(result, 'error_message', 'Unknown error') if result else 'Job failed'
+                error_msg = result.get('error_message', 'Unknown error') if result else 'Job failed'
                 logger.error(f"Mockup generation failed: {error_msg}")
                 return {
                     'success': False,
