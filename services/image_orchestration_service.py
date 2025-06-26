@@ -68,7 +68,8 @@ class ImageOrchestrationService:
         session_id = self.session_service.create_session(user_id, channel_id, prompt)
         
         # Generate new image
-        image_bytes = await self.generation_service.generate_image(prompt, aspect_ratio)
+        image_result = await self.generation_service.generate_new_image(prompt, aspect_ratio)
+        image_bytes = image_result['image_bytes'] if image_result else None
         
         if image_bytes:
             # Create metadata
