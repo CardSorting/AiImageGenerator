@@ -138,7 +138,13 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Separation**: Clean separation from image orchestration for better maintainability
 - **Benefits**: Easy addition of new product types and mockup styles without modifying existing code
 
-### 14. Sync Queue (`services/sync_queue.py`)
+### 14. Mockup Queue (`services/mockup_queue.py`)
+- **Purpose**: Dedicated asynchronous queue for product mockup generation
+- **Features**: Priority-based processing, concurrency control, collision prevention, retry logic
+- **Separation**: Completely isolated from main sync operations to prevent pipeline bottlenecks
+- **Performance**: Concurrent job processing with configurable limits and exponential backoff
+
+### 15. Sync Queue (`services/sync_queue.py`)
 - **Purpose**: Asynchronous queue for WooCommerce product sync operations
 - **Features**: Background processing, retry logic, job tracking, graceful failure handling
 - **Separation**: Completely decouples WooCommerce sync from image generation
@@ -252,6 +258,7 @@ Changelog:
 - June 26, 2025. Migrated from OpenAI-based to FLUX.1 Kontext image editing - replaced OpenAI Responses API with FAL AI's FLUX.1 Kontext for superior context-aware image editing using natural language instructions like "add sunset background" or "change outfit to medieval armor"
 - June 26, 2025. Enhanced /image command with automatic product mockup generation - widescreen playmat images now automatically create 2 additional product photos using FLUX.1 Kontext: professional product showcase on gaming table and lifestyle photo with players, providing variety for WooCommerce products
 - June 26, 2025. Implemented dedicated ProductMockupService with separation of concerns - refactored product mockup generation into specialized service using Strategy Pattern with category-specific generators (PlaymatProductShowcaseMockup, PlaymatLifestyleMockup, ATCProductShowcaseMockup, ATCCollectionMockup) for better maintainability and extensibility
+- June 26, 2025. Created dedicated MockupQueue with complete separation from sync operations - implemented priority-based asynchronous queue with concurrency control to prevent pipeline collisions, enabling main image sync to proceed immediately while mockup generation runs in background without blocking Discord responses
 ```
 
 ## User Preferences

@@ -134,13 +134,16 @@ class MockupQueue:
             start_time = time.time()
             
             # Generate mockups using the dedicated service
-            mockups = await self.mockup_service.generate_mockups(
-                job.base_image_bytes, 
-                job.original_prompt, 
-                job.user_name, 
-                job.user_id, 
-                job.aspect_ratio
-            )
+            if self.mockup_service:
+                mockups = await self.mockup_service.generate_mockups(
+                    job.base_image_bytes, 
+                    job.original_prompt, 
+                    job.user_name, 
+                    job.user_id, 
+                    job.aspect_ratio
+                )
+            else:
+                mockups = []
             
             generation_time = time.time() - start_time
             
