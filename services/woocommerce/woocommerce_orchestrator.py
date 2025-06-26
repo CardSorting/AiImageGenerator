@@ -132,12 +132,29 @@ class WooCommerceOrchestrator:
             temp_filename = f"{product_type}_{user_name}_{len(user_name)}.png"
             filename = temp_filename
             
+            # Queue image upload with collision prevention
+            upload_job_id = asyncio.run(
+                self.image_upload_service.upload_product_image_async(
+                    image_bytes=image_bytes,
+                    filename=filename,
+                    alt_text=enhanced_alt_text,
+                    title=enhanced_metadata['title'],
+                    user_id=user_id,
+                    user_name=user_name,
+                    upload_type="product"
+                )
+            )
+            
+            # For immediate product creation, fall back to base64 embedding
+            # The queued upload will complete in the background
             upload_result = self.image_upload_service.upload_product_image(
                 image_bytes=image_bytes,
                 filename=filename,
                 alt_text=enhanced_alt_text,
                 title=enhanced_metadata['title']
             )
+            
+            logger.info(f"Queued WordPress upload: {upload_job_id}, using fallback for immediate product creation")
             
             # Step 4: Generate product description (with or without embedded image)
             description = self.description_generator.generate_description(

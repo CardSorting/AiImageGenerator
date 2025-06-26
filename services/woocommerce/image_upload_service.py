@@ -1,14 +1,17 @@
 """
 Image Upload Service - Handles WooCommerce/WordPress image uploads
 Follows Single Responsibility Principle for image upload operations
+Now with WordPress upload queue integration for collision prevention
 """
 import logging
 import base64
 import mimetypes
 import requests
+import asyncio
 from typing import Optional, Dict, Any, List, Tuple
 from datetime import datetime
 from ..wordpress_media_service import WordPressMediaService
+from ..wordpress_upload_queue import WordPressUploadQueue
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +55,70 @@ class ImageUploadService:
             consumer_secret=consumer_secret
         )
         
-        logger.info("Image upload service initialized")
+        # Initialize WordPress upload queue for collision prevention
+        self.wp_upload_queue = WordPressUploadQueue(
+            wordpress_media_service=self.media_service,
+            max_concurrent_uploads=2  # Limit concurrent uploads to prevent collisions
+        )
+        
+        # Start the upload queue
+        self._queue_started = False
+        
+        logger.info("Image upload service initialized with collision prevention")
+    
+    async def start_upload_queue(self):
+        """Start the WordPress upload queue if not already started"""
+        if not self._queue_started:
+            await self.wp_upload_queue.start()
+            self._queue_started = True
+            logger.info("WordPress upload queue started")
+    
+    async def stop_upload_queue(self):
+        """Stop the WordPress upload queue"""
+        if self._queue_started:
+            await self.wp_upload_queue.stop()
+            self._queue_started = False
+            logger.info("WordPress upload queue stopped")
+    
+    async def upload_product_image_async(self, image_bytes: bytes, filename: str, 
+                                       alt_text: str, title: str, user_id: int, 
+                                       user_name: str, upload_type: str = "product") -> str:
+        """
+        Queue image for upload with collision prevention
+        
+        Args:
+            image_bytes: Image data
+            filename: Target filename
+            alt_text: Alt text for accessibility
+            title: Image title
+            user_id: Discord user ID
+            user_name: Discord username
+            upload_type: Type of upload (product, mockup, original)
+            
+        Returns:
+            Job ID for tracking upload status
+        """
+        # Ensure upload queue is started
+        await self.start_upload_queue()
+        
+        # Add to upload queue with collision prevention
+        job_id = await self.wp_upload_queue.add_upload_job(
+            image_bytes=image_bytes,
+            filename=filename,
+            user_id=user_id,
+            user_name=user_name,
+            upload_type=upload_type,
+            alt_text=alt_text,
+            title=title,
+            priority=1 if upload_type == "product" else 2  # Product images have higher priority
+        )
+        
+        logger.info(f"Queued {upload_type} image upload for {user_name}: {job_id}")
+        return job_id
+    
+    def get_upload_status(self, job_id: str) -> Optional[Dict[str, Any]]:
+        """Get status of an upload job"""
+        return self.wp_upload_queue.get_upload_status(job_id)
     
     def upload_product_image(self, image_bytes: bytes, filename: str, 
                            alt_text: str, title: str) -> ImageUploadResult:

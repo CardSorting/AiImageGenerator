@@ -1,10 +1,12 @@
 """
 WordPress Media Service for handling image uploads to WordPress media library
+Now with collision prevention and proper concurrency control
 """
 import logging
 import requests
 import base64
 import os
+import asyncio
 from typing import Optional, Dict, Any, Tuple
 from datetime import datetime
 import mimetypes
@@ -131,14 +133,18 @@ class WordPressMediaService:
                 'description': f"AI Generated Image uploaded on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
             }
             
-            # Make the upload request
-            response = requests.post(
-                upload_url,
-                headers=headers,
-                params=params,
-                data=media_data['content'],
-                auth=self.auth,
-                timeout=30
+            # Make the upload request using asyncio
+            loop = asyncio.get_event_loop()
+            response = await loop.run_in_executor(
+                None,
+                lambda: requests.post(
+                    upload_url,
+                    headers=headers,
+                    params=params,
+                    data=media_data['content'],
+                    auth=self.auth,
+                    timeout=30
+                )
             )
             
             if response.status_code == 201:
