@@ -82,13 +82,33 @@ class BaseProductFactory(ABC):
             REDACTED_SECRETf"SEO content generation failed, using fallback. Got: {type(seo_content)}")
             seo_content = {}
         
-        # Generate product components using SEO content
-        product_name = seo_content.get("title", self.generate_product_name(prompt))
-        product_sku = self.generate_sku(user_name)
-        short_description = seo_content.get("short_description", self.generate_short_description(prompt))
-        seo_description = seo_content.get("long_description", description)
-        seo_tags = self._merge_seo_tags(tags, seo_content.get("product_tags", []))
-        meta_data = self.generate_meta_data(user_id, user_name, prompt, enhanced_metadata or {})
+        # Generate product components using SEO content with detailed logging
+        try:
+            logger.info(f"Generating product components for {self.get_product_type_key()}: seo_content type={type(seo_content)}")
+            
+            product_name = seo_content.get("title", self.generate_product_name(prompt))
+            logger.info(f"Product name generated: {product_name}")
+            
+            product_sku = self.generate_sku(user_name)
+            logger.info(f"Product SKU generated: {product_sku}")
+            
+            short_description = seo_content.get("short_description", self.generate_short_description(prompt))
+            logger.info(f"Short description generated: {len(short_description) if short_description else 0} chars")
+            
+            seo_description = seo_content.get("long_description", description)
+            logger.info(f"SEO description generated: {len(seo_description) if seo_description else 0} chars")
+            
+            seo_tags = self._merge_seo_tags(tags, seo_content.get("product_tags", []))
+            logger.info(f"SEO tags merged: {len(seo_tags)} tags")
+            
+            meta_data = self.generate_meta_data(user_id, user_name, prompt, enhanced_metadata or {})
+            logger.info(f"Meta data generated: {len(meta_data)} items")
+            
+        except Exception as e:
+            logger.error(f"Error generating product components: {e}")
+            logger.error(f"seo_content = {seo_content}")
+            logger.error(f"enhanced_metadata = {enhanced_metadata}")
+            raise
         
         # Add SEO metadata
         if seo_content.get("meta_keywords"):

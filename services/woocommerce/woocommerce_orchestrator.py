@@ -185,29 +185,52 @@ class WooCommerceOrchestrator:
             logger.info(f"Queued WordPress upload: {upload_job_id}, using fallback for immediate product creation")
             
             # Step 4: Generate product description (with or without embedded image)
-            description = self.description_generator.generate_description(
-                product_type=product_type,
-                prompt=prompt,
-                user_name=user_name,
-                enhanced_metadata=enhanced_metadata,
-                image_base64=upload_result.fallback_base64 if not upload_result.success else None
-            )
+            try:
+                logger.info(f"Generating description for {product_type}")
+                description = self.description_generator.generate_description(
+                    product_type=product_type,
+                    prompt=prompt,
+                    user_name=user_name,
+                    enhanced_metadata=enhanced_metadata,
+                    image_base64=upload_result.fallback_base64 if not upload_result.success else None
+                )
+                logger.info(f"Description generated: {len(description)} chars")
+            except Exception as e:
+                logger.error(f"Error generating description: {e}")
+                raise
             
             # Step 5: Generate product tags
-            tags = self.tag_generator.generate_product_tags(enhanced_metadata, user_name)
-            validated_tags = self.tag_generator.validate_tags(tags)
+            try:
+                logger.info(f"Generating tags for {product_type}")
+                tags = self.tag_generator.generate_product_tags(enhanced_metadata, user_name)
+                validated_tags = self.tag_generator.validate_tags(tags)
+                logger.info(f"Tags generated: {len(validated_tags)} tags")
+            except Exception as e:
+                logger.error(f"Error generating tags: {e}")
+                raise
             
-            # Step 6: Create product data structure
-            product_data = self.product_factory.create_product_data(
-                product_type=product_type,
-                prompt=prompt,
-                user_name=user_name,
-                user_id=user_id,
-                description=description,
-                tags=validated_tags,
-                images_data=upload_result.image_data if upload_result.success else [],
-                enhanced_metadata=enhanced_metadata
-            )
+            # Step 6: Create product data structure with detailed error tracking
+            logger.info(f"Creating product data for {product_type} with enhanced_metadata type: {type(enhanced_metadata)}")
+            logger.info(f"Enhanced metadata keys: {list(enhanced_metadata.keys()) if enhanced_metadata else 'None'}")
+            
+            try:
+                product_data = self.product_factory.create_product_data(
+                    product_type=product_type,
+                    prompt=prompt,
+                    user_name=user_name,
+                    user_id=user_id,
+                    description=description,
+                    tags=validated_tags,
+                    images_data=upload_result.image_data if upload_result.success else [],
+                    enhanced_metadata=enhanced_metadata
+                )
+                logger.info(f"Product data created successfully: {len(product_data)} fields")
+            except Exception as e:
+                logger.error(f"Error creating product data: {e}")
+                logger.error(f"Error type: {type(e)}")
+                logger.error(f"Product type: {product_type}")
+                logger.error(f"Enhanced metadata: {enhanced_metadata}")
+                raise
             
             # Step 7: Create product via API
             success, product_info, error = self.api_client.create_product(product_data)
