@@ -229,6 +229,7 @@ Changelog:
 - June 26, 2025. Completed Artist Trading Card functionality: "Tall" button creates 9:16 images that sync as ATC products ($8.99) with specialized descriptions and ATC-specific SKUs
 - June 26, 2025. Implemented comprehensive metadata enhancement system: ImageMetadataEnhancer provides SEO-optimized alt text, intelligent style/color/mood detection, categorized product tags, and enhanced WooCommerce descriptions for better accessibility and search discoverability
 - June 26, 2025. Major architectural refactoring: Separated monolithic ImageService into five specialized services following single responsibility principle - ImageGenerationService, SessionManagementService, MetadataService, ImageEditingService, and ImageOrchestrationService for better maintainability, testability, and code organization
+- June 26, 2025. Successfully migrated bot to use new separated services architecture - bot.py now uses ImageOrchestrationService with zero downtime and full functionality preservation
 ```
 
 ## User Preferences
