@@ -126,11 +126,11 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
 
     async def _process_mockup_background(self, interaction: discord.Interaction,
                                        product_type: str, product_name: str):
-        """Process mockup generation in background"""
+        """Process mockup generation in background using enhanced queue system"""
         try:
             logger.info(f"Background processing {product_name} mockup for aspect ratio {self.aspect_ratio}")
             
-            # Generate product mockup using the image service
+            # Submit to enhanced queue system
             result = await self.image_service.generate_single_product_mockup(
                 base_image_bytes=self.image_bytes,
                 original_prompt=self.original_prompt,
@@ -139,48 +139,182 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 product_category=product_type
             )
             
-            # Send completion notification
+            # Handle queue-based response
             if result and result.get("success"):
+                request_id = result.get("request_id")
+                status = result.get("status", "queued")
+                
+                # Send initial queue notification
                 embed = discord.Embed(
-                    title=f"✅ {product_name} Complete!",
-                    description=f"Your {product_name.lower()} has been successfully created and uploaded to WooCommerce.",
-                    color=0x00ff00
+                    title=f"🎯 {product_name} Queued!",
+                    description=f"Your {product_name.lower()} has been added to the processing queue.",
+                    color=0x00aaff
                 )
                 embed.add_field(
-                    name="Aspect Ratio",
-                    value=f"Optimized for {self.aspect_ratio} format",
+                    name="Status",
+                    value=f"✅ {status.title()}",
                     inline=True
                 )
                 embed.add_field(
-                    name="Next Steps",
-                    value="Product is now available in your store and ready for sale!",
+                    name="Request ID",
+                    value=f"`{request_id}`",
                     inline=True
                 )
+                embed.add_field(
+                    name="Processing Info",
+                    value="Enhanced queue system prevents API conflicts and ensures optimal processing.",
+                    inline=False
+                )
+                embed.set_footer(text="You will receive a notification when processing completes!")
                 await interaction.followup.send(embed=embed)
+                
+                # Start polling for completion
+                asyncio.create_task(self._poll_queue_completion(interaction, request_id, product_name))
+                
             else:
-                embed = discord.Embed(
-                    title=f"❌ {product_name} Failed",
-                    description=f"Failed to create {product_name.lower()}. You can try again with another button.",
-                    color=0xff0000
-                )
+                # Handle queue errors
+                error_type = result.get("error_type", "unknown")
+                error_message = result.get("error_message", "Unknown error")
+                
+                if error_type == "duplicate":
+                    embed = discord.Embed(
+                        title=f"⚠️ {product_name} Already Processing",
+                        description=f"You already have a {product_name.lower()} request in progress.",
+                        color=0xffaa00
+                    )
+                    embed.add_field(
+                        name="Collision Prevention",
+                        value="Our enhanced queue system prevents duplicate requests to protect API limits.",
+                        inline=False
+                    )
+                elif error_type == "capacity":
+                    embed = discord.Embed(
+                        title=f"⏳ System Busy",
+                        description=f"The processing queue is currently full. Please try again in a moment.",
+                        color=0xffaa00
+                    )
+                    embed.add_field(
+                        name="Queue Status",
+                        value="Enhanced queue system manages load to ensure consistent performance.",
+                        inline=False
+                    )
+                else:
+                    embed = discord.Embed(
+                        title=f"❌ {product_name} Queue Error",
+                        description=f"Failed to queue {product_name.lower()}: {error_message}",
+                        color=0xff0000
+                    )
+                
                 await interaction.followup.send(embed=embed)
                 
         except Exception as e:
-            logger.error(f"Background error creating {product_name} mockup: {e}")
+            logger.error(f"Background error queueing {product_name} mockup: {e}")
             embed = discord.Embed(
-                title=f"❌ {product_name} Error",
-                description=f"An error occurred while creating {product_name.lower()}. Please try again later.",
+                title=f"❌ {product_name} System Error",
+                description=f"An error occurred while queueing {product_name.lower()}.",
                 color=0xff0000
             )
             embed.add_field(
                 name="Error Details",
-                value="The system encountered an issue during processing.",
+                value="Enhanced queue system encountered an issue. Please try again later.",
                 inline=False
             )
             await interaction.followup.send(embed=embed)
         finally:
             # Remove from processing set
             self.processing_buttons.discard(product_type)
+
+    async def _poll_queue_completion(self, interaction: discord.Interaction, 
+                                   request_id: str, product_name: str):
+        """Poll the enhanced queue for completion status"""
+        try:
+            from services.enhanced_mockup_queue import get_enhanced_queue
+            
+            # Get queue instance
+            enhanced_queue = await get_enhanced_queue()
+            
+            # Poll for completion (max 5 minutes)
+            max_polls = 60  # 5 minutes with 5-second intervals
+            poll_count = 0
+            
+            while poll_count < max_polls:
+                await asyncio.sleep(5)  # Wait 5 seconds between polls
+                poll_count += 1
+                
+                # Check status
+                status_info = await enhanced_queue.get_request_status(request_id)
+                
+                if not status_info:
+                    REDACTED_SECRETf"Request {request_id} not found in queue")
+                    break
+                
+                status = status_info.get('status')
+                
+                if status == 'completed':
+                    # Get result
+                    result = await enhanced_queue.get_request_result(request_id)
+                    
+                    if result and result.get('success'):
+                        embed = discord.Embed(
+                            title=f"✅ {product_name} Complete!",
+                            description=f"Your {product_name.lower()} has been successfully created and uploaded to WooCommerce.",
+                            color=0x00ff00
+                        )
+                        embed.add_field(
+                            name="Processing Time",
+                            value=f"Completed via enhanced queue system",
+                            inline=True
+                        )
+                        embed.add_field(
+                            name="Next Steps",
+                            value="Product is now available in your store and ready for sale!",
+                            inline=True
+                        )
+                    else:
+                        embed = discord.Embed(
+                            title=f"❌ {product_name} Failed",
+                            description=f"Processing completed but {product_name.lower()} creation failed.",
+                            color=0xff0000
+                        )
+                        error_msg = result.get('error_message', 'Unknown error') if result else 'No result data'
+                        embed.add_field(
+                            name="Error Details",
+                            value=error_msg,
+                            inline=False
+                        )
+                    
+                    await interaction.followup.send(embed=embed)
+                    break
+                    
+                elif status == 'failed':
+                    error = status_info.get('error', 'Processing failed')
+                    embed = discord.Embed(
+                        title=f"❌ {product_name} Failed",
+                        description=f"Failed to create {product_name.lower()}: {error}",
+                        color=0xff0000
+                    )
+                    await interaction.followup.send(embed=embed)
+                    break
+                
+                # Status is still 'pending' or 'processing', continue polling
+                
+            else:
+                # Timeout reached
+                embed = discord.Embed(
+                    title=f"⏳ {product_name} Still Processing",
+                    description=f"Your {product_name.lower()} is still being processed. Check back later for results.",
+                    color=0xffaa00
+                )
+                embed.add_field(
+                    name="Request ID",
+                    value=f"`{request_id}`",
+                    inline=True
+                )
+                await interaction.followup.send(embed=embed)
+                
+        except Exception as e:
+            logger.error(f"Error polling queue completion for {request_id}: {e}")
+            # Don't send error message as it's a background operation
 
     async def on_timeout(self):
         """Handle view timeout"""

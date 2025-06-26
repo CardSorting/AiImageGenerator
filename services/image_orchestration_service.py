@@ -243,7 +243,7 @@ class ImageOrchestrationService:
                                            user_name: str, user_id: int, product_category: str, 
                                            priority: str = "normal") -> Dict:
         """
-        Generate a single product mockup using the SOLID-compliant mockup system
+        Generate a single product mockup using enhanced queue system with collision prevention
         
         Args:
             base_image_bytes: Original image bytes
@@ -254,49 +254,67 @@ class ImageOrchestrationService:
             priority: Priority level for processing
             
         Returns:
-            Dict with success status, image_bytes, and metadata
+            Dict with success status, request_id for tracking
         """
-        if not self.mockup_system:
-            return {
-                'success': False,
-                'error_message': 'SOLID-compliant mockup system not available'
-            }
-        
         try:
-            # Initialize system if needed
-            await self.mockup_system.initialize()
+            # Import enhanced queue system
+            from .enhanced_mockup_queue import get_enhanced_queue, BatchJobPriority
             
-            # Generate mockup using SOLID-compliant system
-            result = await self.mockup_system.generate_mockup(
-                image_bytes=base_image_bytes,
-                product_category=product_category,
-                user_prompt=original_prompt,
+            # Get enhanced queue instance
+            enhanced_queue = await get_enhanced_queue(self.image_editing_service)
+            
+            # Convert priority string to enum
+            priority_map = {
+                "low": BatchJobPriority.LOW,
+                "normal": BatchJobPriority.NORMAL,
+                "high": BatchJobPriority.HIGH,
+                "urgent": BatchJobPriority.URGENT
+            }
+            priority_enum = priority_map.get(priority.lower(), BatchJobPriority.NORMAL)
+            
+            # Submit request to enhanced queue
+            request_id = await enhanced_queue.submit_mockup_request(
                 user_id=user_id,
                 user_name=user_name,
-                aspect_ratio="1:1"  # Default for individual mockups
+                product_category=product_category,
+                base_image_bytes=base_image_bytes,
+                original_prompt=original_prompt,
+                aspect_ratio="1:1",  # Default for individual mockups
+                priority=priority_enum
             )
             
-            # Handle dictionary result from MockupSystemV2
-            if result and isinstance(result, dict) and result.get('success'):
-                logger.info(f"Successfully generated {product_category} mockup for user {user_id}")
-                return {
-                    'success': True,
-                    'image_bytes': result.get('image_bytes'),
-                    'metadata': result.get('metadata', {})
-                }
-            else:
-                error_msg = result.get('error_message', 'Unknown error') if result else 'Job failed'
-                logger.error(f"Mockup generation failed: {error_msg}")
-                return {
-                    'success': False,
-                    'error_message': f"Failed to generate {product_category} mockup: {error_msg}"
-                }
+            logger.info(f"Submitted mockup request {request_id} to enhanced queue for {product_category}")
+            
+            # Return immediate success with tracking ID
+            return {
+                'success': True,
+                'request_id': request_id,
+                'status': 'queued',
+                'message': f'{product_category} mockup queued for processing'
+            }
                 
+        except ValueError as e:
+            # Handle duplicate requests
+            REDACTED_SECRETf"Duplicate mockup request: {e}")
+            return {
+                'success': False,
+                'error_message': f"Duplicate request: {str(e)}",
+                'error_type': 'duplicate'
+            }
+        except RuntimeError as e:
+            # Handle queue full
+            logger.error(f"Queue capacity exceeded: {e}")
+            return {
+                'success': False,
+                'error_message': f"System busy: {str(e)}",
+                'error_type': 'capacity'
+            }
         except Exception as e:
             logger.error(f"Error in generate_single_product_mockup: {e}")
             return {
                 'success': False,
-                'error_message': f"Error generating mockup: {str(e)}"
+                'error_message': f"Error queueing mockup: {str(e)}",
+                'error_type': 'system'
             }
     
     async def queue_category_product_sync(self, image_bytes: bytes, prompt: str, 
