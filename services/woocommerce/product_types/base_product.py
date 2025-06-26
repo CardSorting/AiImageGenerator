@@ -163,26 +163,9 @@ class BaseProductFactory(ABC):
             logger.info(f"Using pre-computed SEO content for {self.get_product_type_key()}")
             return precomputed_seo
         
-        seo_service = self._get_seo_service()
-        if seo_service and hasattr(seo_service, 'optimize_product_seo'):
-            try:
-                # Call the synchronous SEO optimization method directly
-                seo_content = seo_service.optimize_product_seo(
-                    product_type=self.get_product_type_key(),
-                    original_prompt=prompt,
-                    enhanced_metadata=enhanced_metadata,
-                    price=price
-                )
-                
-                logger.info(f"Generated SEO content for {self.get_product_type_key()}")
-                # Ensure we return a dictionary
-                return seo_content if isinstance(seo_content, dict) else {}
-                
-            except Exception as e:
-                REDACTED_SECRETf"SEO optimization failed, using fallback: {e}")
-        
-        # Fallback to basic content if SEO service fails - always return dict
-        logger.info(f"Using fallback SEO content for {self.get_product_type_key()}")
+        # Skip SEO optimization in product factories to prevent collisions
+        # SEO optimization should be handled at a higher level (sync queue)
+        logger.info(f"Skipping SEO optimization in product factory for {self.get_product_type_key()} to prevent collisions")
         return {}
     
     def _merge_seo_tags(self, existing_tags: List[Dict[str, str]], seo_tags: List[Dict[str, str]]) -> List[Dict[str, str]]:
