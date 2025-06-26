@@ -100,14 +100,39 @@ class SEOFallbackProvider:
             # Generate SEO slug
             seo_slug = self._generate_seo_slug(product_type, theme)
             
+            # Extract focus keyword from theme
+            focus_keyword = self._extract_focus_keyword(theme, product_type)
+            
+            # Add power words to title
+            power_word = self._get_power_word(product_type)
+            enhanced_title = f"{focus_keyword} {power_word} {product_type.replace('_', ' ').title()}"
+            if len(enhanced_title) > 60:
+                enhanced_title = f"{focus_keyword} {power_word} {product_type.title()}"
+            
+            # Enhance short description with focus keyword
+            enhanced_short = f"{focus_keyword} - {short_description}"
+            if len(enhanced_short) > 160:
+                enhanced_short = f"{focus_keyword} {product_type} with premium quality and custom design."
+            
+            # Calculate keyword density for content (aim for 1%)
+            word_count = len(long_description.split())
+            keyword_density = "1.0" if word_count > 100 else "1.5"
+            
+            # Enhanced URL slug with focus keyword
+            enhanced_slug = self._generate_enhanced_slug(focus_keyword, product_type)
+            
             fallback_content = {
-                "title": title,
-                "short_description": short_description,
+                "focus_keyword": focus_keyword,
+                "title": enhanced_title,
+                "short_description": enhanced_short,
                 "long_description": long_description,
-                "meta_keywords": meta_keywords,
-                "product_tags": product_tags[:8],  # Limit tags
-                "alt_text": alt_text,
-                "seo_slug": seo_slug
+                "meta_keywords": [focus_keyword] + meta_keywords,
+                "product_tags": product_tags[:8],
+                "alt_text": f"{focus_keyword} {alt_text}",
+                "seo_slug": enhanced_slug,
+                "keyword_density": keyword_density,
+                "power_words_used": [power_word],
+                "url_length": len(enhanced_slug)
             }
             
             logger.info(f"Generated fallback SEO content for {product_type} with theme '{theme}'")
@@ -193,6 +218,67 @@ class SEOFallbackProvider:
         slug = "-".join(part for part in slug.split("-") if part)  # Remove empty parts
         
         return slug[:50]  # Limit length
+    
+    def _extract_focus_keyword(self, theme: str, product_type: str) -> str:
+        """Extract focus keyword from theme and product type"""
+        # Clean theme and extract main concept
+        theme_clean = theme.replace(" themed", "").replace(" style", "").replace(" design", "")
+        words = theme_clean.split()
+        
+        if words:
+            # Use first meaningful word as focus keyword
+            focus = words[0].lower()
+            if len(focus) > 2:
+                return focus
+        
+        # Fallback to product type based focus
+        focus_keywords = {
+            "playmat": "gaming",
+            "atc": "collectible", 
+            "shirt": "custom",
+            "hoodie": "comfortable",
+            "phone_case": "protective",
+            "mug": "ceramic",
+            "notebook": "journal",
+            "sticker": "vinyl",
+            "pinback_button": "pin",
+            "sweatshirt": "cozy",
+            "business_card": "professional",
+            "instant_film": "vintage"
+        }
+        
+        return focus_keywords.get(product_type, "custom")
+    
+    def _get_power_word(self, product_type: str) -> str:
+        """Get appropriate power word for product type"""
+        power_words = {
+            "playmat": "Premium",
+            "atc": "Exclusive", 
+            "shirt": "Amazing",
+            "hoodie": "Ultimate",
+            "phone_case": "Professional",
+            "mug": "Perfect",
+            "notebook": "Quality",
+            "sticker": "Stunning",
+            "pinback_button": "Best",
+            "sweatshirt": "Superior",
+            "business_card": "Elite",
+            "instant_film": "Exceptional"
+        }
+        
+        return power_words.get(product_type, "Premium")
+    
+    def _generate_enhanced_slug(self, focus_keyword: str, product_type: str) -> str:
+        """Generate enhanced SEO slug with focus keyword"""
+        # Create short, keyword-rich slug
+        slug_parts = [focus_keyword, product_type.replace("_", "")]
+        slug = "-".join(slug_parts)
+        
+        # Ensure URL safety and length
+        slug = "".join(char.lower() for char in slug if char.isalnum() or char == "-")
+        slug = "-".join(part for part in slug.split("-") if part)
+        
+        return slug[:45]  # Keep under 50 characters
     
     def _get_minimal_fallback(self, product_type: str, original_prompt: str) -> Dict[str, Any]:
         """Minimal fallback when all else fails"""

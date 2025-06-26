@@ -86,7 +86,7 @@ class SEOContentGenerator:
         
         keyword_list = ', '.join(top_keywords[:10])
         
-        prompt = f"""Create SEO-optimized product content for a {product_type} with the following specifications:
+        prompt = f"""Create advanced SEO-optimized product content for a {product_type} following strict SEO requirements:
 
 PRODUCT CONTEXT:
 - Product Type: {product_type}
@@ -94,39 +94,58 @@ PRODUCT CONTEXT:
 - Target Keywords: {keyword_list}
 - Additional Context: {context}
 
-REQUIREMENTS:
-1. Create a compelling, SEO-optimized product title (60-70 characters)
-2. Write a concise product summary (150-160 characters for meta description)
-3. Generate detailed product description with HTML formatting
-4. Include relevant meta keywords (8-12 keywords)
-5. Create product tags for categorization
-6. Write descriptive alt text for accessibility
-7. Generate SEO-friendly URL slug
+CRITICAL SEO REQUIREMENTS (MUST FOLLOW):
+1. FOCUS KEYWORD: Extract the primary focus keyword from the design prompt and use it:
+   - At the beginning of the SEO title
+   - In the meta description
+   - At the beginning of content description
+   - Throughout content with 1% keyword density (approximately 1 per 100 words)
+   - In the URL slug
 
-SEO BEST PRACTICES TO FOLLOW:
-- Natural keyword integration (avoid keyword stuffing)
-- Focus on user intent and benefits
-- Include emotional triggers and value propositions
-- Use structured data markup in descriptions
-- Optimize for voice search with natural language
-- Include commercial and informational keywords
+2. SEO TITLE REQUIREMENTS:
+   - Start with focus keyword
+   - Include at least one POWER WORD (Amazing, Ultimate, Premium, Professional, Exclusive, Stunning, Perfect, Best, Top, Quality)
+   - Keep under 60 characters
+   - Make it compelling and click-worthy
+
+3. URL OPTIMIZATION:
+   - Create short, keyword-rich URL slug (under 50 characters)
+   - Use hyphens between words
+   - Include focus keyword
+
+4. CONTENT REQUIREMENTS:
+   - Start content with focus keyword in first sentence
+   - Maintain 1% keyword density throughout
+   - Write 120-150 words total
+   - Use natural language, avoid keyword stuffing
+
+5. META DESCRIPTION:
+   - Include focus keyword early
+   - 150-160 characters
+   - Compelling call-to-action
+
+POWER WORDS TO USE:
+Amazing, Ultimate, Premium, Professional, Exclusive, Stunning, Perfect, Best, Top, Quality, Masterpiece, Superior, Elite, Exceptional, Outstanding
 
 TONE AND STYLE:
-- Professional yet engaging
-- Focus on quality and craftsmanship
-- Highlight unique selling points
-- Appeal to target customer emotions
-- Use power words for conversion
+- Professional yet compelling
+- Focus on benefits and quality
+- Use emotional triggers
+- Include commercial intent keywords
 
 OUTPUT FORMAT (JSON):
 {{
-    "title": "SEO-optimized product title",
-    "short_description": "Meta description optimized for search results",
-    "long_description": "HTML-formatted detailed product description with benefits and features",
-    "meta_keywords": ["keyword1", "keyword2", "keyword3"],
+    "focus_keyword": "primary focus keyword extracted from prompt",
+    "title": "Focus keyword + Power word + Product type (under 60 chars)",
+    "short_description": "Focus keyword early + compelling call-to-action (150-160 chars)",
+    "long_description": "HTML-formatted description starting with focus keyword, 120-150 words, 1% keyword density",
+    "meta_keywords": ["focus_keyword", "commercial_keywords", "long_tail_keywords"],
     "product_tags": [{{"name": "Tag Name"}}, {{"name": "Another Tag"}}],
-    "alt_text": "Descriptive alt text for accessibility",
-    "seo_slug": "seo-friendly-url-slug"
+    "alt_text": "Descriptive alt text including focus keyword",
+    "seo_slug": "focus-keyword-product-type (under 50 chars)",
+    "keyword_density": "1.0",
+    "power_words_used": ["list", "of", "power", "words", "included"],
+    "url_length": 45
 }}
 
 Generate optimized content that converts visitors into customers while ranking well in search engines."""
