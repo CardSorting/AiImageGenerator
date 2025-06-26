@@ -275,6 +275,15 @@ class ImageOrchestrationService:
                 category=product_category
             )
             
+            # Debug: Log the result type and content
+            logger.info(f"Mockup generation result type: {type(result)}")
+            if result:
+                logger.info(f"Result has success attribute: {hasattr(result, 'success')}")
+                if hasattr(result, 'success'):
+                    logger.info(f"Result success value: {result.success}")
+                if hasattr(result, 'error_message'):
+                    logger.info(f"Result error message: {result.error_message}")
+            
             if result and hasattr(result, 'success') and result.success:
                 logger.info(f"Successfully generated {product_category} mockup for user {user_id}")
                 return {
