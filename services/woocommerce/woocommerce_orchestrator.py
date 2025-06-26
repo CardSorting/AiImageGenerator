@@ -89,39 +89,7 @@ class WooCommerceOrchestrator:
             logger.error(f"Error in sync workflow: {e}")
             return None
 
-    async def sync_image_as_product_with_type(self, 
-                                             image_bytes: bytes, 
-                                             prompt: str, 
-                                             user_name: str, 
-                                             user_id: int, 
-                                             aspect_ratio: str = "1:1",
-                                             product_type: str = None) -> Optional[Dict[str, Any]]:
-        """
-        Main orchestration method - creates WooCommerce product from image with specific product type
-        
-        Args:
-            image_bytes: Generated image data
-            prompt: Original image prompt
-            user_name: Discord user name
-            user_id: Discord user ID
-            aspect_ratio: Image aspect ratio
-            product_type: Specific product type (mug, shirt, hoodie, etc.)
-            
-        Returns:
-            Product information dictionary or None if failed
-        """
-        try:
-            # Run in executor to avoid blocking
-            loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(
-                None, 
-                self._sync_product_workflow_with_type, 
-                image_bytes, prompt, user_name, user_id, aspect_ratio, product_type
-            )
-            return result
-        except Exception as e:
-            logger.error(f"Error in sync workflow with product type {product_type}: {e}")
-            return None
+
     
     def _sync_product_workflow(self, 
                               image_bytes: bytes, 
