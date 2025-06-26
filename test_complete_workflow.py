@@ -4,7 +4,7 @@ Test complete WooCommerce workflow with image upload
 """
 import asyncio
 import os
-from services.woocommerce_service import WooCommerceService
+from services.woocommerce_service_v2 import WooCommerceService
 
 async def test_complete_workflow():
     """Test complete image sync workflow"""

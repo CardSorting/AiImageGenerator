@@ -5,7 +5,7 @@ Test WordPress media upload functionality and diagnose authentication issues
 import asyncio
 import os
 from services.wordpress_media_service import WordPressMediaService
-from services.woocommerce_service import WooCommerceService
+from services.woocommerce_service_v2 import WooCommerceService
 
 def create_test_image() -> bytes:
     """Create a minimal test PNG image"""

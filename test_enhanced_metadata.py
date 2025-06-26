@@ -4,7 +4,7 @@ Test script to demonstrate enhanced metadata and alt text functionality
 import asyncio
 import logging
 from utils.metadata_enhancer import ImageMetadataEnhancer
-from services.woocommerce_service import WooCommerceService
+from services.woocommerce_service_v2 import WooCommerceService
 import os
 from PIL import Image
 import io

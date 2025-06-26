@@ -5,7 +5,7 @@ Test script for WooCommerce integration
 import os
 import asyncio
 from dotenv import load_dotenv
-from services.woocommerce_service import WooCommerceService
+from services.woocommerce_service_v2 import WooCommerceService
 
 # Load environment variables
 load_dotenv()
