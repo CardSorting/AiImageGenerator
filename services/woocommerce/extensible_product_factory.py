@@ -14,6 +14,9 @@ from .product_types.notebook_factory import NotebookFactory
 from .product_types.mug_factory import MugFactory
 from .product_types.pinback_button_factory import PinbackButtonFactory
 from .product_types.sweatshirt_factory import SweatshirtFactory
+from .product_types.sticker_factory import StickerFactory
+from .product_types.business_card_factory import BusinessCardFactory
+from .product_types.instant_film_factory import InstantFilmFactory
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +67,16 @@ class ExtensibleProductFactory:
         mug_factory = MugFactory()
         self.register_product_factory("mug", mug_factory)
         
+        # Register specialty product factories
+        sticker_factory = StickerFactory()
+        self.register_product_factory("sticker", sticker_factory)
+        
+        business_card_factory = BusinessCardFactory()
+        self.register_product_factory("business_card", business_card_factory)
+        
+        instant_film_factory = InstantFilmFactory()
+        self.register_product_factory("instant_film", instant_film_factory)
+        
         # Set up aspect ratio mappings
         self._aspect_ratio_mappings = {
             "16:9": "playmat",
@@ -78,10 +91,13 @@ class ExtensibleProductFactory:
             "notebook": "notebook",
             "mug": "mug",
             "shirt": "shirt",
-            "hoodie": "hoodie"
+            "hoodie": "hoodie",
+            "sticker": "sticker",
+            "business_card": "business_card",
+            "instant_film": "instant_film"
         }
         
-        logger.info("Registered 9 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug")
+        logger.info("Registered 12 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug, sticker, business_card, instant_film")
     
     def register_product_factory(self, product_type: str, factory: BaseProductFactory):
         """

@@ -23,6 +23,8 @@ class ProductCategory(Enum):
     NOTEBOOK = "notebook"
     MUG = "mug"
     HOODIE = "hoodie"
+    BUSINESS_CARD = "business_card"
+    INSTANT_FILM = "instant_film"
     GENERAL = "general"
 
 class AspectRatio(Enum):

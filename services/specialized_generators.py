@@ -388,6 +388,87 @@ class HoodieMockupGenerator(BaseMockupGenerator):
     def get_supported_aspect_ratios(self) -> List[AspectRatio]:
         return [AspectRatio.WIDESCREEN, AspectRatio.PORTRAIT, AspectRatio.SQUARE]
 
+class StickerMockupGenerator(BaseMockupGenerator):
+    """Sticker mockup generator showing vinyl stickers in use"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a realistic sticker mockup showing it as a vinyl sticker "
+            f"applied to a laptop, water bottle, or skateboard. Show the sticker with glossy finish, "
+            f"clean edges, weatherproof appearance, in a lifestyle setting with good lighting."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "sticker_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Vinyl Sticker Mockup"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.STICKER]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.SQUARE, AspectRatio.WIDESCREEN, AspectRatio.STANDARD]
+
+class BusinessCardMockupGenerator(BaseMockupGenerator):
+    """Business card mockup generator for professional presentation"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a professional business card mockup showing it printed "
+            f"on premium cardstock. Display multiple cards in an elegant arrangement on a desk "
+            f"with professional lighting, emphasizing the high-quality print and paper texture."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "business_card_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Business Card Mockup"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.BUSINESS_CARD]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.WIDESCREEN, AspectRatio.SQUARE, AspectRatio.STANDARD]
+
+class InstantFilmMockupGenerator(BaseMockupGenerator):
+    """Instant film mockup generator for vintage Polaroid-style prints"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a vintage instant film print mockup with classic Polaroid "
+            f"styling. Show it as a physical photo with white border, slight aging effects, "
+            f"displayed on a wooden surface or in someone's hands with nostalgic lighting."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "instant_film_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Instant Film Print"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.INSTANT_FILM]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.SQUARE, AspectRatio.PORTRAIT, AspectRatio.STANDARD]
+
 class GeneralProductGenerator(BaseMockupGenerator):
     """General-purpose product generator for uncategorized items"""
     
@@ -459,6 +540,11 @@ class GeneratorFactory:
             # Home/Office generators
             NotebookMockupGenerator(editing_service, priority=1),
             MugMockupGenerator(editing_service, priority=1),
+            
+            # Specialty product generators
+            StickerMockupGenerator(editing_service, priority=1),
+            BusinessCardMockupGenerator(editing_service, priority=1),
+            InstantFilmMockupGenerator(editing_service, priority=1),
             
             # General fallback
             GeneralProductGenerator(editing_service, priority=10)
