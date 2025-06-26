@@ -94,17 +94,35 @@ class ImageGenerator:
         
         Args:
             prompt: Cleaned prompt for image generation
+            aspect_ratio: Desired aspect ratio (defaults to instance setting)
             
         Returns:
             Image bytes or None if failed
         """
         try:
-            # Using Gemini for image generation with multimodal capabilities
+            # Use provided aspect ratio or fall back to instance default
+            current_aspect_ratio = aspect_ratio or self.aspect_ratio
+            
+            # Add aspect ratio instruction to prompt for better results
+            aspect_instructions = {
+                "16:9": "widescreen landscape format, 16:9 aspect ratio",
+                "9:16": "tall portrait format, 9:16 aspect ratio", 
+                "1:1": "square format, 1:1 aspect ratio",
+                "4:3": "standard landscape format, 4:3 aspect ratio",
+                "3:4": "portrait format, 3:4 aspect ratio"
+            }
+            
+            aspect_instruction = aspect_instructions.get(current_aspect_ratio, f"{current_aspect_ratio} aspect ratio")
+            enhanced_prompt = f"{prompt}, {aspect_instruction}"
+            
+            logger.info(f"Generating image with aspect ratio {current_aspect_ratio}")
+            
+            # Using Gemini multimodal with aspect ratio in prompt
             response = self.client.models.generate_content(
                 model=self.model,
-                contents=prompt,
+                contents=enhanced_prompt,
                 config=types.GenerateContentConfig(
-                    response_modalities=['TEXT', 'IMAGE']  # Required for image generation
+                    response_modalities=['IMAGE']  # Only request image
                 )
             )
             
@@ -121,7 +139,7 @@ class ImageGenerator:
             # Look for image data in the response parts
             for part in content.parts:
                 if part.inline_data and part.inline_data.data:
-                    logger.info("Successfully extracted image data from Gemini response")
+                    logger.info(f"Successfully generated image with aspect ratio {current_aspect_ratio}")
                     return part.inline_data.data
                 elif part.text:
                     logger.info(f"Gemini text response: {part.text}")
