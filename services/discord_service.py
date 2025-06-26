@@ -28,7 +28,7 @@ class DiscordService:
         
         embed.add_field(
             name="🔥 Fresh from the Creative Hive",
-            value="Your image was generated using our buzzing AI colony, powered by DreamBeesArt.com technology!",
+            value="Your image was generated using our buzzing AI colony, powered by DreamBeesArt technology!",
             inline=False
         )
         
