@@ -13,6 +13,7 @@ from services.image_orchestration_service import ImageOrchestrationService
 from services.discord_service import DiscordService
 from services.woocommerce_service_v2 import WooCommerceService
 from button_system import StreamlinedProductMockupButtonView
+from ui.enhanced_button_views import get_enhanced_button_view_for_aspect_ratio
 from ui.aspect_ratio_button_views import get_button_view_for_aspect_ratio
 from services.persistent_session_service import PersistentSessionService
 from main import app
@@ -427,8 +428,8 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         )
         embed.set_footer(text="Click buttons below to create products optimized for this format")
         
-        # Create aspect ratio-specific button view
-        view = get_button_view_for_aspect_ratio(
+        # Create enhanced aspect ratio-specific button view
+        view = get_enhanced_button_view_for_aspect_ratio(
             aspect_ratio, prompt, user_id, bot.image_service, image_bytes
         )
         
