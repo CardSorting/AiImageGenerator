@@ -5,6 +5,7 @@ from .session_management_service import SessionManagementService
 from .metadata_service import MetadataService
 from .image_editing_service import ImageEditingService
 from .product_mockup_service import ProductMockupService
+from .mockup_queue import MockupQueue
 from .sync_queue import SyncQueue
 from .woocommerce_service_v2 import WooCommerceService
 
@@ -43,6 +44,14 @@ class ImageOrchestrationService:
         
         # Initialize sync queue for WooCommerce operations
         self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None
+        
+        # Initialize dedicated mockup queue to prevent collisions
+        if self.mockup_service and self.sync_queue:
+            self.mockup_queue = MockupQueue(self.mockup_service, self.sync_queue)
+            logger.info("Dedicated mockup queue initialized for collision prevention")
+        else:
+            self.mockup_queue = None
+        
         self.woocommerce_service = woocommerce_service
         
         # Log architecture information if using new SOLID-compliant WooCommerce service
@@ -85,17 +94,21 @@ class ImageOrchestrationService:
                 generation_data=generation_result
             )
             
-            # Create additional product mockups using dedicated mockup service
-            additional_mockups = []
-            if self.mockup_service:
-                additional_mockups = await self.mockup_service.generate_mockups(
-                    generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio
-                )
-            
-            # Queue WooCommerce sync with all images (main + mockups)
-            sync_job_id = await self._queue_sync_job_with_mockups(
-                generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio, additional_mockups
+            # Queue main image for WooCommerce sync immediately
+            sync_job_id = await self._queue_sync_job(
+                generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio
             )
+            
+            # Queue mockup generation asynchronously to prevent pipeline collisions
+            mockup_job_id = None
+            if self.mockup_queue:
+                mockup_job_id = await self.mockup_queue.add_mockup_job(
+                    generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio, priority=1
+                )
+                logger.info(f"Queued mockup generation job: {mockup_job_id}")
+            
+            # Set empty mockups for immediate response (mockups will be generated asynchronously)
+            additional_mockups = []
             
             # Add sync metadata
             metadata = self.metadata_service.add_sync_metadata(
@@ -238,12 +251,20 @@ class ImageOrchestrationService:
         if self.sync_queue:
             await self.sync_queue.start()
             logger.info("WooCommerce sync queue started")
+        
+        if self.mockup_queue:
+            await self.mockup_queue.start()
+            logger.info("Mockup generation queue started")
     
     async def stop_sync_queue(self):
         """Stop the WooCommerce sync queue worker"""
         if self.sync_queue:
             await self.sync_queue.stop()
             logger.info("WooCommerce sync queue stopped")
+        
+        if self.mockup_queue:
+            await self.mockup_queue.stop()
+            logger.info("Mockup generation queue stopped")
     
     def get_sync_status(self, job_id: str) -> Optional[Dict]:
         """Get status of a WooCommerce sync job"""
