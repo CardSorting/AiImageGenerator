@@ -73,12 +73,13 @@ class ImageOrchestrationService:
         
         if image_bytes:
             # Create metadata
-            metadata = self.metadata_service.create_image_metadata(
+            metadata = self.metadata_service.create_new_image_metadata(
                 prompt=prompt,
-                aspect_ratio=aspect_ratio,
-                session_id=session_id,
-                is_edit=False
+                revised_prompt=image_result.get('revised_prompt', prompt),
+                aspect_ratio=aspect_ratio
             )
+            metadata['session_id'] = session_id
+            metadata['is_edit'] = False
             
             # Queue WooCommerce sync if enabled
             if self.sync_queue and user_name:
