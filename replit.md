@@ -116,7 +116,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Main Service**: `services/woocommerce_service_v2.py` - Backward-compatible wrapper using new architecture
 - **Core Components**:
   - `WooCommerceAPIClient`: API communication only
-  - `ProductFactory`: Product data structure creation
+  - `ProductFactory`: Extensible factory using Strategy Pattern for easy product type addition
   - `DescriptionGenerator`: Rich HTML description generation  
   - `ImageUploadService`: WordPress/WooCommerce image upload management
   - `TagGenerator`: Product tag creation from metadata
@@ -240,6 +240,8 @@ Changelog:
 - June 26, 2025. SOLID-compliant WooCommerce refactoring: Transformed monolithic 813-line WooCommerceService into 6 specialized services following all SOLID principles - WooCommerceAPIClient, ProductFactory, DescriptionGenerator, ImageUploadService, TagGenerator, and WooCommerceOrchestrator for enhanced maintainability, testability, and extensibility
 - June 26, 2025. Implemented backward-compatible WooCommerceService V2 using new SOLID architecture - maintains all existing interfaces while leveraging separated services internally with dependency injection support for testing
 - June 26, 2025. Updated bot to use SOLID-compliant WooCommerce architecture - seamless migration with improved error handling, better separation of concerns, and enhanced debugging capabilities
+- June 26, 2025. Implemented extensible ProductFactory using Strategy Pattern - refactored ProductFactory to use specialized product-specific factories (PlaymatFactory, ATCFactory) with BaseProductFactory abstract class, enabling easy addition of new product types without modifying existing code
+- June 26, 2025. Created comprehensive extensible architecture with Template Method pattern - new product types can be added by creating factory classes that inherit from BaseProductFactory, automatically integrating with existing WooCommerce workflow and maintaining full backward compatibility
 ```
 
 ## User Preferences

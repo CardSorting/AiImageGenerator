@@ -127,10 +127,10 @@ class WooCommerceOrchestrator:
                 user_name=user_name
             )
             
-            # Step 3: Generate SKU and filename for image upload
-            product_config = self.product_factory.PRODUCT_TYPES[product_type]
-            product_sku = self.product_factory._generate_sku(user_name, product_config.sku_prefix)
-            filename = self.product_factory.get_product_filename(product_type, product_sku)
+            # Step 3: Generate filename for image upload (SKU will be generated during product creation)
+            # Use a temporary filename for upload, actual SKU will be assigned in product data
+            temp_filename = f"{product_type}_{user_name}_{len(user_name)}.png"
+            filename = temp_filename
             
             upload_result = self.image_upload_service.upload_product_image(
                 image_bytes=image_bytes,
@@ -228,15 +228,7 @@ class WooCommerceOrchestrator:
         Returns:
             Dictionary of product type configurations
         """
-        return {
-            product_type: {
-                "name": config.name,
-                "price": config.price,
-                "category": config.category,
-                "sku_prefix": config.sku_prefix
-            }
-            for product_type, config in self.product_factory.PRODUCT_TYPES.items()
-        }
+        return self.product_factory.get_product_types_info()
     
     def validate_image_for_upload(self, image_bytes: bytes) -> Tuple[bool, REDACTED_SECRET]:
         """
