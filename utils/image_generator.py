@@ -170,9 +170,9 @@ class ImageGenerator:
         Returns:
             Image bytes or None if failed
         """
-        # Use Imagen 4 for specialized high-quality image generation with aspect ratio
+        # Use Imagen 4 Ultra for specialized high-quality image generation with aspect ratio
         response = self.client.models.generate_images(
-            model='imagen-4.0-generate-preview-06-06',
+            model='imagen-4.0-ultra-generate-preview-06-06',
             prompt=prompt,
             config=types.GenerateImagesConfig(
                 number_of_images=self.number_of_images,
@@ -277,9 +277,9 @@ class ImageGenerator:
             Image bytes or None if failed
         """
         try:
-            # Use Imagen 4 for specialized high-quality image generation
+            # Use Imagen 4 Ultra for specialized high-quality image generation
             response = self.client.models.generate_images(
-                model='imagen-4.0-generate-preview-06-06',
+                model='imagen-4.0-ultra-generate-preview-06-06',
                 prompt=prompt,
                 config=types.GenerateImagesConfig(
                     number_of_images=self.number_of_images,
