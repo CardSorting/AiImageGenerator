@@ -16,16 +16,16 @@ class PlaymatFactory(BaseProductFactory):
     
     @property
     def product_configuration(self) -> ProductConfiguration:
-        """Playmat product configuration"""
+        """Playmat product configuration - SEO optimized"""
         return ProductConfiguration(
-            name="Custom Art Playmat",
+            name="Premium Gaming Playmat",
             price="34.99",
-            category="Playmats",
+            category="Gaming Playmats",
             filename_prefix="playmat",
             sku_prefix="PLM",
-            description_template="Premium custom art playmat featuring: '{prompt}'",
-            short_description_template="Unique custom {category} featuring: '{prompt}'",
-            max_name_length=50,
+            description_template="Premium custom gaming playmat with high-quality rubber base and smooth cloth surface",
+            short_description_template="Professional gaming playmat designed for tabletop games with durable materials",
+            max_name_length=60,
             stock_quantity=1,
             shipping_class="standard"
         )
@@ -35,12 +35,8 @@ class PlaymatFactory(BaseProductFactory):
         return "playmat"
     
     def generate_short_description(self, prompt: str) -> str:
-        """Generate playmat-specific short description"""
-        truncated_prompt = prompt[:100]
-        if len(prompt) > 100:
-            truncated_prompt += "..."
-        
-        return f"Premium gaming playmat with custom artwork: '{truncated_prompt}'. High-quality rubber base with smooth cloth surface."
+        """Generate SEO-optimized playmat short description"""
+        return "Premium gaming playmat with custom artwork design. High-quality rubber base with smooth cloth surface for optimal gaming experience."
     
     def customize_product_data(self, product_data: Dict[str, Any], prompt: str, 
                               enhanced_metadata: Optional[Dict[str, Any]]) -> Dict[str, Any]:

@@ -1,8 +1,10 @@
 """
 Base Product Factory - Abstract base class for all product types
 Follows Strategy Pattern for extensible product creation
+Enhanced with SEO optimization using Gemini AI
 """
 import logging
+import asyncio
 from abc import ABC, abstractmethod
 from typing import Dict, Any, List, Optional
 from datetime import datetime
@@ -33,6 +35,7 @@ class BaseProductFactory(ABC):
     def __init__(self):
         """Initialize base product factory"""
         self.sku_counters = {}  # Track SKU counters per user
+        self._seo_service = None  # Lazy initialization for SEO service
     
     @property
     @abstractmethod
@@ -45,6 +48,18 @@ class BaseProductFactory(ABC):
         """Return the product type key - must be implemented by subclasses"""
         pass
     
+    def _get_seo_service(self):
+        """Lazy initialization of SEO service"""
+        if self._seo_service is None:
+            try:
+                from services.seo_optimization_service import SEOOptimizationService
+                self._seo_service = SEOOptimizationService()
+                logger.info("SEO optimization service initialized")
+            except Exception as e:
+                REDACTED_SECRETf"Failed to initialize SEO service: {e}")
+                self._seo_service = False  # Mark as failed to avoid retries
+        return self._seo_service if self._seo_service is not False else None
+    
     def create_product_data(self, 
                            prompt: str,
                            user_name: str,
@@ -54,16 +69,40 @@ class BaseProductFactory(ABC):
                            images_data: Optional[List[Dict[str, Any]]] = None,
                            enhanced_metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
-        Template method for creating product data
+        Template method for creating product data with SEO optimization
         Common structure with customizable components
         """
         config = self.product_configuration
         
-        # Generate product components
-        product_name = self.generate_product_name(prompt)
+        # Generate SEO-optimized content
+        seo_content = self._generate_seo_optimized_content(prompt, enhanced_metadata, config.price)
+        
+        # Generate product components using SEO content
+        product_name = seo_content.get("title", self.generate_product_name(prompt))
         product_sku = self.generate_sku(user_name)
-        short_description = self.generate_short_description(prompt)
+        short_description = seo_content.get("short_description", self.generate_short_description(prompt))
+        seo_description = seo_content.get("long_description", description)
+        seo_tags = self._merge_seo_tags(tags, seo_content.get("product_tags", []))
         meta_data = self.generate_meta_data(user_id, user_name, prompt, enhanced_metadata or {})
+        
+        # Add SEO metadata
+        if seo_content.get("meta_keywords"):
+            meta_data.append({
+                "key": "_seo_keywords",
+                "value": ",".join(seo_content["meta_keywords"])
+            })
+        
+        if seo_content.get("alt_text"):
+            meta_data.append({
+                "key": "_seo_alt_text",
+                "value": seo_content["alt_text"]
+            })
+        
+        if seo_content.get("seo_slug"):
+            meta_data.append({
+                "key": "_seo_slug",
+                "value": seo_content["seo_slug"]
+            })
         
         # Create base product data structure
         product_data = {
@@ -71,10 +110,10 @@ class BaseProductFactory(ABC):
             "sku": product_sku,
             "type": "simple",
             "regular_price": config.price,
-            "description": description,
+            "description": seo_description,
             "short_description": short_description,
             "categories": [{"name": config.category}],
-            "tags": tags,
+            "tags": seo_tags,
             "images": images_data or [],
             "manage_stock": True,
             "stock_quantity": config.stock_quantity,
@@ -87,8 +126,54 @@ class BaseProductFactory(ABC):
         # Allow subclasses to customize the product data
         product_data = self.customize_product_data(product_data, prompt, enhanced_metadata)
         
-        logger.info(f"Created {self.get_product_type_key()} product: {product_name}")
+        logger.info(f"Created SEO-optimized {self.get_product_type_key()} product: {product_name}")
         return product_data
+    
+    def _generate_seo_optimized_content(self, prompt: str, enhanced_metadata: Optional[Dict[str, Any]], price: str) -> Dict[str, Any]:
+        """Generate SEO-optimized content using Gemini AI"""
+        seo_service = self._get_seo_service()
+        if seo_service:
+            try:
+                # Run async SEO optimization in sync context
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                try:
+                    seo_content = loop.run_until_complete(
+                        seo_service.optimize_product_seo(
+                            product_type=self.get_product_type_key(),
+                            original_prompt=prompt,
+                            enhanced_metadata=enhanced_metadata,
+                            price=price
+                        )
+                    )
+                    return seo_content
+                finally:
+                    loop.close()
+            except Exception as e:
+                REDACTED_SECRETf"SEO optimization failed, using fallback: {e}")
+        
+        # Fallback to basic content if SEO service fails
+        return {}
+    
+    def _merge_seo_tags(self, existing_tags: List[Dict[str, str]], seo_tags: List[Dict[str, str]]) -> List[Dict[str, str]]:
+        """Merge existing tags with SEO-optimized tags"""
+        merged_tags = existing_tags.copy()
+        
+        # Convert to set of tag names for deduplication
+        existing_tag_names = {tag.get("name", "").lower() for tag in existing_tags}
+        
+        # Add SEO tags that don't already exist
+        for seo_tag in seo_tags:
+            if isinstance(seo_tag, str):
+                tag_name = seo_tag
+            else:
+                tag_name = seo_tag.get("name", "")
+            
+            if tag_name and tag_name.lower() not in existing_tag_names:
+                merged_tags.append({"name": tag_name})
+                existing_tag_names.add(tag_name.lower())
+        
+        return merged_tags
     
     def generate_product_name(self, prompt: str) -> str:
         """Generate product name - can be overridden by subclasses"""

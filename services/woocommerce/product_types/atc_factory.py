@@ -16,16 +16,16 @@ class ATCFactory(BaseProductFactory):
     
     @property
     def product_configuration(self) -> ProductConfiguration:
-        """ATC product configuration"""
+        """ATC product configuration - SEO optimized"""
         return ProductConfiguration(
-            name="Custom Artist Trading Card",
+            name="Premium Artist Trading Card",
             price="8.99",
-            category="Artist Trading Cards",
+            category="Collectible Trading Cards",
             filename_prefix="atc",
             sku_prefix="ATC",
-            description_template="Premium artist trading card featuring: '{prompt}'",
-            short_description_template="Collectible {category} featuring: '{prompt}'",
-            max_name_length=40,
+            description_template="Premium collectible artist trading card with professional quality print on premium cardstock",
+            short_description_template="Collectible artist trading card with professional quality print and premium materials",
+            max_name_length=55,
             stock_quantity=1,
             shipping_class="standard"
         )
@@ -35,12 +35,8 @@ class ATCFactory(BaseProductFactory):
         return "atc"
     
     def generate_short_description(self, prompt: str) -> str:
-        """Generate ATC-specific short description"""
-        truncated_prompt = prompt[:80]
-        if len(prompt) > 80:
-            truncated_prompt += "..."
-        
-        return f"Collectible artist trading card: '{truncated_prompt}'. Professional quality print on premium cardstock."
+        """Generate SEO-optimized ATC short description"""
+        return "Premium collectible artist trading card with professional quality print on premium cardstock. Perfect for collectors and art enthusiasts."
     
     def customize_product_data(self, product_data: Dict[str, Any], prompt: str, 
                               enhanced_metadata: Optional[Dict[str, Any]]) -> Dict[str, Any]:
