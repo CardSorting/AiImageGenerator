@@ -97,6 +97,23 @@ class ButtonOperationManager:
             if result and result.get('success'):
                 logger.info(f"Button operation completed successfully: {operation_key}")
                 self._record_successful_operation(operation_key, operation_info)
+                
+                # Queue WooCommerce product sync for the generated mockup
+                mockup_image_bytes = result.get('image_bytes')
+                if mockup_image_bytes and self.image_service:
+                    try:
+                        await self.image_service.queue_category_product_sync(
+                            image_bytes=mockup_image_bytes,
+                            prompt=original_prompt,
+                            user_name=username,
+                            user_id=user_id,
+                            product_category=product_type
+                        )
+                        logger.info(f"Queued WooCommerce product sync for {product_type} mockup")
+                    except Exception as sync_error:
+                        logger.error(f"Failed to queue WooCommerce sync for {product_type}: {sync_error}")
+                        # Don't fail the operation, just log the sync error
+                
                 return {
                     'success': True,
                     'image_bytes': result.get('image_bytes'),
