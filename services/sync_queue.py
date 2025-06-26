@@ -39,14 +39,14 @@ class SyncQueue:
         self.worker_task = None
         self.processed_jobs = {}  # Track completed jobs
         
-    async def start(self):
+    async def start_worker(self):
         """Start the queue worker"""
         if not self.running:
             self.running = True
             self.worker_task = asyncio.create_task(self._worker())
             logger.info("Sync queue worker started")
     
-    async def stop(self):
+    async def stop_worker(self):
         """Stop the queue worker"""
         self.running = False
         if self.worker_task:
