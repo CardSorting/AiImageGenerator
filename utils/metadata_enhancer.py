@@ -247,7 +247,8 @@ class ImageMetadataEnhancer:
                 style_scores[style] = score
         
         if style_scores:
-            return max(style_scores.keys(), key=lambda k: style_scores[k])
+            best_style = max(style_scores, key=style_scores.get)
+            return best_style
         return None
     
     def _extract_colors(self, prompt: str) -> List[str]:
@@ -272,7 +273,8 @@ class ImageMetadataEnhancer:
                 mood_scores[mood] = score
         
         if mood_scores:
-            return max(mood_scores, key=mood_scores.get)
+            best_mood = max(mood_scores, key=mood_scores.get)
+            return best_mood
         return None
     
     def _extract_subjects(self, prompt: str) -> List[str]:
