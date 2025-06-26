@@ -191,6 +191,8 @@ Changelog:
 - June 25, 2025. Added standard shipping class to all products for consistent shipping handling
 - June 25, 2025. Removed timestamps from product titles for cleaner naming
 - June 25, 2025. Implemented SKU system based on username with auto-incrementing numbers (e.g., USERNAME001, USERNAME002)
+- June 26, 2025. Removed /finish and /status commands to simplify user interface
+- June 26, 2025. Added "Tall" button for 9:16 aspect ratio image generation with dedicated UI and service support
 ```
 
 ## User Preferences

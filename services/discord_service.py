@@ -192,6 +192,46 @@ class DiscordService:
         )
         
         return embed
+
+    @staticmethod
+    def create_aspect_ratio_embed(original_prompt: str, aspect_name: str, user: discord.User) -> discord.Embed:
+        """Create embed for aspect ratio-transformed image"""
+        embed = discord.Embed(
+            title=f"📱 The Hive Has Reshaped Your Vision to {aspect_name}!",
+            description=f"**{user.display_name}**, our format specialist bees have transformed your creation with perfect {aspect_name.lower()} proportions! ✨",
+            color=0x4169E1  # Royal blue for aspect ratio changes
+        )
+        
+        embed.add_field(
+            name="🍯 Your Original Vision",
+            value=f"```{original_prompt}```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="📏 Format Transformation",
+            value=f"Our **{aspect_name}** formatting bees have carefully reshaped your image to showcase the perfect proportions!",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🐝 Perfect Proportions",
+            value=f"Each {aspect_name.lower()} dimension was precisely calculated by our geometry specialist bees!",
+            inline=True
+        )
+        
+        embed.add_field(
+            name="🎨 More Styles Available",
+            value="The hive has many artistic talents! Try the style buttons to add creative flair to your new format.",
+            inline=True
+        )
+        
+        embed.set_footer(
+            text=f"🐝 {aspect_name} format transformation complete! The hive adapts to every need • Try more styles below",
+            icon_url=user.avatar.url if user.avatar else None
+        )
+        
+        return embed
     
     @staticmethod
     def create_session_status_embed(session_info: Optional[Dict], remaining_uses: int, cooldown_time: float) -> discord.Embed:
