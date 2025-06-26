@@ -295,15 +295,32 @@ class ImageEditingService:
     
     async def _download_image(self, image_url: str) -> Optional[bytes]:
         """
-        Download image from URL
+        Download image from URL or decode data URL
         
         Args:
-            image_url: URL of the image to download
+            image_url: URL of the image to download or data URL
             
         Returns:
             Image bytes or None if failed
         """
         try:
+            # Handle data URLs (data:image/jpeg;base64,...)
+            if image_url.startswith('data:'):
+                import base64
+                import re
+                
+                # Extract base64 data from data URL
+                match = re.match(r'data:image/[^;]+;base64,(.+)', image_url)
+                if match:
+                    base64_data = match.group(1)
+                    image_data = base64.b64decode(base64_data)
+                    logger.info(f"Successfully decoded data URL image ({len(image_data)} bytes)")
+                    return image_data
+                else:
+                    logger.error("Invalid data URL format")
+                    return None
+            
+            # Handle regular HTTP/HTTPS URLs
             async with aiohttp.ClientSession() as session:
                 async with session.get(image_url) as response:
                     if response.status == 200:
