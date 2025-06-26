@@ -1,0 +1,276 @@
+"""
+WooCommerce Orchestrator - Coordinates all WooCommerce services
+Follows SOLID principles with dependency injection and single responsibility
+"""
+import logging
+import asyncio
+from typing import Optional, Dict, Any, Tuple
+from utils.metadata_enhancer import ImageMetadataEnhancer
+from .api_client import WooCommerceAPIClient
+from .product_factory import ProductFactory
+from .description_generator import DescriptionGenerator
+from .image_upload_service import ImageUploadService
+from .tag_generator import TagGenerator
+
+logger = logging.getLogger(__name__)
+
+class WooCommerceOrchestrator:
+    """
+    Orchestrates WooCommerce product creation using specialized services
+    Follows Single Responsibility Principle - only coordinates service interactions
+    Implements Dependency Injection for better testability
+    """
+    
+    def __init__(self, 
+                 store_url: str, 
+                 consumer_key: str, 
+                 consumer_secret: str,
+                 wp_username: REDACTED_SECRET = None, 
+                 wp_password: REDACTED_SECRET = None):
+        """
+        Initialize WooCommerce orchestrator with dependency injection
+        
+        Args:
+            store_url: WooCommerce store URL
+            consumer_key: WooCommerce consumer key
+            consumer_secret: WooCommerce consumer secret
+            wp_username: WordPress username (optional)
+            wp_password: WordPress application password (optional)
+        """
+        self.store_url = store_url
+        
+        # Initialize all specialized services (Dependency Injection)
+        self.api_client = WooCommerceAPIClient(store_url, consumer_key, consumer_secret)
+        self.product_factory = ProductFactory()
+        self.description_generator = DescriptionGenerator()
+        self.image_upload_service = ImageUploadService(
+            store_url, consumer_key, consumer_secret, wp_username, wp_password
+        )
+        self.tag_generator = TagGenerator()
+        self.metadata_enhancer = ImageMetadataEnhancer()
+        
+        logger.info(f"WooCommerce orchestrator initialized for {store_url}")
+        
+        # Log service capabilities
+        capabilities = self.image_upload_service.get_upload_capabilities()
+        logger.info(f"Image upload capabilities: {capabilities}")
+    
+    async def sync_image_as_product(self, 
+                                   image_bytes: bytes, 
+                                   prompt: str, 
+                                   user_name: str, 
+                                   user_id: int, 
+                                   aspect_ratio: str = "16:9") -> Optional[Dict[str, Any]]:
+        """
+        Main orchestration method - creates WooCommerce product from image
+        
+        Args:
+            image_bytes: Generated image data
+            prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            aspect_ratio: Image aspect ratio
+            
+        Returns:
+            Product information dictionary or None if failed
+        """
+        try:
+            # Run in executor to avoid blocking
+            loop = asyncio.get_event_loop()
+            result = await loop.run_in_executor(
+                None, 
+                self._sync_product_workflow, 
+                image_bytes, prompt, user_name, user_id, aspect_ratio
+            )
+            return result
+        except Exception as e:
+            logger.error(f"Error in sync workflow: {e}")
+            return None
+    
+    def _sync_product_workflow(self, 
+                              image_bytes: bytes, 
+                              prompt: str, 
+                              user_name: str, 
+                              user_id: int, 
+                              aspect_ratio: str) -> Optional[Dict[str, Any]]:
+        """
+        Synchronous product creation workflow orchestration
+        
+        Args:
+            image_bytes: Generated image data
+            prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            aspect_ratio: Image aspect ratio
+            
+        Returns:
+            Product information dictionary or None if failed
+        """
+        try:
+            # Step 1: Determine product type and generate enhanced metadata
+            product_type = self.product_factory.determine_product_type(aspect_ratio)
+            
+            enhanced_metadata = self.metadata_enhancer.generate_image_metadata(
+                prompt=prompt,
+                user_name=user_name,
+                product_type=product_type,
+                aspect_ratio=aspect_ratio
+            )
+            
+            logger.info(f"Processing {product_type} product with enhanced metadata")
+            
+            # Step 2: Generate enhanced alt text
+            enhanced_alt_text = self.metadata_enhancer.generate_enhanced_alt_text(
+                prompt=prompt,
+                product_type=product_type,
+                aspect_ratio=aspect_ratio,
+                user_name=user_name
+            )
+            
+            # Step 3: Generate SKU and filename for image upload
+            product_config = self.product_factory.PRODUCT_TYPES[product_type]
+            product_sku = self.product_factory._generate_sku(user_name, product_config.sku_prefix)
+            filename = self.product_factory.get_product_filename(product_type, product_sku)
+            
+            upload_result = self.image_upload_service.upload_product_image(
+                image_bytes=image_bytes,
+                filename=filename,
+                alt_text=enhanced_alt_text,
+                title=enhanced_metadata['title']
+            )
+            
+            # Step 4: Generate product description (with or without embedded image)
+            description = self.description_generator.generate_description(
+                product_type=product_type,
+                prompt=prompt,
+                user_name=user_name,
+                enhanced_metadata=enhanced_metadata,
+                image_base64=upload_result.fallback_base64 if not upload_result.success else None
+            )
+            
+            # Step 5: Generate product tags
+            tags = self.tag_generator.generate_product_tags(enhanced_metadata, user_name)
+            validated_tags = self.tag_generator.validate_tags(tags)
+            
+            # Step 6: Create product data structure
+            product_data = self.product_factory.create_product_data(
+                product_type=product_type,
+                prompt=prompt,
+                user_name=user_name,
+                user_id=user_id,
+                description=description,
+                tags=validated_tags,
+                images_data=upload_result.image_data if upload_result.success else [],
+                enhanced_metadata=enhanced_metadata
+            )
+            
+            # Step 7: Create product via API
+            success, product_info, error = self.api_client.create_product(product_data)
+            
+            if success and product_info:
+                logger.info(f"Successfully orchestrated product creation: {product_info['product_name']}")
+                
+                # Add orchestration metadata
+                product_info.update({
+                    "enhanced_metadata": enhanced_metadata,
+                    "image_upload_success": upload_result.success,
+                    "tags_count": len(validated_tags),
+                    "product_type": product_type
+                })
+                
+                return product_info
+            else:
+                logger.error(f"Product creation failed: {error}")
+                return None
+                
+        except Exception as e:
+            logger.error(f"Error in product workflow: {e}")
+            return None
+    
+    def test_connection(self) -> bool:
+        """
+        Test WooCommerce connection
+        
+        Returns:
+            True if connection successful
+        """
+        return self.api_client.test_connection()
+    
+    def get_service_status(self) -> Dict[str, Any]:
+        """
+        Get comprehensive service status
+        
+        Returns:
+            Dictionary with service status information
+        """
+        capabilities = self.image_upload_service.get_upload_capabilities()
+        store_info = self.api_client.get_store_info()
+        
+        return {
+            "store_url": self.store_url,
+            "api_connection": self.test_connection(),
+            "image_upload_capabilities": capabilities,
+            "store_info": store_info,
+            "services": {
+                "api_client": "initialized",
+                "product_factory": "initialized",
+                "description_generator": "initialized",
+                "image_upload_service": "initialized",
+                "tag_generator": "initialized",
+                "metadata_enhancer": "initialized"
+            }
+        }
+    
+    def get_product_types(self) -> Dict[str, Any]:
+        """
+        Get available product types and their configurations
+        
+        Returns:
+            Dictionary of product type configurations
+        """
+        return {
+            product_type: {
+                "name": config.name,
+                "price": config.price,
+                "category": config.category,
+                "sku_prefix": config.sku_prefix
+            }
+            for product_type, config in self.product_factory.PRODUCT_TYPES.items()
+        }
+    
+    def validate_image_for_upload(self, image_bytes: bytes) -> Tuple[bool, REDACTED_SECRET]:
+        """
+        Validate image data before processing
+        
+        Args:
+            image_bytes: Image data to validate
+            
+        Returns:
+            Tuple of (is_valid, error_message)
+        """
+        return self.image_upload_service.validate_image_data(image_bytes)
+    
+    # Service injection methods for testing (Dependency Injection support)
+    def inject_api_client(self, api_client: WooCommerceAPIClient):
+        """Inject custom API client for testing"""
+        self.api_client = api_client
+    
+    def inject_product_factory(self, product_factory: ProductFactory):
+        """Inject custom product factory for testing"""
+        self.product_factory = product_factory
+    
+    def inject_description_generator(self, description_generator: DescriptionGenerator):
+        """Inject custom description generator for testing"""
+        self.description_generator = description_generator
+    
+    def inject_image_upload_service(self, image_upload_service: ImageUploadService):
+        """Inject custom image upload service for testing"""
+        self.image_upload_service = image_upload_service
+    
+    def inject_tag_generator(self, tag_generator: TagGenerator):
+        """Inject custom tag generator for testing"""
+        self.tag_generator = tag_generator
+    
+    def inject_metadata_enhancer(self, metadata_enhancer: ImageMetadataEnhancer):
+        """Inject custom metadata enhancer for testing"""
+        self.metadata_enhancer = metadata_enhancer

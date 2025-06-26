@@ -5,6 +5,7 @@ from .session_management_service import SessionManagementService
 from .metadata_service import MetadataService
 from .image_editing_service import ImageEditingService
 from .sync_queue import SyncQueue
+from .woocommerce_service_v2 import WooCommerceService
 
 logger = logging.getLogger(__name__)
 
