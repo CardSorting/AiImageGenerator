@@ -150,21 +150,44 @@ class ImageMetadataEnhancer:
             aspect_ratio = "16:9"
             
         try:
-            # Extract analytical data
+            logger.info(f"Starting metadata generation for prompt: '{prompt[:50]}...', user: '{user_name}', type: '{product_type}'")
+            
+            # Extract analytical data with error checking
             art_style = self._detect_art_style(prompt)
+            logger.debug(f"Detected art style: {art_style}")
+            
             colors = self._extract_colors(prompt)
+            logger.debug(f"Extracted colors: {colors}")
+            
             mood = self._detect_mood(prompt)
+            logger.debug(f"Detected mood: {mood}")
+            
             subjects = self._extract_subjects(prompt)
+            logger.debug(f"Extracted subjects: {subjects}")
+            
             keywords = self._extract_keywords(prompt)
+            logger.debug(f"Extracted keywords: {len(keywords)} items")
             
-            # Generate image title
+            # Generate image title with error checking
             title = self._generate_image_title(prompt, product_type, art_style)
+            if not title:
+                title = f"Custom {product_type.title()} Artwork"
+                REDACTED_SECRETf"Title generation failed, using fallback: {title}")
+            logger.debug(f"Generated title: {title}")
             
-            # Generate description
+            # Generate description with error checking
             description = self._generate_image_description(prompt, subjects, art_style, mood, colors)
+            if not description:
+                description = f"Custom artwork based on: {prompt}"
+                REDACTED_SECRETf"Description generation failed, using fallback: {description}")
+            logger.debug(f"Generated description: {description[:100]}...")
             
-            # Generate SEO keywords
+            # Generate SEO keywords with error checking
             seo_keywords = self._generate_seo_keywords(prompt, art_style, colors, mood, subjects, product_type)
+            if not seo_keywords:
+                seo_keywords = [f"{product_type} artwork", "custom design"]
+                REDACTED_SECRETf"SEO keywords generation failed, using fallback: {seo_keywords}")
+            logger.debug(f"Generated SEO keywords: {len(seo_keywords)} items")
             
             metadata = {
                 # Core identification

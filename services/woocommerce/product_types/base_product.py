@@ -74,8 +74,13 @@ class BaseProductFactory(ABC):
         """
         config = self.product_configuration
         
-        # Generate SEO-optimized content
+        # Generate SEO-optimized content with error handling
         seo_content = self._generate_seo_optimized_content(prompt, enhanced_metadata, config.price)
+        
+        # Ensure seo_content is a dictionary (defensive programming)
+        if not isinstance(seo_content, dict):
+            REDACTED_SECRETf"SEO content generation failed, using fallback. Got: {type(seo_content)}")
+            seo_content = {}
         
         # Generate product components using SEO content
         product_name = seo_content.get("title", self.generate_product_name(prompt))

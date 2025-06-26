@@ -110,6 +110,9 @@ class WooCommerceOrchestrator:
             # Step 1: Determine product type and generate enhanced metadata
             product_type = self.product_factory.determine_product_type(aspect_ratio)
             
+            # Add detailed logging for metadata generation
+            logger.info(f"Generating metadata with: prompt='{prompt}', user_name='{user_name}', product_type='{product_type}', aspect_ratio='{aspect_ratio}'")
+            
             enhanced_metadata = self.metadata_enhancer.generate_image_metadata(
                 prompt=prompt,
                 user_name=user_name,
@@ -117,9 +120,11 @@ class WooCommerceOrchestrator:
                 aspect_ratio=aspect_ratio
             )
             
+            logger.info(f"Metadata generation result: type={type(enhanced_metadata)}, is_dict={isinstance(enhanced_metadata, dict)}, is_none={enhanced_metadata is None}")
+            
             # Defensive check for metadata
             if not enhanced_metadata or not isinstance(enhanced_metadata, dict):
-                logger.error(f"Metadata enhancer returned invalid data: {type(enhanced_metadata)}")
+                logger.error(f"Metadata enhancer returned invalid data: {type(enhanced_metadata)}, value={enhanced_metadata}")
                 enhanced_metadata = {
                     'title': f"Custom {product_type.title()} Artwork",
                     'description': prompt,
@@ -129,6 +134,9 @@ class WooCommerceOrchestrator:
                     'product_type': product_type,
                     'aspect_ratio': aspect_ratio
                 }
+                logger.info(f"Using fallback metadata with title: {enhanced_metadata['title']}")
+            else:
+                logger.info(f"Metadata generation successful: {len(enhanced_metadata)} fields, title='{enhanced_metadata.get('title', 'NO TITLE')}')")
             
             logger.info(f"Processing {product_type} product with enhanced metadata")
             
