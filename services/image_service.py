@@ -69,7 +69,7 @@ class ImageService:
             if self.sync_queue and user_name:
                 try:
                     sync_job_id = await self.sync_queue.add_sync_job(
-                        image_bytes, prompt, user_name, user_id
+                        image_bytes, prompt, user_name, user_id, "16:9"
                     )
                     logger.info(f"Queued WooCommerce sync job: {sync_job_id}")
                 except Exception as e:
@@ -108,7 +108,7 @@ class ImageService:
             if self.sync_queue and user_name:
                 try:
                     sync_job_id = await self.sync_queue.add_sync_job(
-                        image_bytes, prompt, user_name, user_id
+                        image_bytes, prompt, user_name, user_id, aspect_ratio
                     )
                     logger.info(f"Queued WooCommerce sync job: {sync_job_id}")
                 except Exception as e:

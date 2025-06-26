@@ -193,6 +193,7 @@ Changelog:
 - June 25, 2025. Implemented SKU system based on username with auto-incrementing numbers (e.g., USERNAME001, USERNAME002)
 - June 26, 2025. Removed /finish and /status commands to simplify user interface
 - June 26, 2025. Added "Tall" button for 9:16 aspect ratio image generation with dedicated UI and service support
+- June 26, 2025. Completed Artist Trading Card functionality: "Tall" button creates 9:16 images that sync as ATC products ($8.99) with specialized descriptions and ATC-specific SKUs
 ```
 
 ## User Preferences
