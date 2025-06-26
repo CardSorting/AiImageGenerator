@@ -33,9 +33,10 @@ class ImageOrchestrationService:
         # Only initialize editing service if FAL key is provided
         if fal_api_key:
             self.editing_service = ImageEditingService(fal_api_key)
-            self.mockup_system = MockupSystemV2(self.editing_service)
+            from .simple_mockup_service import SimpleMockupService
+            self.mockup_system = SimpleMockupService(self.editing_service)
             logger.info("FLUX.1 Kontext image editing service initialized")
-            logger.info("SOLID-compliant mockup system initialized")
+            logger.info("Simplified mockup system initialized using existing SOLID architecture")
         else:
             self.editing_service = None
             self.mockup_system = None

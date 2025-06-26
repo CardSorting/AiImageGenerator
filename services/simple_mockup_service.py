@@ -1,0 +1,187 @@
+"""
+Simple Mockup Service - Clean adapter for existing mockup system
+Uses the existing SOLID-compliant mockup system with a simplified interface
+"""
+
+import logging
+from typing import Dict, Any, Optional
+import asyncio
+
+from .mockup.models import (
+    MockupCategory, AspectRatio, MockupContext, UserInfo, MockupJobPriority
+)
+from .mockup.core import MockupOrchestrator, MockupExecutor
+from .mockup.registry import MockupRegistry
+from .mockup.queue import MockupQueue
+from .mockup.validators import MockupValidator
+from .image_editing_service import ImageEditingService
+
+logger = logging.getLogger(__name__)
+
+
+class SimpleMockupService:
+    """
+    Simplified interface to the existing mockup system
+    Single responsibility: Generate product mockups
+    """
+    
+    def __init__(self, editing_service: ImageEditingService):
+        self.editing_service = editing_service
+        self._initialized = False
+        self.orchestrator = None
+    
+    async def initialize(self):
+        """Initialize the mockup system"""
+        if self._initialized:
+            return
+        
+        try:
+            # Set up components using existing SOLID architecture
+            registry = MockupRegistry()
+            validator = MockupValidator()
+            queue = MockupQueue()
+            executor = MockupExecutor(registry, validator)
+            
+            # Initialize the orchestrator
+            self.orchestrator = MockupOrchestrator(
+                registry=registry,
+                executor=executor,
+                validator=validator,
+                queue=queue
+            )
+            
+            # Register all available generators
+            await self._register_generators(registry)
+            
+            self._initialized = True
+            logger.info("SimpleMockupService initialized successfully")
+            
+        except Exception as e:
+            logger.error(f"Failed to initialize SimpleMockupService: {e}")
+            raise
+    
+    async def _register_generators(self, registry: MockupRegistry):
+        """Register all available mockup generators"""
+        try:
+            # Import and register generators
+            from .mockup.generators.apparel_generators import (
+                ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator
+            )
+            from .mockup.generators.accessory_generators import (
+                PhoneCaseMockupGenerator, PinbackButtonMockupGenerator
+            )
+            from .mockup.generators.print_generators import (
+                NotebookMockupGenerator, MugMockupGenerator, StickerMockupGenerator,
+                BusinessCardMockupGenerator, InstantFilmMockupGenerator
+            )
+            from .mockup.generators.playmat_generators import (
+                PlaymatProductShowcaseMockup, PlaymatLifestyleMockup
+            )
+            
+            # Create generator instances with editing service
+            generators = [
+                ShirtMockupGenerator(self.editing_service),
+                HoodieMockupGenerator(self.editing_service),
+                SweatshirtMockupGenerator(self.editing_service),
+                PhoneCaseMockupGenerator(self.editing_service),
+                PinbackButtonMockupGenerator(self.editing_service),
+                NotebookMockupGenerator(self.editing_service),
+                MugMockupGenerator(self.editing_service),
+                StickerMockupGenerator(self.editing_service),
+                BusinessCardMockupGenerator(self.editing_service),
+                InstantFilmMockupGenerator(self.editing_service),
+                PlaymatProductShowcaseMockup(self.editing_service),
+                PlaymatLifestyleMockup(self.editing_service)
+            ]
+            
+            # Register each generator
+            for generator in generators:
+                registry.register_generator(generator)
+                logger.info(f"Registered generator: {generator.get_generator_id()}")
+            
+            logger.info(f"Registered {len(generators)} mockup generators")
+            
+        except Exception as e:
+            logger.error(f"Failed to register generators: {e}")
+            raise
+    
+    async def generate_mockup(
+        self,
+        image_bytes: bytes,
+        product_category: str,
+        user_prompt: str,
+        user_id: int,
+        user_name: str,
+        aspect_ratio: str = "1:1"
+    ) -> Dict[str, Any]:
+        """
+        Generate a product mockup
+        
+        Args:
+            image_bytes: Original image data
+            product_category: Product type (shirt, hoodie, etc.)
+            user_prompt: Original user prompt
+            user_id: User ID
+            user_name: User name
+            aspect_ratio: Desired aspect ratio
+            
+        Returns:
+            Dictionary with success status and result data
+        """
+        if not self._initialized:
+            await self.initialize()
+        
+        try:
+            # Convert string values to enums
+            try:
+                category_enum = MockupCategory(product_category.lower())
+            except ValueError:
+                logger.error(f"Unsupported product category: {product_category}")
+                return {
+                    'success': False,
+                    'error_message': f"Unsupported product category: {product_category}"
+                }
+            
+            try:
+                aspect_ratio_enum = AspectRatio(aspect_ratio)
+            except ValueError:
+                REDACTED_SECRETf"Unsupported aspect ratio {aspect_ratio}, using 1:1")
+                aspect_ratio_enum = AspectRatio.RATIO_1_1
+            
+            # Create user info and context
+            user_info = UserInfo(user_id=user_id, user_name=user_name)
+            context = MockupContext(
+                base_image_bytes=image_bytes,
+                original_prompt=user_prompt,
+                user_info=user_info,
+                aspect_ratio=aspect_ratio_enum,
+                category=category_enum
+            )
+            
+            # Generate the mockup
+            result = await self.orchestrator.generate_mockup(context)
+            
+            # Return standardized response
+            return {
+                'success': result.success,
+                'image_bytes': result.image_bytes,
+                'error_message': result.error_message,
+                'metadata': result.metadata,
+                'generator_id': result.generator_id,
+                'processing_time': result.processing_time
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to generate mockup: {e}")
+            return {
+                'success': False,
+                'error_message': str(e)
+            }
+    
+    def get_supported_categories(self) -> list:
+        """Get list of supported product categories"""
+        return [category.value for category in MockupCategory]
+    
+    def get_supported_aspect_ratios(self) -> list:
+        """Get list of supported aspect ratios"""
+        return [ratio.value for ratio in AspectRatio]
