@@ -12,7 +12,7 @@ from utils.rate_limiter import RateLimiter
 from services.image_orchestration_service import ImageOrchestrationService
 from services.discord_service import DiscordService
 from services.woocommerce_service_v2 import WooCommerceService
-from ui.button_views import StyleButtonView, ImageEditButtonView
+from ui.button_views import ProductMockupButtonView, ImageEditButtonView
 
 # Load environment variables
 load_dotenv()
@@ -157,8 +157,8 @@ async def image_command(interaction: discord.Interaction, prompt: str):
         file = discord.File(fp=BytesIO(image_bytes), filename="generated_image.png")
         embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
         
-        # Create style transformation buttons with remix capability
-        view = StyleButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.rate_limiter)
+        # Create product mockup buttons with remix capability
+        view = ProductMockupButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.rate_limiter, image_bytes)
         
         await interaction.followup.send(embed=embed, file=file, view=view)
         

@@ -245,6 +245,46 @@ class DiscordService:
         return embed
     
     @staticmethod
+    def create_mockup_embed(original_prompt: str, mockup_name: str, user: discord.User, mockup_data: Dict) -> discord.Embed:
+        """Create embed for product mockup generation"""
+        embed = discord.Embed(
+            title=f"🛍️ Your {mockup_name} is Ready from the Hive!",
+            description=f"**{user.display_name}**, our product specialist bees have transformed your art into a beautiful {mockup_name.lower()}! ✨",
+            color=0x32CD32  # Lime green for product mockups
+        )
+        
+        embed.add_field(
+            name="🍯 Your Original Creation",
+            value=f"```{original_prompt}```",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🎨 Product Transformation",
+            value=f"Our **{mockup_name}** specialist bees have carefully crafted a realistic product visualization using your artwork!",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🐝 Professional Quality",
+            value=f"This {mockup_name.lower()} shows your design in a real-world context with professional product photography styling.",
+            inline=True
+        )
+        
+        embed.add_field(
+            name="🛒 More Products Available",
+            value="The hive can create many product types! Try other buttons to see your design on different items.",
+            inline=True
+        )
+        
+        embed.set_footer(
+            text=f"🐝 {mockup_name} mockup complete! The product hive transforms art into merchandise • Try more products below",
+            icon_url=user.avatar.url if user.avatar else None
+        )
+        
+        return embed
+    
+    @staticmethod
     def create_session_status_embed(session_info: Optional[Dict], remaining_uses: int, cooldown_time: float) -> discord.Embed:
         """Create embed showing user's current status"""
         embed = discord.Embed(

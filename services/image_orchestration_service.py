@@ -238,6 +238,67 @@ class ImageOrchestrationService:
         
         return await self.editing_service.process_discord_attachments(attachments)
     
+    async def generate_product_mockups(self, image_bytes: bytes, original_prompt: str, 
+                                     user_name: str, user_id: int, product_category: str) -> List[Dict]:
+        """
+        Generate product mockups for a specific category using the registry-based service
+        
+        Args:
+            image_bytes: Original generated image bytes
+            original_prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            product_category: Product category for mockup generation
+            
+        Returns:
+            List of mockup dictionaries
+        """
+        if not self.mockup_service:
+            REDACTED_SECRET"Product mockup service not available")
+            return []
+        
+        try:
+            # Use the mockup service to generate mockups for the specific category
+            from services.mockup_registry import MockupContext, ProductCategory, AspectRatio
+            
+            # Create mockup context
+            context = MockupContext(
+                base_image_bytes=image_bytes,
+                original_prompt=original_prompt,
+                user_name=user_name,
+                user_id=user_id,
+                aspect_ratio="1:1",  # Default for individual mockups
+                product_category=product_category
+            )
+            
+            # Get compatible generators for the specified category
+            registry = self.mockup_service.registry
+            try:
+                category_enum = ProductCategory(product_category)
+                generators = registry.get_generators_for_category(category_enum)
+            except ValueError:
+                # Fallback to general category
+                generators = registry.get_generators_for_category(ProductCategory.GENERAL)
+            
+            if not generators:
+                logger.info(f"No generators available for category {product_category}")
+                return []
+            
+            # Generate mockup using the first available generator for this category
+            generator = generators[0]  # Use highest priority generator
+            mockup = await generator.generate_mockup(context)
+            
+            if mockup:
+                logger.info(f"Generated {generator.get_display_name()} mockup for user {user_id}")
+                return [mockup]
+            else:
+                REDACTED_SECRETf"Failed to generate mockup for category {product_category}")
+                return []
+                
+        except Exception as e:
+            logger.error(f"Error generating product mockups: {e}")
+            return []
+    
     def get_session_info(self, user_id: int, channel_id: int) -> Optional[Dict]:
         """Get information about user's active session"""
         return self.session_service.get_session_info(user_id, channel_id)

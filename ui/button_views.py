@@ -4,40 +4,41 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-class StyleButtonView(discord.ui.View):
-    """View with style transformation buttons for generated images"""
+class ProductMockupButtonView(discord.ui.View):
+    """View with product mockup category buttons for generated images"""
     
-    def __init__(self, original_prompt: str, original_user_id: int, image_service, discord_service, rate_limiter):
+    def __init__(self, original_prompt: str, original_user_id: int, image_service, discord_service, rate_limiter, image_bytes: bytes):
         super().__init__(timeout=1800)  # 30 minutes timeout
         self.original_prompt = original_prompt
         self.original_user_id = original_user_id
         self.image_service = image_service
         self.discord_service = discord_service
         self.rate_limiter = rate_limiter
+        self.image_bytes = image_bytes
     
-    @discord.ui.button(label="🎨 Pop Art", style=discord.ButtonStyle.secondary, row=0)
-    async def pop_art_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_style_button(interaction, "pop_art", "Pop Art")
+    @discord.ui.button(label="👕 Shirt", style=discord.ButtonStyle.secondary, row=0)
+    async def shirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "shirt", "T-Shirt Mockup")
     
-    @discord.ui.button(label="🏛️ Classical", style=discord.ButtonStyle.secondary, row=0)
-    async def classical_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_style_button(interaction, "classical", "Classical")
+    @discord.ui.button(label="👍 Hoodie", style=discord.ButtonStyle.secondary, row=0)
+    async def hoodie_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "hoodie", "Hoodie Mockup")
     
-    @discord.ui.button(label="🚀 Sci-Fi", style=discord.ButtonStyle.secondary, row=0)
-    async def scifi_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_style_button(interaction, "sci_fi", "Sci-Fi")
+    @discord.ui.button(label="📱 Phone Case", style=discord.ButtonStyle.secondary, row=0)
+    async def phone_case_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "phone_case", "Phone Case Mockup")
     
-    @discord.ui.button(label="🎮 Pixel", style=discord.ButtonStyle.secondary, row=1)
-    async def pixel_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_style_button(interaction, "pixel", "Pixel Art")
+    @discord.ui.button(label="📔 Notebook", style=discord.ButtonStyle.secondary, row=1)
+    async def notebook_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "notebook", "Notebook Mockup")
     
-    @discord.ui.button(label="🌸 Anime", style=discord.ButtonStyle.secondary, row=1)
-    async def anime_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_style_button(interaction, "anime", "Anime")
+    @discord.ui.button(label="☕ Mug", style=discord.ButtonStyle.secondary, row=1)
+    async def mug_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "mug", "Coffee Mug Mockup")
     
-    @discord.ui.button(label="😄 Cartoon", style=discord.ButtonStyle.secondary, row=1)
-    async def cartoon_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_style_button(interaction, "cartoon", "Cartoon")
+    @discord.ui.button(label="📌 Pin", style=discord.ButtonStyle.secondary, row=1)
+    async def pin_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "pinback_button", "Pinback Button")
     
     @discord.ui.button(label="📱 Tall", style=discord.ButtonStyle.secondary, row=1)
     async def tall_button(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -48,8 +49,8 @@ class StyleButtonView(discord.ui.View):
         """Allow any user to remix this image with their own prompt"""
         await self._handle_remix_button(interaction)
     
-    async def _handle_style_button(self, interaction: discord.Interaction, style: str, style_name: str):
-        """Handle style transformation button clicks"""
+    async def _handle_mockup_button(self, interaction: discord.Interaction, product_category: str, mockup_name: str):
+        """Handle product mockup button clicks"""
         # Check rate limiting for the user clicking the button
         if not self.rate_limiter.check_rate_limit(interaction.user.id):
             cooldown_time = self.rate_limiter.get_cooldown_time(interaction.user.id)
@@ -63,30 +64,43 @@ class StyleButtonView(discord.ui.View):
         await interaction.response.defer()
         
         try:
-            # Apply style transformation
-            image_bytes, metadata, _ = await self.image_service.apply_style_transformation(
-                interaction.user.id, self.original_prompt, style, None
+            # Generate product mockup using the registry-based service
+            mockups = await self.image_service.generate_product_mockups(
+                self.image_bytes, self.original_prompt, 
+                interaction.user.display_name, interaction.user.id, 
+                product_category
             )
             
-            if not image_bytes:
+            if not mockups:
                 embed = self.discord_service.create_error_embed(
-                    f"Failed to apply {style_name} style. Please try again in a moment."
+                    f"Failed to create {mockup_name}. Please try again in a moment."
+                )
+                await interaction.followup.send(embed=embed)
+                return
+            
+            # Use the first mockup generated for this category
+            mockup = mockups[0]
+            mockup_image_bytes = mockup.get('image_bytes')
+            
+            if not mockup_image_bytes:
+                embed = self.discord_service.create_error_embed(
+                    f"Failed to generate {mockup_name} image data."
                 )
                 await interaction.followup.send(embed=embed)
                 return
             
             # Create new Discord file and embed
             from io import BytesIO
-            file = discord.File(fp=BytesIO(image_bytes), filename=f"{style}_styled_image.png")
+            file = discord.File(fp=BytesIO(mockup_image_bytes), filename=f"{product_category}_mockup.png")
             
-            embed = self.discord_service.create_style_applied_embed(
-                self.original_prompt, style_name, interaction.user
+            embed = self.discord_service.create_mockup_embed(
+                self.original_prompt, mockup_name, interaction.user, mockup
             )
             
-            # Create new view for additional transformations
-            new_view = StyleButtonView(
+            # Create new view for additional mockups
+            new_view = ProductMockupButtonView(
                 self.original_prompt, self.original_user_id, 
-                self.image_service, self.discord_service, self.rate_limiter
+                self.image_service, self.discord_service, self.rate_limiter, self.image_bytes
             )
             
             await interaction.followup.send(embed=embed, file=file, view=new_view)
@@ -94,12 +108,12 @@ class StyleButtonView(discord.ui.View):
             # Update rate limiter
             self.rate_limiter.record_usage(interaction.user.id)
             
-            logger.info(f"Applied {style_name} style transformation for user {interaction.user.name}")
+            logger.info(f"Generated {mockup_name} mockup for user {interaction.user.name}")
             
         except Exception as e:
-            logger.error(f"Error applying {style_name} style: {e}")
+            logger.error(f"Error generating {mockup_name} mockup: {e}")
             embed = self.discord_service.create_error_embed(
-                f"An error occurred while applying {style_name} style."
+                f"An error occurred while creating {mockup_name}."
             )
             await interaction.followup.send(embed=embed)
     
@@ -139,9 +153,9 @@ class StyleButtonView(discord.ui.View):
             )
             
             # Create new view for additional transformations
-            new_view = StyleButtonView(
+            new_view = ProductMockupButtonView(
                 self.original_prompt, self.original_user_id, 
-                self.image_service, self.discord_service, self.rate_limiter
+                self.image_service, self.discord_service, self.rate_limiter, self.image_bytes
             )
             
             await interaction.followup.send(embed=embed, file=file, view=new_view)
@@ -235,9 +249,9 @@ class RemixModal(discord.ui.Modal, title="Remix This Image"):
             )
             
             # Create new view for the remixed image
-            new_view = StyleButtonView(
+            new_view = ProductMockupButtonView(
                 remix_full_prompt, interaction.user.id,
-                self.image_service, self.discord_service, self.rate_limiter
+                self.image_service, self.discord_service, self.rate_limiter, image_bytes
             )
             
             await interaction.followup.send(embed=embed, file=file, view=new_view)
