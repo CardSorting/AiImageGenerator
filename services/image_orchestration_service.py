@@ -4,6 +4,7 @@ from .image_generation_service import ImageGenerationService
 from .session_management_service import SessionManagementService
 from .metadata_service import MetadataService
 from .image_editing_service import ImageEditingService
+from .product_mockup_service import ProductMockupService
 from .sync_queue import SyncQueue
 from .woocommerce_service_v2 import WooCommerceService
 
@@ -32,10 +33,13 @@ class ImageOrchestrationService:
         # Only initialize editing service if FAL key is provided
         if fal_api_key:
             self.editing_service = ImageEditingService(fal_api_key)
+            self.mockup_service = ProductMockupService(self.editing_service)
             logger.info("FLUX.1 Kontext image editing service initialized")
+            logger.info("Product mockup service initialized")
         else:
             self.editing_service = None
-            logger.info("Image editing disabled - FAL_KEY not provided")
+            self.mockup_service = None
+            logger.info("Image editing and mockup services disabled - FAL_KEY not provided")
         
         # Initialize sync queue for WooCommerce operations
         self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None
@@ -81,11 +85,11 @@ class ImageOrchestrationService:
                 generation_data=generation_result
             )
             
-            # Create additional product mockups if this is a widescreen playmat image and editing service is available
+            # Create additional product mockups using dedicated mockup service
             additional_mockups = []
-            if aspect_ratio == "16:9" and self.editing_service:
-                additional_mockups = await self._create_product_mockups(
-                    generation_result['image_bytes'], prompt, user_name, user_id
+            if self.mockup_service:
+                additional_mockups = await self.mockup_service.generate_mockups(
+                    generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio
                 )
             
             # Queue WooCommerce sync with all images (main + mockups)
@@ -101,7 +105,7 @@ class ImageOrchestrationService:
             # Add mockup metadata
             if additional_mockups:
                 metadata['additional_mockups'] = len(additional_mockups)
-                metadata['mockup_types'] = ['product_showcase', 'lifestyle_photo']
+                metadata['mockup_types'] = [mockup.get('display_name', mockup['type']) for mockup in additional_mockups]
             
             logger.info(f"Created new image for user {user_id} with {len(additional_mockups)} mockups: {prompt[:100]}...")
             return generation_result['image_bytes'], metadata, False
@@ -294,71 +298,7 @@ class ImageOrchestrationService:
             REDACTED_SECRETf"Failed to queue WooCommerce sync: {e}")
             return None
     
-    async def _create_product_mockups(self, base_image_bytes: bytes, original_prompt: str, user_name: str, user_id: int) -> List[Dict]:
-        """
-        Create 2 additional product mockups using FLUX.1 Kontext
-        
-        Args:
-            base_image_bytes: Original generated image bytes
-            original_prompt: Original image prompt
-            user_name: Discord user name
-            user_id: Discord user ID
-            
-        Returns:
-            List of mockup dictionaries with image_bytes, prompt, and type
-        """
-        mockups = []
-        
-        if not self.editing_service:
-            REDACTED_SECRET"FLUX.1 Kontext editing service not available for mockups")
-            return mockups
-        
-        try:
-            logger.info(f"Creating product mockups for user {user_id}")
-            
-            # Convert base image to format suitable for FLUX.1 Kontext
-            import base64
-            base64_image = base64.b64encode(base_image_bytes).decode('utf-8')
-            reference_images = [{'base64': base64_image}]
-            
-            # Mockup 1: Product showcase on gaming table
-            showcase_prompt = f"Transform this artwork into a professional product photo showing it as a gaming playmat on a wooden gaming table with dice, cards, and gaming accessories around it. Studio lighting, product photography style."
-            
-            showcase_result = await self.editing_service.edit_image_with_reference(
-                showcase_prompt, reference_images
-            )
-            
-            if showcase_result:
-                mockups.append({
-                    'image_bytes': showcase_result['image_bytes'],
-                    'prompt': showcase_prompt,
-                    'type': 'product_showcase',
-                    'original_prompt': original_prompt
-                })
-                logger.info("Created product showcase mockup")
-            
-            # Mockup 2: Lifestyle photo with players using it
-            lifestyle_prompt = f"Transform this artwork into a lifestyle photo showing gamers using this playmat during an intense gaming session. Show hands reaching for cards/dice over the playmat, atmospheric gaming room lighting, engaging gameplay scene."
-            
-            lifestyle_result = await self.editing_service.edit_image_with_reference(
-                lifestyle_prompt, reference_images
-            )
-            
-            if lifestyle_result:
-                mockups.append({
-                    'image_bytes': lifestyle_result['image_bytes'],
-                    'prompt': lifestyle_prompt,
-                    'type': 'lifestyle_photo',
-                    'original_prompt': original_prompt
-                })
-                logger.info("Created lifestyle photo mockup")
-            
-            logger.info(f"Successfully created {len(mockups)} product mockups")
-            return mockups
-            
-        except Exception as e:
-            logger.error(f"Error creating product mockups: {e}")
-            return mockups
+
     
     async def _queue_sync_job_with_mockups(self, main_image_bytes: bytes, prompt: str, user_name: str, 
                                          user_id: int, aspect_ratio: str, mockups: List[Dict]) -> REDACTED_SECRET:

@@ -131,7 +131,14 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Separation**: Dedicated service for WordPress-specific media operations
 - **Fallback**: Graceful degradation when authentication is unavailable
 
-### 13. Sync Queue (`services/sync_queue.py`)
+### 13. Product Mockup Service (`services/product_mockup_service.py`)
+- **Purpose**: Dedicated service for generating product photography mockups
+- **Architecture**: Extensible design using Strategy Pattern with specialized mockup generators
+- **Features**: Category-specific generators (playmat showcase/lifestyle, ATC display/collection), protocol-based extensibility
+- **Separation**: Clean separation from image orchestration for better maintainability
+- **Benefits**: Easy addition of new product types and mockup styles without modifying existing code
+
+### 14. Sync Queue (`services/sync_queue.py`)
 - **Purpose**: Asynchronous queue for WooCommerce product sync operations
 - **Features**: Background processing, retry logic, job tracking, graceful failure handling
 - **Separation**: Completely decouples WooCommerce sync from image generation
