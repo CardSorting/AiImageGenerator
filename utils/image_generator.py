@@ -32,12 +32,13 @@ class ImageGenerator:
         self.number_of_images = 1
         self.person_generation = "allow_adult"  # dont_allow, allow_adult, allow_all
         
-    async def generate_image(self, prompt: str) -> Optional[Dict]:
+    async def generate_image(self, prompt: str, aspect_ratio: str = None) -> Optional[Dict]:
         """
         Generate an image using Gemini
         
         Args:
             prompt: Text prompt describing the desired image
+            aspect_ratio: Optional aspect ratio (e.g., "9:16", "16:9", "1:1")
             
         Returns:
             Dictionary with image data (bytes) and metadata, or None if failed
@@ -57,19 +58,23 @@ class ImageGenerator:
             
             logger.info(f"Generating image with prompt: {cleaned_prompt[:100]}...")
             
+            # Use provided aspect ratio or default
+            current_aspect_ratio = aspect_ratio or self.aspect_ratio
+            
             # Run the Gemini API call in a thread to avoid blocking
             loop = asyncio.get_event_loop()
             image_bytes = await loop.run_in_executor(
                 None, 
                 self._generate_image_sync, 
-                cleaned_prompt
+                cleaned_prompt,
+                current_aspect_ratio
             )
             
             if image_bytes:
                 image_data = {
                     'image_bytes': image_bytes,  # Direct image bytes
                     'revised_prompt': cleaned_prompt,  # Gemini doesn't revise prompts like DALL-E
-                    'aspect_ratio': self.aspect_ratio,
+                    'aspect_ratio': current_aspect_ratio,
                     'model': self.model
                 }
                 
@@ -83,7 +88,7 @@ class ImageGenerator:
             logger.error(f"Error generating image: {e}")
             return None
     
-    def _generate_image_sync(self, prompt: str) -> Optional[bytes]:
+    def _generate_image_sync(self, prompt: str, aspect_ratio: str = None) -> Optional[bytes]:
         """
         Synchronous image generation call
         

@@ -39,6 +39,10 @@ class StyleButtonView(discord.ui.View):
     async def cartoon_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_style_button(interaction, "cartoon", "Cartoon")
     
+    @discord.ui.button(label="📱 Tall", style=discord.ButtonStyle.secondary, row=1)
+    async def tall_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_aspect_ratio_button(interaction, "9:16", "Tall (9:16)")
+    
     @discord.ui.button(label="✨ Remix", style=discord.ButtonStyle.primary, row=2)
     async def remix_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Allow any user to remix this image with their own prompt"""
@@ -99,6 +103,61 @@ class StyleButtonView(discord.ui.View):
             )
             await interaction.followup.send(embed=embed)
     
+    async def _handle_aspect_ratio_button(self, interaction: discord.Interaction, aspect_ratio: str, aspect_name: str):
+        """Handle aspect ratio transformation button clicks"""
+        # Check rate limiting for the user clicking the button
+        if not self.rate_limiter.check_rate_limit(interaction.user.id):
+            cooldown_time = self.rate_limiter.get_cooldown_time(interaction.user.id)
+            embed = self.discord_service.create_error_embed(
+                f"Please wait {cooldown_time:.0f} seconds before creating another image.",
+                is_user_error=True
+            )
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+            return
+        
+        await interaction.response.defer()
+        
+        try:
+            # Apply aspect ratio transformation by regenerating with specific aspect ratio
+            image_bytes, metadata, _ = await self.image_service.create_new_image_with_aspect_ratio(
+                interaction.user.id, interaction.channel_id, self.original_prompt, aspect_ratio, interaction.user.display_name
+            )
+            
+            if not image_bytes:
+                embed = self.discord_service.create_error_embed(
+                    f"Failed to create {aspect_name} version. Please try again in a moment."
+                )
+                await interaction.followup.send(embed=embed)
+                return
+            
+            # Create new Discord file and embed
+            from io import BytesIO
+            file = discord.File(fp=BytesIO(image_bytes), filename=f"{aspect_ratio.replace(':', 'x')}_image.png")
+            
+            embed = self.discord_service.create_aspect_ratio_embed(
+                self.original_prompt, aspect_name, interaction.user
+            )
+            
+            # Create new view for additional transformations
+            new_view = StyleButtonView(
+                self.original_prompt, self.original_user_id, 
+                self.image_service, self.discord_service, self.rate_limiter
+            )
+            
+            await interaction.followup.send(embed=embed, file=file, view=new_view)
+            
+            # Update rate limiter
+            self.rate_limiter.record_usage(interaction.user.id)
+            
+            logger.info(f"Applied {aspect_name} aspect ratio transformation for user {interaction.user.name}")
+            
+        except Exception as e:
+            logger.error(f"Error applying {aspect_name} aspect ratio: {e}")
+            embed = self.discord_service.create_error_embed(
+                f"An error occurred while creating {aspect_name} version."
+            )
+            await interaction.followup.send(embed=embed)
+
     async def _handle_remix_button(self, interaction: discord.Interaction):
         """Handle remix button for custom prompts"""
         modal = RemixModal(

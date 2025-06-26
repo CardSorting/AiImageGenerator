@@ -273,44 +273,7 @@ async def help_command(interaction: discord.Interaction):
     embed = bot.discord_service.create_help_embed()
     await interaction.response.send_message(embed=embed)
 
-@bot.tree.command(name="finish", description="Complete your current image project")
-async def finish_session_command(interaction: discord.Interaction):
-    """Complete the current image editing project"""
-    
-    user_id = interaction.user.id
-    channel_id = interaction.channel_id
-    
-    success, session_info = bot.image_service.end_session(user_id, channel_id)
-    
-    if not success:
-        embed = bot.discord_service.create_error_embed(
-            "You don't have an active image project in this channel.",
-            is_user_error=True
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        return
-    
-    embed = bot.discord_service.create_session_ended_embed(session_info)
-    await interaction.response.send_message(embed=embed, ephemeral=True)
-    
-    logger.info(f"User {interaction.user.name} completed their editing session with {session_info['generation_count']} generations")
 
-@bot.tree.command(name="status", description="Check your usage and active image projects")
-async def status_command(interaction: discord.Interaction):
-    """Check user's current status and active projects"""
-    
-    user_id = interaction.user.id
-    channel_id = interaction.channel_id
-    
-    # Get rate limiting info
-    remaining_uses = bot.rate_limiter.get_remaining_uses(user_id)
-    cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
-    
-    # Get session info
-    session_info = bot.image_service.get_session_info(user_id, channel_id)
-    
-    embed = bot.discord_service.create_session_status_embed(session_info, remaining_uses, cooldown_time)
-    await interaction.response.send_message(embed=embed, ephemeral=True)
 
 @bot.event
 async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):

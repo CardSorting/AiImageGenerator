@@ -88,6 +88,46 @@ class ImageService:
         except Exception as e:
             logger.error(f"Error creating new image: {e}")
             return None, None, False
+
+    async def create_new_image_with_aspect_ratio(self, user_id: int, channel_id: int, prompt: str, aspect_ratio: str, user_name: str = None) -> Tuple[Optional[bytes], Optional[Dict], bool]:
+        """Create a new image with specific aspect ratio"""
+        try:
+            logger.info(f"Creating new image with {aspect_ratio} aspect ratio for user {user_id}: {prompt[:100]}...")
+            
+            # Generate image with specific aspect ratio
+            image_data = await self.image_generator.generate_image(prompt, aspect_ratio)
+            
+            if not image_data:
+                return None, None, False
+            
+            # Gemini returns image bytes directly, no need to download
+            image_bytes = image_data['image_bytes']
+            
+            # Queue WooCommerce sync (non-blocking)
+            sync_job_id = None
+            if self.sync_queue and user_name:
+                try:
+                    sync_job_id = await self.sync_queue.add_sync_job(
+                        image_bytes, prompt, user_name, user_id
+                    )
+                    logger.info(f"Queued WooCommerce sync job: {sync_job_id}")
+                except Exception as e:
+                    REDACTED_SECRETf"Failed to queue WooCommerce sync: {e}")
+            
+            metadata = {
+                'prompt': prompt,
+                'revised_prompt': image_data.get('revised_prompt', prompt),
+                'aspect_ratio': aspect_ratio,
+                'enable_style_buttons': True,
+                'sync_job_id': sync_job_id,
+                'woocommerce_enabled': self.sync_queue is not None
+            }
+            
+            return image_bytes, metadata, False
+            
+        except Exception as e:
+            logger.error(f"Error creating new image with aspect ratio: {e}")
+            return None, None, False
     
     async def start_sync_queue(self):
         """Start the WooCommerce sync queue worker"""
