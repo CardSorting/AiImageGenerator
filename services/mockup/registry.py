@@ -53,6 +53,10 @@ class MockupRegistry(MockupRegistryInterface):
         
         logger.info(f"Registered generator: {generator_id} ({generator.get_display_name()})")
     
+    def register(self, generator: MockupGeneratorInterface) -> None:
+        """Alias for register_generator to maintain interface compatibility"""
+        self.register_generator(generator)
+    
     def unregister_generator(self, generator_id: str) -> None:
         """Unregister a mockup generator"""
         if generator_id not in self._generators:

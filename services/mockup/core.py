@@ -155,7 +155,7 @@ class MockupOrchestrator(MockupOrchestratorInterface):
     def __init__(self, 
                  registry: MockupRegistryInterface,
                  executor: MockupExecutorInterface,
-                 queue: MockupJobQueue,
+                 queue: MockupQueue,
                  validator: MockupValidatorInterface,
                  config: MockupConfiguration):
         self.registry = registry

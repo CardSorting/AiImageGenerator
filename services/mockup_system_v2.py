@@ -46,27 +46,87 @@ class MockupSystemV2:
             return
         
         try:
-            # Create system factory
-            factory = MockupSystemFactory()
+            # Import existing working generators
+            from .specialized_generators import create_all_generators
             
-            # Create all generators
-            generators = factory.create_all_generators(self.editing_service)
+            # Create components
+            from .mockup.registry import MockupRegistry
+            from .mockup.validators import MockupValidator
+            from .mockup.queue import MockupQueue
+            from .mockup.core import MockupExecutor
+            from .mockup.models import MockupConfiguration
             
-            # Create system configuration
-            config = factory.create_default_config()
+            # Create configuration
+            config = MockupConfiguration()
             
-            # Create complete system
-            self.orchestrator = factory.create(
-                editing_service=self.editing_service,
-                generators=generators,
-                config=config
+            # Create components
+            self.registry = MockupRegistry()
+            self.validator = MockupValidator()
+            self.queue = MockupQueue(max_size=1000, max_concurrent=3)
+            self.executor = MockupExecutor(
+                registry=self.registry,
+                validator=self.validator
             )
             
-            # Extract components for direct access
-            self.registry = self.orchestrator.registry
-            self.executor = self.orchestrator.executor
-            self.queue = self.orchestrator.queue
-            self.validator = self.orchestrator.validator
+            # Register existing generators
+            generators = create_all_generators(self.editing_service)
+            for generator in generators:
+                self.registry.register_generator(generator)
+            
+            # Create simple orchestrator
+            class SimpleOrchestrator:
+                def __init__(self, registry, executor, validator, queue):
+                    self.registry = registry
+                    self.executor = executor
+                    self.validator = validator
+                    self.queue = queue
+                
+                async def generate_mockup(self, context):
+                    # Use existing product mockup service for actual generation
+                    from .product_mockup_service import ProductMockupService
+                    mockup_service = ProductMockupService(context.editing_service)
+                    
+                    # For now, use a simplified approach - select best generator and execute
+                    generator = self.registry.get_best_generator(context)
+                    if not generator:
+                        raise ValueError(f"No generator found for category {context.category}")
+                    
+                    # Generate mockup using the selected generator
+                    result = await generator.generate_mockup(context)
+                    
+                    # Convert to MockupResult format
+                    from .mockup.models import MockupResult
+                    if result and result.get('success'):
+                        return MockupResult.success_result(
+                            job_id=f"job_{context.user_id}_{context.category.value}",
+                            image_bytes=result.get('image_bytes'),
+                            generator_id=generator.get_generator_id(),
+                            processing_time=result.get('processing_time', 0.0),
+                            metadata=result.get('metadata', {})
+                        )
+                    else:
+                        return MockupResult.error_result(
+                            job_id=f"job_{context.user_id}_{context.category.value}",
+                            error_message=result.get('error_message', 'Generation failed'),
+                            generator_id=generator.get_generator_id()
+                        )
+            
+            self.orchestrator = SimpleOrchestrator(
+                self.registry, self.executor, self.validator, self.queue
+            )
+            
+            # Set up context passing for mockup generation
+            class MockupContext:
+                def __init__(self, base_image_bytes, original_prompt, user_name, user_id, aspect_ratio, category):
+                    self.base_image_bytes = base_image_bytes
+                    self.original_prompt = original_prompt
+                    self.user_name = user_name
+                    self.user_id = user_id
+                    self.aspect_ratio = aspect_ratio
+                    self.category = category
+                    self.editing_service = self.editing_service
+            
+            self._MockupContext = MockupContext
             
             self._initialized = True
             logger.info(f"MockupSystemV2 initialized with {len(generators)} generators")
@@ -179,8 +239,8 @@ class MockupSystemV2:
             return {'initialized': False}
         
         try:
-            queue_stats = self.queue.get_queue_stats()
-            generator_count = len(self.registry.get_all_generators()) if hasattr(self.registry, 'get_all_generators') else 0
+            queue_stats = self.queue.get_queue_stats() if hasattr(self.queue, 'get_queue_stats') else {}
+            generator_count = len(self.registry.generators) if hasattr(self.registry, 'generators') else 0
             
             return {
                 'initialized': True,

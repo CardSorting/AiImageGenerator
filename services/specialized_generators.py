@@ -566,3 +566,15 @@ class GeneratorFactory:
         
         logger.info(f"Registered {len(generators)} specialized mockup generators")
         return generators
+
+def create_all_generators(editing_service):
+    """
+    Create all mockup generators for SOLID-compliant system integration
+    
+    Args:
+        editing_service: FLUX.1 Kontext editing service
+        
+    Returns:
+        List of all mockup generators
+    """
+    return GeneratorFactory.create_all_generators(editing_service)

@@ -60,8 +60,7 @@ class MockupSystemFactory:
                 registry=registry,
                 executor=executor,
                 validator=validator,
-                queue=queue,
-                config=config
+                queue=queue
             )
             
             # Register all generators
