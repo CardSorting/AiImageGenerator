@@ -13,6 +13,7 @@ from services.image_orchestration_service import ImageOrchestrationService
 from services.discord_service import DiscordService
 from services.woocommerce_service_v2 import WooCommerceService
 from button_system import StreamlinedProductMockupButtonView
+from ui.aspect_ratio_button_views import get_button_view_for_aspect_ratio
 from services.persistent_session_service import PersistentSessionService
 from main import app
 
@@ -310,6 +311,151 @@ async def help_command(interaction: discord.Interaction):
     embed = bot.discord_service.create_help_embed()
     await interaction.response.send_message(embed=embed)
 
+
+@bot.tree.command(name="image-wide", description="Create a widescreen (16:9) image optimized for playmats, business cards, and banners")
+@app_commands.describe(prompt="Describe the widescreen image you want to create")
+async def image_wide_command(interaction: discord.Interaction, prompt: str):
+    """Create a new widescreen image optimized for specific products"""
+    await _create_aspect_ratio_image(interaction, prompt, "16:9", "widescreen")
+
+
+@bot.tree.command(name="image-square", description="Create a square (1:1) image optimized for shirts, mugs, and social media")
+@app_commands.describe(prompt="Describe the square image you want to create")
+async def image_square_command(interaction: discord.Interaction, prompt: str):
+    """Create a new square image optimized for specific products"""
+    await _create_aspect_ratio_image(interaction, prompt, "1:1", "square")
+
+
+@bot.tree.command(name="image-tall", description="Create a portrait (9:16) image optimized for phone cases, trading cards, and posters")
+@app_commands.describe(prompt="Describe the portrait image you want to create")
+async def image_tall_command(interaction: discord.Interaction, prompt: str):
+    """Create a new portrait image optimized for specific products"""
+    await _create_aspect_ratio_image(interaction, prompt, "9:16", "portrait")
+
+
+async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: str, aspect_ratio: str, format_name: str):
+    """Helper function to create aspect ratio-specific images"""
+    
+    user_id = interaction.user.id
+    channel_id = interaction.channel_id
+    
+    # Check rate limiting
+    if not bot.rate_limiter.check_rate_limit(user_id):
+        cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
+        embed = bot.discord_service.create_error_embed(
+            f"Please wait {cooldown_time:.0f} seconds before creating another image.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    # Validate prompt
+    if len(prompt) > 1000:
+        embed = bot.discord_service.create_error_embed(
+            "Your description is too long! Please keep it under 1000 characters.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    if len(prompt.strip()) < 3:
+        embed = bot.discord_service.create_error_embed(
+            "Please provide a more detailed description (at least 3 characters).",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    # Defer response since image generation takes time
+    await interaction.response.defer()
+    
+    try:
+        # Create image with specific aspect ratio
+        image_bytes, metadata, is_edit = await bot.image_service.create_new_image_with_aspect_ratio(
+            user_id, channel_id, prompt, aspect_ratio, interaction.user.display_name
+        )
+        
+        if not image_bytes:
+            embed = bot.discord_service.create_error_embed(
+                f"Failed to create your {format_name} image. Please try again in a moment."
+            )
+            await interaction.followup.send(embed=embed)
+            return
+        
+        # Use Flask app context for database operations
+        with app.app_context():
+            # Create persistent session for this user
+            session_key = await bot.persistent_session.create_session(
+                user_id, 
+                interaction.user.display_name, 
+                channel_id, 
+                prompt
+            )
+            
+            # Store the generated image in the database
+            if session_key:
+                image_id = await bot.persistent_session.store_generated_image(
+                    user_id,
+                    interaction.user.display_name,
+                    session_key,
+                    prompt,
+                    image_bytes,
+                    aspect_ratio,
+                    metadata
+                )
+                logger.info(f"Stored {format_name} image {image_id} in session {session_key}")
+        
+        # Create Discord file and embed
+        from io import BytesIO
+        file = discord.File(fp=BytesIO(image_bytes), filename=f"{format_name}_image.png")
+        
+        # Create aspect ratio-specific embed
+        embed = discord.Embed(
+            title=f"🎨 {format_name.title()} Image Created!",
+            description=f"**{prompt}**",
+            color=0x00ff00
+        )
+        embed.add_field(
+            name="Format",
+            value=f"{aspect_ratio} ({format_name})",
+            inline=True
+        )
+        embed.add_field(
+            name="Optimized For",
+            value=_get_optimal_products_description(aspect_ratio),
+            inline=True
+        )
+        embed.set_footer(text="Click buttons below to create products optimized for this format")
+        
+        # Create aspect ratio-specific button view
+        view = get_button_view_for_aspect_ratio(
+            aspect_ratio, prompt, user_id, bot.image_service, image_bytes
+        )
+        
+        await interaction.followup.send(embed=embed, file=file, view=view)
+        
+        # Update rate limiter
+        bot.rate_limiter.record_usage(user_id)
+        
+        logger.info(f"Successfully created {format_name} image for user {interaction.user.name}")
+        
+    except Exception as e:
+        logger.error(f"Error in {format_name} image command: {e}")
+        embed = bot.discord_service.create_error_embed(
+            f"An unexpected error occurred while creating your {format_name} image."
+        )
+        await interaction.followup.send(embed=embed)
+
+
+def _get_optimal_products_description(aspect_ratio: str) -> str:
+    """Get description of optimal products for aspect ratio"""
+    descriptions = {
+        "16:9": "Gaming Playmats, Business Cards, Stickers",
+        "1:1": "T-Shirts, Hoodies, Coffee Mugs, Button Pins",  
+        "9:16": "Trading Cards, Phone Cases, Instant Film",
+        "4:3": "Notebooks, Posters, Canvas Prints"
+    }
+    return descriptions.get(aspect_ratio, "Various Products")
 
 
 @bot.event

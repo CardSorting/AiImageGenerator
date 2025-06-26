@@ -77,11 +77,19 @@ class ExtensibleProductFactory:
         instant_film_factory = InstantFilmFactory()
         self.register_product_factory("instant_film", instant_film_factory)
         
-        # Set up aspect ratio mappings
+        # Set up comprehensive aspect ratio mappings for better product segregation
         self._aspect_ratio_mappings = {
             "16:9": "playmat",
             "1:1": "shirt",  # Default square to shirt for product mockups
             "9:16": "atc"
+        }
+        
+        # Enhanced aspect ratio to multiple products mapping
+        self._aspect_ratio_product_groups = {
+            "16:9": ["playmat", "business_card", "sticker"],  # Widescreen products
+            "1:1": ["shirt", "hoodie", "sweatshirt", "mug", "pinback_button"],  # Square products
+            "9:16": ["atc", "phone_case", "instant_film"],  # Portrait products
+            "4:3": ["notebook"]  # Classic products
         }
         
         # Set up category aliases for button mappings
@@ -189,6 +197,45 @@ class ExtensibleProductFactory:
             raise ValueError(f"Unmapped aspect ratio: {aspect_ratio}. Available: {available_ratios}")
         
         return self._aspect_ratio_mappings[aspect_ratio]
+    
+    def get_products_for_aspect_ratio(self, aspect_ratio: str) -> List[str]:
+        """
+        Get all compatible product types for a specific aspect ratio
+        
+        Args:
+            aspect_ratio: Image aspect ratio
+            
+        Returns:
+            List of compatible product type keys
+        """
+        if aspect_ratio not in self._aspect_ratio_product_groups:
+            # Fallback to single product mapping
+            if aspect_ratio in self._aspect_ratio_mappings:
+                return [self._aspect_ratio_mappings[aspect_ratio]]
+            return []
+        
+        return self._aspect_ratio_product_groups[aspect_ratio]
+    
+    def get_supported_aspect_ratios(self) -> List[str]:
+        """
+        Get all supported aspect ratios
+        
+        Returns:
+            List of supported aspect ratio strings
+        """
+        return list(self._aspect_ratio_product_groups.keys())
+    
+    def is_aspect_ratio_supported(self, aspect_ratio: str) -> bool:
+        """
+        Check if aspect ratio is supported
+        
+        Args:
+            aspect_ratio: Image aspect ratio to check
+            
+        Returns:
+            True if supported, False otherwise
+        """
+        return aspect_ratio in self._aspect_ratio_product_groups or aspect_ratio in self._aspect_ratio_mappings
     
     def get_product_filename(self, product_type: str, sku: str) -> str:
         """
