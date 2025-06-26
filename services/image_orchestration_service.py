@@ -82,15 +82,13 @@ class ImageOrchestrationService:
             metadata['session_id'] = session_id
             metadata['is_edit'] = False
             
-            # Queue WooCommerce sync if enabled
-            if self.sync_queue and user_name:
-                sync_job_id = await self._queue_sync_job(
-                    image_bytes, prompt, user_name or f"user_{user_id}", user_id, aspect_ratio
-                )
-                if sync_job_id:
-                    metadata['sync_job_id'] = sync_job_id
+            # Store image info for later product creation (after mockup completion)
+            # Do NOT queue immediate WooCommerce sync - wait for mockup completion
+            metadata['pending_woocommerce_sync'] = True
+            metadata['woocommerce_user_name'] = user_name
+            metadata['woocommerce_user_id'] = user_id
             
-            logger.info(f"Generated new image for user {user_id}")
+            logger.info(f"Generated new image for user {user_id} - WooCommerce sync will occur after mockup creation")
             return image_bytes, metadata, False
         
         return None, None, False

@@ -513,7 +513,7 @@ class EnhancedMockupQueue:
                 logger.error(f"Batch {batch.batch_id} failed permanently after {batch.retry_count} retries")
     
     async def _process_single_mockup(self, mockup_system, request: MockupRequest) -> Dict[str, Any]:
-        """Process a single mockup request"""
+        """Process a single mockup request and handle WooCommerce product creation"""
         try:
             # Record API request time for rate limiting
             self._api_request_times.append(time.time())
@@ -528,6 +528,13 @@ class EnhancedMockupQueue:
                 user_name=request.user_name,
                 aspect_ratio=request.aspect_ratio
             )
+            
+            # If mockup generation was successful, trigger WooCommerce product creation
+            if result and result.get('success', False):
+                await self._create_woocommerce_product_after_mockup(
+                    request=request,
+                    mockup_result=result
+                )
             
             return result
             
@@ -570,6 +577,88 @@ class EnhancedMockupQueue:
         """Get editing service instance - to be overridden or injected"""
         # This should be injected during initialization
         return None
+    
+    async def _create_woocommerce_product_after_mockup(self, request: MockupRequest, mockup_result: Dict[str, Any]):
+        """
+        Create WooCommerce product with both original image and mockup after mockup completion
+        
+        Args:
+            request: Original mockup request containing user info and original image
+            mockup_result: Result from mockup generation containing mockup image
+        """
+        try:
+            from .woocommerce_service_v2 import WooCommerceService
+            from config import Config
+            
+            # Get WooCommerce credentials
+            config = Config()
+            if not config.WOOCOMMERCE_ENABLED:
+                logger.info("WooCommerce not enabled, skipping product creation")
+                return
+            
+            # Initialize WooCommerce service
+            wc_service = WooCommerceService(
+                store_url=config.WOOCOMMERCE_STORE_URL,
+                consumer_key=config.WOOCOMMERCE_CONSUMER_KEY,
+                consumer_secret=config.WOOCOMMERCE_CONSUMER_SECRET
+            )
+            
+            # Extract mockup image from result
+            mockup_image_bytes = None
+            if mockup_result.get('image_bytes'):
+                mockup_image_bytes = mockup_result['image_bytes']
+            elif mockup_result.get('result', {}).get('image_bytes'):
+                mockup_image_bytes = mockup_result['result']['image_bytes']
+            
+            if not mockup_image_bytes:
+                logger.error(f"No mockup image bytes found in result for request {request.request_id}")
+                return
+            
+            # Create WooCommerce product with product type specified
+            product_result = await wc_service.sync_image_as_product_with_type(
+                image_bytes=mockup_image_bytes,  # Use mockup image as main product image
+                prompt=request.original_prompt,
+                user_name=request.user_name,
+                user_id=request.user_id,
+                product_type=request.product_category
+            )
+            
+            if product_result:
+                logger.info(f"Successfully created WooCommerce product for {request.product_category} mockup: {product_result.get('product_name', 'Unknown')}")
+                
+                # TODO: Upload original image as additional gallery image
+                # This would require extending the WooCommerce service to handle gallery images
+                await self._upload_original_image_to_gallery(
+                    product_result.get('product_id'),
+                    request.base_image_bytes,
+                    wc_service
+                )
+            else:
+                REDACTED_SECRETf"Failed to create WooCommerce product for {request.product_category} mockup")
+                
+        except Exception as e:
+            logger.error(f"Error creating WooCommerce product after mockup completion: {e}")
+    
+    async def _upload_original_image_to_gallery(self, product_id: int, original_image_bytes: bytes, wc_service):
+        """
+        Upload original image as additional gallery image to WooCommerce product
+        
+        Args:
+            product_id: WooCommerce product ID
+            original_image_bytes: Original image bytes to upload
+            wc_service: WooCommerce service instance
+        """
+        try:
+            if not product_id:
+                REDACTED_SECRET"No product ID provided for gallery image upload")
+                return
+            
+            # This would need to be implemented in the WooCommerce service
+            # For now, just log the intent
+            logger.info(f"TODO: Upload original image to product {product_id} gallery")
+            
+        except Exception as e:
+            logger.error(f"Error uploading original image to gallery: {e}")
 
 
 # Global instance for the enhanced queue
