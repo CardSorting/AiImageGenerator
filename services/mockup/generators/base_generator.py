@@ -94,8 +94,11 @@ class BaseMockupGenerator(MockupGeneratorInterface):
                         'original_prompt': context.original_prompt,
                         'category': context.category.value,
                         'aspect_ratio': context.aspect_ratio.value,
-                        'user_name': context.user_info.get('user_name', 'unknown'),
-                        **result.get('metadata', {})
+                        'user_name': getattr(context.user_info, 'user_name', 'unknown'),
+                        'edit_instruction': result.get('edit_instruction', ''),
+                        'generation_method': result.get('generation_method', 'flux_kontext'),
+                        'revised_prompt': result.get('revised_prompt', prompt),
+                        'safety_check': result.get('safety_check', False)
                     }
                 )
             else:
