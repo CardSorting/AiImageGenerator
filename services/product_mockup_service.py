@@ -148,11 +148,11 @@ class ProductMockupService:
             Product category identifier
         """
         category_mapping = {
-            "16:9": ProductCategory.PLAYMAT.value,
-            "21:9": ProductCategory.PLAYMAT.value,  # Ultrawide also maps to playmat
-            "9:16": ProductCategory.ATC.value,
-            "1:1": ProductCategory.STICKER.value,   # Square for stickers
-            "4:3": ProductCategory.POSTER.value     # Standard for posters
+            "16:9": ProductCategory.PLAYMAT.value,    # Gaming playmats
+            "21:9": ProductCategory.POSTER.value,     # Ultrawide posters
+            "9:16": ProductCategory.ATC.value,        # Artist Trading Cards
+            "1:1": ProductCategory.SHIRT.value,       # Square designs for apparel
+            "4:3": ProductCategory.POSTER.value       # Standard posters
         }
         return category_mapping.get(aspect_ratio, ProductCategory.GENERAL.value)
     

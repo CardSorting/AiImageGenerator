@@ -16,6 +16,13 @@ class ProductCategory(Enum):
     POSTER = "poster"
     STICKER = "sticker"
     CANVAS = "canvas"
+    SHIRT = "shirt"
+    PINBACK_BUTTON = "pinback_button"
+    SWEATSHIRT = "sweatshirt"
+    PHONE_CASE = "phone_case"
+    NOTEBOOK = "notebook"
+    MUG = "mug"
+    HOODIE = "hoodie"
     GENERAL = "general"
 
 class AspectRatio(Enum):

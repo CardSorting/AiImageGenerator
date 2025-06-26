@@ -199,6 +199,195 @@ class StickerSheetGenerator(BaseMockupGenerator):
     def get_supported_aspect_ratios(self) -> List[AspectRatio]:
         return [AspectRatio.SQUARE, AspectRatio.STANDARD]
 
+class ShirtMockupGenerator(BaseMockupGenerator):
+    """T-shirt product mockup generator"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a t-shirt mockup showing it printed on a high-quality cotton shirt. "
+            f"Show the shirt on a clean white background or on a model, professional apparel photography style, "
+            f"with natural fabric texture and realistic print placement on the chest area."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "shirt_mockup"
+    
+    def get_display_name(self) -> str:
+        return "T-Shirt Mockup"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.SHIRT]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.WIDESCREEN, AspectRatio.PORTRAIT, AspectRatio.SQUARE]
+
+class PinbackButtonGenerator(BaseMockupGenerator):
+    """Pinback button mockup generator"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a pinback button mockup showing it as a round metal button pin. "
+            f"Show the button with metallic rim and pin back visible, displayed on a clean surface or worn on clothing, "
+            f"realistic button texture with slight glossy finish, collector-quality presentation."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "pinback_button"
+    
+    def get_display_name(self) -> str:
+        return "Pinback Button"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.PINBACK_BUTTON]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.SQUARE]
+
+class SweatshirtMockupGenerator(BaseMockupGenerator):
+    """Sweatshirt mockup generator"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a sweatshirt mockup showing it printed on a comfortable fleece sweatshirt. "
+            f"Show the sweatshirt on a model or flat lay, cozy casual wear presentation, "
+            f"with soft fabric texture and the design prominently displayed on the front chest area."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "sweatshirt_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Sweatshirt Mockup"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.SWEATSHIRT]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.WIDESCREEN, AspectRatio.PORTRAIT, AspectRatio.SQUARE]
+
+class PhoneCaseMockupGenerator(BaseMockupGenerator):
+    """Phone case mockup generator"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a phone case mockup showing it printed on a modern smartphone case. "
+            f"Show the case protecting a phone with the design clearly visible on the back, "
+            f"tech accessory photography style with clean background, highlighting both protection and style."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "phone_case_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Phone Case Mockup"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.PHONE_CASE]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.PORTRAIT, AspectRatio.SQUARE]
+
+class NotebookMockupGenerator(BaseMockupGenerator):
+    """Notebook mockup generator"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a notebook mockup showing it as a cover design on a spiral-bound or hardcover notebook. "
+            f"Show the notebook on a desk setting with pens and workspace elements, "
+            f"stationery product photography with professional lighting and appealing to students and professionals."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "notebook_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Notebook Mockup"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.NOTEBOOK]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.WIDESCREEN, AspectRatio.PORTRAIT, AspectRatio.STANDARD]
+
+class MugMockupGenerator(BaseMockupGenerator):
+    """Coffee mug mockup generator"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a coffee mug mockup showing it printed on a ceramic mug. "
+            f"Show the mug in a cozy coffee shop or kitchen setting, with steam or coffee visible, "
+            f"warm lifestyle photography that emphasizes the daily use and comfort of the design."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "mug_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Coffee Mug Mockup"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.MUG]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.WIDESCREEN, AspectRatio.SQUARE, AspectRatio.STANDARD]
+
+class HoodieMockupGenerator(BaseMockupGenerator):
+    """Hoodie mockup generator"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContext) -> Optional[Dict]:
+        prompt = (
+            f"Transform this artwork into a hoodie mockup showing it printed on a comfortable pullover hoodie. "
+            f"Show the hoodie worn by a model or as flat lay, emphasizing the cozy streetwear style, "
+            f"with the design prominently displayed and hood detail visible, urban casual wear presentation."
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "hoodie_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Hoodie Mockup"
+    
+    def get_supported_categories(self) -> List[ProductCategory]:
+        return [ProductCategory.HOODIE]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.WIDESCREEN, AspectRatio.PORTRAIT, AspectRatio.SQUARE]
+
 class GeneralProductGenerator(BaseMockupGenerator):
     """General-purpose product generator for uncategorized items"""
     
@@ -257,6 +446,19 @@ class GeneratorFactory:
             
             # Sticker generators
             StickerSheetGenerator(editing_service, priority=1),
+            
+            # Apparel generators
+            ShirtMockupGenerator(editing_service, priority=1),
+            SweatshirtMockupGenerator(editing_service, priority=1),
+            HoodieMockupGenerator(editing_service, priority=1),
+            
+            # Accessory generators
+            PinbackButtonGenerator(editing_service, priority=1),
+            PhoneCaseMockupGenerator(editing_service, priority=1),
+            
+            # Home/Office generators
+            NotebookMockupGenerator(editing_service, priority=1),
+            MugMockupGenerator(editing_service, priority=1),
             
             # General fallback
             GeneralProductGenerator(editing_service, priority=10)

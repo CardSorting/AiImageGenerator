@@ -133,9 +133,9 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### 13. Product Mockup Service (`services/product_mockup_service.py`)
 - **Purpose**: Registry-based service for generating product photography mockups with complete separation of concerns
-- **Architecture**: Centralized registry system supporting 6+ product categories across 5+ aspect ratios
+- **Architecture**: Centralized registry system supporting 13+ product categories across 5+ aspect ratios
 - **Components**: MockupRegistry, specialized generators, and factory pattern for extensibility
-- **Categories**: Playmats, Artist Trading Cards, Posters, Canvas prints, Stickers, and General products
+- **Categories**: Playmats, Artist Trading Cards, Posters, Canvas prints, Stickers, Apparel (Shirts, Sweatshirts, Hoodies), Accessories (Pinback buttons, Phone cases), Home/Office (Notebooks, Mugs), and General products
 - **Benefits**: Runtime generator registration/removal, priority-based selection, consistent interfaces across all generators
 
 ### 14. Mockup Queue (`services/mockup_queue.py`)
@@ -260,6 +260,7 @@ Changelog:
 - June 26, 2025. Implemented dedicated ProductMockupService with separation of concerns - refactored product mockup generation into specialized service using Strategy Pattern with category-specific generators (PlaymatProductShowcaseMockup, PlaymatLifestyleMockup, ATCProductShowcaseMockup, ATCCollectionMockup) for better maintainability and extensibility
 - June 26, 2025. Created dedicated MockupQueue with complete separation from sync operations - implemented priority-based asynchronous queue with concurrency control to prevent pipeline collisions, enabling main image sync to proceed immediately while mockup generation runs in background without blocking Discord responses
 - June 26, 2025. Enhanced ProductMockupService with registry-based architecture for complete separation of concerns - implemented centralized MockupRegistry supporting 6+ product categories (playmats, ATCs, posters, canvas, stickers, general) across 5+ aspect ratios with runtime generator registration/removal, priority-based selection, and specialized generators using factory pattern for maximum extensibility
+- June 26, 2025. Expanded product catalog with 7 additional product types - added specialized mockup generators for Shirts, Pinback buttons, Sweatshirts, Phone Cases, Notebooks, Mugs, and Hoodies, bringing total to 15 generators supporting 13 product categories with tailored prompts and appropriate aspect ratio support for each product type
 ```
 
 ## User Preferences
