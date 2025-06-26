@@ -183,12 +183,44 @@ class ImageGenerator:
         
         if response.generated_images:
             # Return the first generated image as bytes
-            image = response.generated_images[0].image
+            image_data = response.generated_images[0]
+            logger.info(f"Imagen response type: {type(image_data)}")
+            logger.info(f"Imagen response attributes: {dir(image_data)}")
             
-            # Convert PIL Image to bytes
-            img_buffer = BytesIO()
-            image.save(img_buffer, format='PNG')
-            return img_buffer.getvalue()
+            # Check for different possible attributes
+            if hasattr(image_data, 'image') and image_data.image is not None:
+                image = image_data.image
+                logger.info(f"Image type: {type(image)}")
+                
+                if isinstance(image, bytes):
+                    # Already in bytes format
+                    return image
+                elif hasattr(image, 'read'):
+                    # File-like object
+                    return image.read()
+                else:
+                    # Try to convert to bytes
+                    try:
+                        img_buffer = BytesIO()
+                        image.save(img_buffer, 'PNG')
+                        return img_buffer.getvalue()
+                    except Exception as save_error:
+                        logger.error(f"Error saving image: {save_error}")
+                        return None
+            elif hasattr(image_data, 'bytes') and image_data.bytes:
+                # Direct bytes data
+                return image_data.bytes
+            elif hasattr(image_data, 'data') and image_data.data:
+                # Base64 or raw data
+                data = image_data.data
+                if isinstance(data, str):
+                    # Base64 encoded
+                    return base64.b64decode(data)
+                else:
+                    return data
+            else:
+                logger.error(f"Unknown image data format in Imagen response. Available attributes: {dir(image_data)}")
+                return None
         
         return None
     
@@ -290,12 +322,44 @@ class ImageGenerator:
             
             if response.generated_images:
                 # Return the first generated image as bytes
-                image = response.generated_images[0].image
+                image_data = response.generated_images[0]
+                logger.info(f"Imagen response type: {type(image_data)}")
+                logger.info(f"Imagen response attributes: {dir(image_data)}")
                 
-                # Convert PIL Image to bytes
-                img_buffer = BytesIO()
-                image.save(img_buffer, format='PNG')
-                return img_buffer.getvalue()
+                # Check for different possible attributes
+                if hasattr(image_data, 'image') and image_data.image is not None:
+                    image = image_data.image
+                    logger.info(f"Image type: {type(image)}")
+                    
+                    if isinstance(image, bytes):
+                        # Already in bytes format
+                        return image
+                    elif hasattr(image, 'read'):
+                        # File-like object
+                        return image.read()
+                    else:
+                        # Try to convert to bytes
+                        try:
+                            img_buffer = BytesIO()
+                            image.save(img_buffer, 'PNG')
+                            return img_buffer.getvalue()
+                        except Exception as save_error:
+                            logger.error(f"Error saving image: {save_error}")
+                            return None
+                elif hasattr(image_data, 'bytes') and image_data.bytes:
+                    # Direct bytes data
+                    return image_data.bytes
+                elif hasattr(image_data, 'data') and image_data.data:
+                    # Base64 or raw data
+                    data = image_data.data
+                    if isinstance(data, str):
+                        # Base64 encoded
+                        return base64.b64decode(data)
+                    else:
+                        return data
+                else:
+                    logger.error(f"Unknown image data format in Imagen response. Available attributes: {dir(image_data)}")
+                    return None
             
             return None
             
