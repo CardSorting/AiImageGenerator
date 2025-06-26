@@ -334,7 +334,7 @@ class ImageOrchestrationService:
                     user_name=user_name,
                     user_id=user_id,
                     aspect_ratio="1:1",
-                    product_category=product_category
+                    product_type=product_category
                 )
                 logger.info(f"Queued {product_category} product sync for user {user_name}")
             
