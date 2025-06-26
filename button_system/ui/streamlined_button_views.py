@@ -227,21 +227,3 @@ class StreamlinedProductMockupButtonView(discord.ui.View):
             except:
                 pass
 
-    @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.danger, row=4)
-    async def cancel_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Cancel the mockup generation"""
-        try:
-            await interaction.response.send_message(
-                "Operation cancelled. You can generate mockups anytime!",
-                ephemeral=True
-            )
-            
-            # Disable all buttons
-            for child in self.children:
-                if hasattr(child, 'disabled'):
-                    child.disabled = True
-            
-            await interaction.edit_original_response(view=self)
-            
-        except Exception as e:
-            logger.error(f"Error in cancel button: {e}")

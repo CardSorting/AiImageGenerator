@@ -385,45 +385,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
             except:
                 pass
     
-    @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.danger, row=3)
-    async def cancel_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Cancel the mockup generation"""
-        channel_id = interaction.channel_id or 0  # Fallback for None channel IDs
-        try:
-            # Check if user is the original requester
-            if interaction.user.id != self.original_user_id:
-                await interaction.response.send_message(
-                    "⚠️ Only the user who generated this image can cancel.",
-                    ephemeral=True
-                )
-                return
-            
-            await interaction.response.send_message(
-                "✅ Mockup generation cancelled.",
-                ephemeral=True
-            )
-            
-            # Log the cancellation
-            await self.persistent_session.log_user_interaction(
-                interaction.user.id,
-                channel_id,
-                'button_click',
-                'Mockup generation cancelled',
-                'cancelled'
-            )
-            
-            # Disable the view
-            for item in self.children:
-                item.disabled = True
-            
-            # Try to edit the original message to disable buttons
-            try:
-                await interaction.edit_original_response(view=self)
-            except:
-                pass
-                
-        except Exception as e:
-            logger.error(f"Error in cancel button: {e}")
+
 
 
 class ImageEditButtonView(discord.ui.View):
