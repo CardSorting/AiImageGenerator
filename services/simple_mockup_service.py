@@ -166,11 +166,13 @@ class SimpleMockupService:
                 REDACTED_SECRETf"Unsupported aspect ratio {aspect_ratio}, using 1:1")
                 aspect_ratio_enum = AspectRatio.RATIO_1_1
             
-            # Create user info dict and context
-            user_info_dict = {
-                "user_id": user_id,
-                "user_name": user_name
-            }
+            # Create user info object that matches validator expectations
+            class SimpleUserInfo:
+                def __init__(self, user_id: int, user_name: str):
+                    self.user_id = user_id
+                    self.user_name = user_name
+            
+            user_info_obj = SimpleUserInfo(user_id, user_name)
             
             # Create a simple context object that matches the interface
             class SimpleContext:
@@ -191,7 +193,7 @@ class SimpleMockupService:
                     return self._original_prompt
                 
                 @property
-                def user_info(self) -> dict:
+                def user_info(self):
                     return self._user_info
                 
                 @property
@@ -209,7 +211,7 @@ class SimpleMockupService:
             context = SimpleContext(
                 image_bytes=image_bytes,
                 prompt=user_prompt,
-                user_info=user_info_dict,
+                user_info=user_info_obj,
                 aspect_ratio=aspect_ratio_enum,
                 category=category_enum
             )
