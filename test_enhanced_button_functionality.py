@@ -79,8 +79,13 @@ async def test_enhanced_button_functionality():
     logger.info("=== Testing Enhanced Discord Button Functionality ===")
     
     try:
-        # Initialize services
-        image_service = ImageOrchestrationService()
+        # Initialize services with proper configuration
+        from config import Config
+        config = Config()
+        
+        image_service = ImageOrchestrationService(
+            gemini_api_key=REDACTED_SECRET or "test_key"
+        )
         discord_service = DiscordService()
         rate_limiter = RateLimiter()
         
@@ -169,8 +174,13 @@ async def test_button_workflow_simulation():
     logger.info("=== Simulating Button Click Workflow ===")
     
     try:
-        # Initialize services
-        image_service = ImageOrchestrationService()
+        # Initialize services with proper configuration
+        from config import Config
+        config = Config()
+        
+        image_service = ImageOrchestrationService(
+            gemini_api_key=REDACTED_SECRET or "test_key"
+        )
         discord_service = DiscordService()
         rate_limiter = RateLimiter()
         
