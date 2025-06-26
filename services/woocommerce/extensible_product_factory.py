@@ -7,6 +7,13 @@ from typing import Dict, Any, List, Optional, Type
 from .product_types.base_product import BaseProductFactory
 from .product_types.playmat_factory import PlaymatFactory
 from .product_types.atc_factory import ATCFactory
+from .product_types.shirt_factory import ShirtFactory
+from .product_types.hoodie_factory import HoodieFactory
+from .product_types.phone_case_factory import PhoneCaseFactory
+from .product_types.notebook_factory import NotebookFactory
+from .product_types.mug_factory import MugFactory
+from .product_types.pinback_button_factory import PinbackButtonFactory
+from .product_types.sweatshirt_factory import SweatshirtFactory
 
 logger = logging.getLogger(__name__)
 
@@ -26,22 +33,55 @@ class ExtensibleProductFactory:
     
     def _register_default_factories(self):
         """Register default product factory implementations"""
-        # Register playmat factory
+        # Register gaming/art factories
         playmat_factory = PlaymatFactory()
         self.register_product_factory("playmat", playmat_factory)
         
-        # Register ATC factory 
         atc_factory = ATCFactory()
         self.register_product_factory("atc", atc_factory)
+        
+        # Register apparel factories
+        shirt_factory = ShirtFactory()
+        self.register_product_factory("shirt", shirt_factory)
+        
+        hoodie_factory = HoodieFactory()
+        self.register_product_factory("hoodie", hoodie_factory)
+        
+        sweatshirt_factory = SweatshirtFactory()
+        self.register_product_factory("sweatshirt", sweatshirt_factory)
+        
+        # Register accessory factories
+        phone_case_factory = PhoneCaseFactory()
+        self.register_product_factory("phone_case", phone_case_factory)
+        
+        pinback_button_factory = PinbackButtonFactory()
+        self.register_product_factory("pinback_button", pinback_button_factory)
+        
+        # Register stationery/office factories
+        notebook_factory = NotebookFactory()
+        self.register_product_factory("notebook", notebook_factory)
+        
+        mug_factory = MugFactory()
+        self.register_product_factory("mug", mug_factory)
         
         # Set up aspect ratio mappings
         self._aspect_ratio_mappings = {
             "16:9": "playmat",
-            "1:1": "playmat", 
+            "1:1": "shirt",  # Default square to shirt for product mockups
             "9:16": "atc"
         }
         
-        logger.info("Registered default product factories: playmat, atc")
+        # Set up category aliases for button mappings
+        self._category_aliases = {
+            "phone_case": "phone_case",
+            "pin": "pinback_button",
+            "notebook": "notebook",
+            "mug": "mug",
+            "shirt": "shirt",
+            "hoodie": "hoodie"
+        }
+        
+        logger.info("Registered 9 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug")
     
     def register_product_factory(self, product_type: str, factory: BaseProductFactory):
         """
@@ -220,12 +260,88 @@ class ExtensibleProductFactory:
         
         logger.info(f"Added custom product type: {product_type}")
     
+    def map_button_category_to_product_type(self, button_category: str) -> REDACTED_SECRET:
+        """
+        Map product mockup button category to WooCommerce product type
+        
+        Args:
+            button_category: Category from product mockup button (e.g., "phone_case", "pin")
+            
+        Returns:
+            Mapped product type or None if not supported
+        """
+        # Handle direct mappings
+        if button_category in self._product_factories:
+            return button_category
+        
+        # Handle category aliases for button mappings
+        if hasattr(self, '_category_aliases') and button_category in self._category_aliases:
+            return self._category_aliases[button_category]
+        
+        # Additional common mappings for button interactions
+        button_mappings = {
+            "phone_case": "phone_case",
+            "pin": "pinback_button", 
+            "notebook": "notebook",
+            "mug": "mug",
+            "shirt": "shirt",
+            "hoodie": "hoodie"
+        }
+        
+        mapped_type = button_mappings.get(button_category.lower())
+        if mapped_type and mapped_type in self._product_factories:
+            return mapped_type
+        
+        REDACTED_SECRETf"No product type mapping found for button category: {button_category}")
+        return None
+    
+    def create_product_for_mockup_category(self, 
+                                         mockup_category: str,
+                                         prompt: str,
+                                         user_name: str,
+                                         user_id: int,
+                                         description: str,
+                                         tags: List[Dict[str, str]],
+                                         images_data: Optional[List[Dict[str, Any]]] = None,
+                                         enhanced_metadata: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        """
+        Create WooCommerce product for a specific mockup category
+        
+        Args:
+            mockup_category: Category from product mockup generation
+            prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            description: Product description
+            tags: Product tags
+            images_data: Optional image data
+            enhanced_metadata: Optional enhanced metadata
+            
+        Returns:
+            WooCommerce product data or None if mapping not found
+        """
+        product_type = self.map_button_category_to_product_type(mockup_category)
+        if not product_type:
+            return None
+        
+        return self.create_product_data(
+            product_type=product_type,
+            prompt=prompt,
+            user_name=user_name,
+            user_id=user_id,
+            description=description,
+            tags=tags,
+            images_data=images_data,
+            enhanced_metadata=enhanced_metadata
+        )
+    
     def get_factory_statistics(self) -> Dict[str, Any]:
         """Get statistics about registered factories"""
         return {
             "total_product_types": len(self._product_factories),
             "registered_types": list(self._product_factories.keys()),
             "aspect_ratio_mappings": self._aspect_ratio_mappings.copy(),
+            "category_aliases": getattr(self, '_category_aliases', {}),
             "factory_classes": {
                 product_type: factory.__class__.__name__ 
                 for product_type, factory in self._product_factories.items()

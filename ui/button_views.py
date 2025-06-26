@@ -89,6 +89,11 @@ class ProductMockupButtonView(discord.ui.View):
                 await interaction.followup.send(embed=embed)
                 return
             
+            # Trigger WooCommerce product creation for this category
+            await self._create_woocommerce_product_for_category(
+                product_category, mockup_image_bytes, interaction.user
+            )
+            
             # Create new Discord file and embed
             from io import BytesIO
             file = discord.File(fp=BytesIO(mockup_image_bytes), filename=f"{product_category}_mockup.png")
@@ -108,7 +113,7 @@ class ProductMockupButtonView(discord.ui.View):
             # Update rate limiter
             self.rate_limiter.record_usage(interaction.user.id)
             
-            logger.info(f"Generated {mockup_name} mockup for user {interaction.user.name}")
+            logger.info(f"Generated {mockup_name} mockup and triggered WooCommerce sync for user {interaction.user.name}")
             
         except Exception as e:
             logger.error(f"Error generating {mockup_name} mockup: {e}")
@@ -179,6 +184,33 @@ class ProductMockupButtonView(discord.ui.View):
             self.image_service, self.discord_service, self.rate_limiter
         )
         await interaction.response.send_modal(modal)
+    
+    async def _create_woocommerce_product_for_category(self, product_category: str, mockup_image_bytes: bytes, user):
+        """
+        Create WooCommerce product for specific category using SOLID-compliant architecture
+        
+        Args:
+            product_category: Product category (shirt, hoodie, phone_case, etc.)
+            mockup_image_bytes: Generated mockup image bytes
+            user: Discord user object
+        """
+        try:
+            # Queue product creation using category-specific factory
+            if hasattr(self.image_service, 'woocommerce_service') and self.image_service.woocommerce_service:
+                await self.image_service.queue_category_product_sync(
+                    image_bytes=mockup_image_bytes,
+                    prompt=self.original_prompt,
+                    user_name=user.display_name,
+                    user_id=user.id,
+                    product_category=product_category
+                )
+                logger.info(f"Queued {product_category} product creation for user {user.display_name}")
+            else:
+                REDACTED_SECRET"WooCommerce service not available for product creation")
+                
+        except Exception as e:
+            logger.error(f"Error creating {product_category} WooCommerce product: {e}")
+            # Don't fail the mockup generation if WooCommerce sync fails
 
 
 class RemixModal(discord.ui.Modal, title="Remix This Image"):

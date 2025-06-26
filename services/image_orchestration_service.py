@@ -299,6 +299,40 @@ class ImageOrchestrationService:
             logger.error(f"Error generating product mockups: {e}")
             return []
     
+    async def queue_category_product_sync(self, image_bytes: bytes, prompt: str, 
+                                        user_name: str, user_id: int, product_category: str):
+        """
+        Queue WooCommerce product sync for specific category using SOLID-compliant architecture
+        
+        Args:
+            image_bytes: Product mockup image bytes
+            prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            product_category: Product category (shirt, hoodie, phone_case, etc.)
+        """
+        if not self.woocommerce_service:
+            REDACTED_SECRET"WooCommerce service not available for category product sync")
+            return
+        
+        try:
+            # Use the extensible product factory to create category-specific product
+            sync_data = {
+                "image_bytes": image_bytes,
+                "prompt": prompt,
+                "user_name": user_name,
+                "user_id": user_id,
+                "product_category": product_category,
+                "sync_type": "category_product"
+            }
+            
+            # Queue the sync operation
+            await self.sync_queue.add_sync_job(sync_data)
+            logger.info(f"Queued {product_category} product sync for user {user_name}")
+            
+        except Exception as e:
+            logger.error(f"Error queuing {product_category} product sync: {e}")
+    
     def get_session_info(self, user_id: int, channel_id: int) -> Optional[Dict]:
         """Get information about user's active session"""
         return self.session_service.get_session_info(user_id, channel_id)
