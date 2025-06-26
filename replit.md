@@ -264,6 +264,7 @@ Changelog:
 - June 26, 2025. Replaced style transformation buttons with product mockup category buttons - replaced 6 style buttons (Pop Art, Classical, Sci-Fi, Pixel, Anime, Cartoon) with 6 product mockup buttons (Shirt, Hoodie, Phone Case, Notebook, Mug, Pin) that generate realistic product mockups using the first generated image and registry-based architecture
 - June 26, 2025. Implemented comprehensive SOLID-compliant WooCommerce pipeline for all newly added product categories - created 7 specialized product factories (ShirtFactory, HoodieFactory, SweatshirtFactory, PhoneCaseFactory, NotebookFactory, MugFactory, PinbackButtonFactory) following Strategy and Template Method patterns with category-specific pricing, descriptions, and attributes
 - June 26, 2025. Completed full WooCommerce integration for product mockup buttons - ExtensibleProductFactory now supports 9 product types with ProductCategoryMappingService handling button-to-product mappings, enabling complete pipeline from Discord button click to WooCommerce product creation with specialized factories for each category
+- June 26, 2025. Fixed WordPress image upload pipeline collisions - implemented dedicated WordPressUploadQueue with concurrency control (max 2 simultaneous uploads), deduplication via image hashing, priority-based processing, and exponential backoff retry logic to prevent conflicts when initial images and mockups attempt to upload simultaneously
 ```
 
 ## User Preferences
