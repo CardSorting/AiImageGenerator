@@ -147,12 +147,27 @@ class MockupSystemV2:
                                 generator_id=generator.get_generator_id(),
                                 processing_time=result.get('processing_time', 0.0),
                                 error_message=None
-                        )
-                    else:
-                        return MockupResult.error_result(
+                            )
+                        else:
+                            return MockupResult(
+                                job_id=f"job_{context.user_id}_{context.category.value}",
+                                success=False,
+                                image_bytes=None,
+                                metadata={},
+                                generator_id=generator.get_generator_id(),
+                                processing_time=0.0,
+                                error_message=result.get('error_message', 'Generation failed') if result else 'Generation failed'
+                            )
+                    except Exception as e:
+                        from .mockup.models import MockupResult
+                        return MockupResult(
                             job_id=f"job_{context.user_id}_{context.category.value}",
-                            error_message=result.get('error_message', 'Generation failed'),
-                            generator_id=generator.get_generator_id()
+                            success=False,
+                            image_bytes=None,
+                            metadata={},
+                            generator_id=generator.get_generator_id() if generator else "unknown",
+                            processing_time=0.0,
+                            error_message=str(e)
                         )
             
             self.orchestrator = SimpleOrchestrator(
