@@ -103,7 +103,15 @@ class ImageGenerator:
             # Use provided aspect ratio or fall back to instance default
             current_aspect_ratio = aspect_ratio or self.aspect_ratio
             
-            # Add aspect ratio instruction to prompt for better results
+            # Try Imagen first for proper aspect ratio support
+            try:
+                logger.info(f"Attempting Imagen generation with aspect ratio {current_aspect_ratio}")
+                return self._generate_with_imagen(prompt, current_aspect_ratio)
+            except Exception as imagen_error:
+                REDACTED_SECRETf"Imagen generation failed: {imagen_error}")
+                logger.info("Falling back to Gemini multimodal generation")
+            
+            # Fallback to Gemini multimodal with aspect ratio in prompt
             aspect_instructions = {
                 "16:9": "widescreen landscape format, 16:9 aspect ratio",
                 "9:16": "tall portrait format, 9:16 aspect ratio", 
@@ -115,14 +123,14 @@ class ImageGenerator:
             aspect_instruction = aspect_instructions.get(current_aspect_ratio, f"{current_aspect_ratio} aspect ratio")
             enhanced_prompt = f"{prompt}, {aspect_instruction}"
             
-            logger.info(f"Generating image with aspect ratio {current_aspect_ratio}")
+            logger.info(f"Using Gemini fallback with aspect ratio {current_aspect_ratio}")
             
             # Using Gemini multimodal with aspect ratio in prompt
             response = self.client.models.generate_content(
                 model=self.model,
                 contents=enhanced_prompt,
                 config=types.GenerateContentConfig(
-                    response_modalities=['IMAGE']  # Only request image
+                    response_modalities=['TEXT', 'IMAGE']  # Request both text and image as required
                 )
             )
             
@@ -150,6 +158,39 @@ class ImageGenerator:
         except Exception as e:
             logger.error(f"Gemini API error: {e}")
             raise
+    
+    def _generate_with_imagen(self, prompt: str, aspect_ratio: str) -> Optional[bytes]:
+        """
+        Generate image using dedicated Imagen model with proper aspect ratio support
+        
+        Args:
+            prompt: Image generation prompt
+            aspect_ratio: Desired aspect ratio
+            
+        Returns:
+            Image bytes or None if failed
+        """
+        # Use Imagen 4 for specialized high-quality image generation with aspect ratio
+        response = self.client.models.generate_images(
+            model='imagen-4.0-generate-preview-06-06',
+            prompt=prompt,
+            config=types.GenerateImagesConfig(
+                number_of_images=self.number_of_images,
+                aspect_ratio=aspect_ratio,
+                person_generation=types.PersonGeneration.ALLOW_ADULT
+            )
+        )
+        
+        if response.generated_images:
+            # Return the first generated image as bytes
+            image = response.generated_images[0].image
+            
+            # Convert PIL Image to bytes
+            img_buffer = BytesIO()
+            image.save(img_buffer, format='PNG')
+            return img_buffer.getvalue()
+        
+        return None
     
     def _clean_prompt(self, prompt: str) -> str:
         """
@@ -243,7 +284,7 @@ class ImageGenerator:
                 config=types.GenerateImagesConfig(
                     number_of_images=self.number_of_images,
                     aspect_ratio=self.aspect_ratio,
-                    person_generation=self.person_generation
+                    person_generation=types.PersonGeneration.ALLOW_ADULT
                 )
             )
             
