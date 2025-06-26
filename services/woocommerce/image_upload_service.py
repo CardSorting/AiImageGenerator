@@ -1,0 +1,274 @@
+"""
+Image Upload Service - Handles WooCommerce/WordPress image uploads
+Follows Single Responsibility Principle for image upload operations
+"""
+import logging
+import base64
+import mimetypes
+import requests
+from typing import Optional, Dict, Any, List, Tuple
+from datetime import datetime
+from ..wordpress_media_service import WordPressMediaService
+
+logger = logging.getLogger(__name__)
+
+class ImageUploadResult:
+    """Data class for image upload results"""
+    def __init__(self, success: bool, image_data: Optional[List[Dict[str, Any]]] = None, 
+                 error: REDACTED_SECRET = None, fallback_base64: REDACTED_SECRET = None):
+        self.success = success
+        self.image_data = image_data
+        self.error = error
+        self.fallback_base64 = fallback_base64
+
+class ImageUploadService:
+    """
+    Handles image uploads to WordPress/WooCommerce
+    Follows Single Responsibility Principle - only manages image uploads
+    """
+    
+    def __init__(self, store_url: str, consumer_key: str, consumer_secret: str,
+                 wp_username: REDACTED_SECRET = None, wp_password: REDACTED_SECRET = None):
+        """
+        Initialize image upload service
+        
+        Args:
+            store_url: WordPress/WooCommerce store URL
+            consumer_key: WooCommerce consumer key
+            consumer_secret: WooCommerce consumer secret
+            wp_username: WordPress username (optional)
+            wp_password: WordPress application password (optional)
+        """
+        self.store_url = store_url
+        self.consumer_key = consumer_key
+        self.consumer_secret = consumer_secret
+        
+        # Initialize WordPress media service
+        self.media_service = WordPressMediaService(
+            store_url=store_url,
+            username=wp_username,
+            password=wp_password,
+            consumer_key=consumer_key,
+            consumer_secret=consumer_secret
+        )
+        
+        logger.info("Image upload service initialized")
+    
+    def upload_product_image(self, image_bytes: bytes, filename: str, 
+                           alt_text: str, title: str) -> ImageUploadResult:
+        """
+        Upload image for WooCommerce product with multiple fallback strategies
+        
+        Args:
+            image_bytes: Image data
+            filename: Target filename
+            alt_text: Alt text for accessibility
+            title: Image title
+            
+        Returns:
+            ImageUploadResult with upload status and data
+        """
+        try:
+            # Attempt WordPress media library upload
+            media_result = self._upload_to_wordpress_media(
+                image_bytes, filename, alt_text, title
+            )
+            
+            if media_result:
+                return ImageUploadResult(
+                    success=True,
+                    image_data=[{
+                        'id': media_result['id'],
+                        'src': media_result['url'],
+                        'name': title,
+                        'alt': alt_text
+                    }]
+                )
+            
+            # Fallback to base64 embedding
+            logger.info("WordPress upload failed, using base64 fallback")
+            image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+            
+            return ImageUploadResult(
+                success=False,
+                fallback_base64=image_base64,
+                error="WordPress upload failed, using embedded image"
+            )
+            
+        except Exception as e:
+            logger.error(f"Image upload failed completely: {e}")
+            # Emergency base64 fallback
+            try:
+                image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+                return ImageUploadResult(
+                    success=False,
+                    fallback_base64=image_base64,
+                    error=f"Upload failed: {str(e)}"
+                )
+            except Exception as base64_error:
+                logger.error(f"Even base64 fallback failed: {base64_error}")
+                return ImageUploadResult(
+                    success=False,
+                    error=f"Complete upload failure: {str(e)}"
+                )
+    
+    def _upload_to_wordpress_media(self, image_bytes: bytes, filename: str,
+                                  alt_text: str, title: str) -> Optional[Dict[str, Any]]:
+        """
+        Upload image to WordPress media library
+        
+        Args:
+            image_bytes: Image data
+            filename: Target filename
+            alt_text: Alt text for accessibility
+            title: Image title
+            
+        Returns:
+            Media info dictionary or None if failed
+        """
+        try:
+            # Prepare filename and MIME type
+            if not filename.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')):
+                filename += '.png'
+            
+            mime_type, _ = mimetypes.guess_type(filename)
+            if not mime_type:
+                mime_type = 'image/png'
+            
+            # Create unique filename
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            unique_filename = f"{timestamp}_{filename}"
+            
+            # WordPress REST API endpoint
+            upload_url = f"{self.store_url}/wp-json/wp/v2/media"
+            
+            # Prepare headers
+            headers = {
+                'Content-Type': mime_type,
+                'Content-Disposition': f'attachment; filename="{unique_filename}"',
+            }
+            
+            # Request parameters
+            params = {
+                'title': title,
+                'alt_text': alt_text,
+                'caption': f"AI Generated Image - {title}",
+                'description': f"Uploaded on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+            }
+            
+            # Try authentication methods in order of preference
+            auth_methods = self._get_auth_methods()
+            
+            for auth_name, auth_creds in auth_methods:
+                try:
+                    response = requests.post(
+                        upload_url,
+                        headers=headers,
+                        params=params,
+                        data=image_bytes,
+                        auth=auth_creds,
+                        timeout=30
+                    )
+                    
+                    if response.status_code == 201:
+                        media_info = response.json()
+                        logger.info(f"Successfully uploaded image using {auth_name}")
+                        return {
+                            'id': media_info['id'],
+                            'url': media_info['source_url'],
+                            'title': media_info['title']['rendered'],
+                            'alt_text': media_info.get('alt_text', ''),
+                            'filename': unique_filename,
+                            'mime_type': media_info['mime_type']
+                        }
+                    elif response.status_code in [401, 403]:
+                        REDACTED_SECRETf"{auth_name} authentication failed: {response.status_code}")
+                        continue
+                    else:
+                        REDACTED_SECRETf"{auth_name} failed: {response.status_code}")
+                        continue
+                        
+                except requests.exceptions.RequestException as req_error:
+                    REDACTED_SECRETf"{auth_name} request failed: {req_error}")
+                    continue
+            
+            REDACTED_SECRET"All WordPress authentication methods failed")
+            return None
+            
+        except Exception as e:
+            logger.error(f"WordPress media upload error: {e}")
+            return None
+    
+    def _get_auth_methods(self) -> List[Tuple[str, Tuple[str, str]]]:
+        """
+        Get available authentication methods in order of preference
+        
+        Returns:
+            List of (auth_name, auth_credentials) tuples
+        """
+        auth_methods = []
+        
+        # WordPress application password (preferred)
+        if self.media_service.username and self.media_service.password:
+            auth_methods.append((
+                'WordPress Application Password',
+                (self.media_service.username, self.media_service.password)
+            ))
+        
+        # WooCommerce consumer credentials (fallback)
+        if self.consumer_key and self.consumer_secret:
+            auth_methods.append((
+                'WooCommerce Consumer Key',
+                (self.consumer_key, self.consumer_secret)
+            ))
+        
+        return auth_methods
+    
+    def validate_image_data(self, image_bytes: bytes) -> Tuple[bool, REDACTED_SECRET]:
+        """
+        Validate image data before upload
+        
+        Args:
+            image_bytes: Image data to validate
+            
+        Returns:
+            Tuple of (is_valid, error_message)
+        """
+        if not image_bytes:
+            return False, "No image data provided"
+        
+        if len(image_bytes) == 0:
+            return False, "Empty image data"
+        
+        # Check if it looks like image data (basic validation)
+        image_headers = [
+            b'\x89PNG',  # PNG
+            b'\xff\xd8\xff',  # JPEG
+            b'GIF87a',  # GIF87a
+            b'GIF89a',  # GIF89a
+            b'RIFF',  # WebP (starts with RIFF)
+        ]
+        
+        is_valid_image = any(image_bytes.startswith(header) for header in image_headers)
+        if not is_valid_image:
+            return False, "Invalid image format detected"
+        
+        # Check size limits (e.g., 10MB max)
+        max_size = 10 * 1024 * 1024  # 10MB
+        if len(image_bytes) > max_size:
+            return False, f"Image too large: {len(image_bytes)} bytes (max: {max_size})"
+        
+        return True, None
+    
+    def get_upload_capabilities(self) -> Dict[str, bool]:
+        """
+        Get current upload capabilities
+        
+        Returns:
+            Dictionary of capability flags
+        """
+        return {
+            'wordpress_media_upload': bool(self.media_service.username and self.media_service.password),
+            'woocommerce_auth': bool(self.consumer_key and self.consumer_secret),
+            'base64_fallback': True
+        }
