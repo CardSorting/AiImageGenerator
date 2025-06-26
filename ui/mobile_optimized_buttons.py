@@ -4,8 +4,8 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-class ProductMockupButtonView(discord.ui.View):
-    """Enhanced view with hierarchical product mockup category buttons"""
+class MobileOptimizedButtonView(discord.ui.View):
+    """Mobile-optimized button view with strategic grouping and visual hierarchy"""
     
     def __init__(self, original_prompt: str, original_user_id: int, image_service, discord_service, rate_limiter, image_bytes: bytes):
         super().__init__(timeout=1800)  # 30 minutes timeout
@@ -16,65 +16,62 @@ class ProductMockupButtonView(discord.ui.View):
         self.rate_limiter = rate_limiter
         self.image_bytes = image_bytes
     
-    # ============ POPULAR APPAREL ============
-    # Row 0: Most Popular Wearables (Blue Primary Buttons)
-    @discord.ui.button(label="👕 T-Shirt", style=discord.ButtonStyle.primary, row=0)
+    # Row 0: TOP PRIORITY - Most Popular Items (2 buttons for mobile readability)
+    @discord.ui.button(label="👕 T-Shirt • Popular", style=discord.ButtonStyle.primary, row=0)
     async def shirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "shirt", "T-Shirt")
     
-    @discord.ui.button(label="🧥 Hoodie", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(label="🧥 Hoodie • Popular", style=discord.ButtonStyle.primary, row=0)
     async def hoodie_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "hoodie", "Hoodie")
     
-    @discord.ui.button(label="👔 Sweatshirt", style=discord.ButtonStyle.primary, row=0)
+    # Row 1: APPAREL CONTINUATION (2 buttons)
+    @discord.ui.button(label="👔 Sweatshirt", style=discord.ButtonStyle.secondary, row=1)
     async def sweatshirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "sweatshirt", "Sweatshirt")
     
-    # ============ ACCESSORIES & TECH ============
-    # Row 1: Popular Accessories (Gray Secondary Buttons)
     @discord.ui.button(label="📱 Phone Case", style=discord.ButtonStyle.secondary, row=1)
     async def phone_case_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "phone_case", "Phone Case")
     
-    @discord.ui.button(label="📌 Pin Button", style=discord.ButtonStyle.secondary, row=1)
+    # Row 2: ACCESSORIES & SMALL ITEMS (3 buttons - compact items)
+    @discord.ui.button(label="📌 Pin", style=discord.ButtonStyle.secondary, row=2)
     async def pin_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "pinback_button", "Pin Button")
     
-    @discord.ui.button(label="🏷️ Sticker Pack", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="🏷️ Sticker", style=discord.ButtonStyle.secondary, row=2)
     async def sticker_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "sticker", "Sticker Pack")
     
-    # ============ HOME & PROFESSIONAL ============
-    # Row 2: Home/Office & Professional Items (Gray Secondary Buttons)
     @discord.ui.button(label="📓 Notebook", style=discord.ButtonStyle.secondary, row=2)
     async def notebook_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "notebook", "Notebook")
     
-    @discord.ui.button(label="☕ Coffee Mug", style=discord.ButtonStyle.secondary, row=2)
+    # Row 3: HOME & OFFICE (3 buttons)
+    @discord.ui.button(label="☕ Mug", style=discord.ButtonStyle.secondary, row=3)
     async def mug_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "mug", "Coffee Mug")
     
-    @discord.ui.button(label="💼 Business Card", style=discord.ButtonStyle.secondary, row=2)
+    @discord.ui.button(label="💼 Business", style=discord.ButtonStyle.secondary, row=3)
     async def business_card_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "business_card", "Business Card")
     
-    @discord.ui.button(label="📸 Instant Print", style=discord.ButtonStyle.secondary, row=2)
+    @discord.ui.button(label="📸 Print", style=discord.ButtonStyle.secondary, row=3)
     async def instant_film_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "instant_film", "Instant Print")
     
-    # ============ SPECIAL ACTIONS ============
-    # Row 3: Special Actions (Distinct Colors for Different Functions)
-    @discord.ui.button(label="🎨 Trading Card", style=discord.ButtonStyle.success, row=3)
+    # Row 4: SPECIAL ACTIONS (2 buttons - distinct styling)
+    @discord.ui.button(label="🎨 Trading Card • Tall", style=discord.ButtonStyle.success, row=4)
     async def tall_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_aspect_ratio_button(interaction, "9:16", "Trading Card")
     
-    @discord.ui.button(label="✨ Remix Art", style=discord.ButtonStyle.danger, row=3)
+    @discord.ui.button(label="✨ Remix Art • Creative", style=discord.ButtonStyle.danger, row=4)
     async def remix_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Allow any user to remix this image with their own prompt"""
         await self._handle_remix_button(interaction)
-    
+
     async def _handle_mockup_button(self, interaction: discord.Interaction, product_category: str, mockup_name: str):
-        """Handle product mockup button clicks with enhanced status updates"""
+        """Handle product mockup button clicks with mobile-optimized status updates"""
         # Check rate limiting for the user clicking the button
         if not self.rate_limiter.check_rate_limit(interaction.user.id):
             cooldown_time = self.rate_limiter.get_cooldown_time(interaction.user.id)
@@ -85,18 +82,13 @@ class ProductMockupButtonView(discord.ui.View):
             await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         
-        # Send initial status update with category context
+        # Mobile-optimized status update - more compact
         embed = discord.Embed(
             title=f"🎨 Creating {mockup_name}",
-            description=f"Generating professional product mockup...\n⏳ This may take 15-30 seconds",
+            description=f"⏳ Generating product mockup (15-30s)\n📦 Category: {self._get_category_description(product_category)}",
             color=0x7289da
         )
-        embed.add_field(
-            name="📦 Product Category",
-            value=self._get_category_description(product_category),
-            inline=True
-        )
-        embed.set_footer(text="Powered by FLUX.1 Kontext AI • DreamBeesArt.com")
+        embed.set_footer(text="FLUX.1 Kontext AI • DreamBeesArt.com")
         await interaction.response.send_message(embed=embed)
         
         try:
@@ -125,7 +117,7 @@ class ProductMockupButtonView(discord.ui.View):
                 await interaction.edit_original_response(embed=embed)
                 return
             
-            # Update status to show WooCommerce sync starting
+            # Mobile-optimized status update - compact
             embed = discord.Embed(
                 title=f"✅ {mockup_name} Created",
                 description="🛒 Creating WooCommerce product...",
@@ -142,22 +134,17 @@ class ProductMockupButtonView(discord.ui.View):
             from io import BytesIO
             file = discord.File(fp=BytesIO(mockup_image_bytes), filename=f"{product_category}_mockup.png")
             
-            # Create enhanced mockup embed with WooCommerce status
+            # Mobile-optimized final embed - more compact layout
             embed = discord.Embed(
                 title=f"✅ {mockup_name} Ready",
-                description=f"Professional product mockup created successfully!\n🛒 WooCommerce product {'created' if product_result else 'sync queued'}",
+                description=f"Professional mockup created!\n🛒 Product {'created' if product_result else 'queued'} • {self._get_category_description(product_category)}",
                 color=0x00ff00
             )
-            embed.add_field(
-                name="📦 Product Details",
-                value=f"Category: {self._get_category_description(product_category)}\nStatus: Ready for sale",
-                inline=True
-            )
-            embed.set_footer(text="Powered by FLUX.1 Kontext AI • DreamBeesArt.com")
+            embed.set_footer(text="FLUX.1 Kontext AI • DreamBeesArt.com")
             embed.set_author(name=interaction.user.display_name, icon_url=interaction.user.display_avatar.url)
             
-            # Create new view for additional mockups
-            new_view = ProductMockupButtonView(
+            # Create new mobile-optimized view for additional mockups
+            new_view = MobileOptimizedButtonView(
                 self.original_prompt, self.original_user_id, 
                 self.image_service, self.discord_service, self.rate_limiter, self.image_bytes
             )
@@ -177,20 +164,20 @@ class ProductMockupButtonView(discord.ui.View):
             await interaction.followup.send(embed=embed)
     
     def _get_category_description(self, product_category: str) -> str:
-        """Get user-friendly category description"""
+        """Get compact mobile-friendly category description"""
         category_map = {
-            "shirt": "Popular Apparel",
-            "hoodie": "Popular Apparel", 
-            "sweatshirt": "Popular Apparel",
-            "phone_case": "Tech Accessories",
-            "pinback_button": "Small Accessories",
-            "sticker": "Collectibles",
-            "notebook": "Office & Home",
-            "mug": "Office & Home",
+            "shirt": "Popular",
+            "hoodie": "Popular", 
+            "sweatshirt": "Apparel",
+            "phone_case": "Tech",
+            "pinback_button": "Accessory",
+            "sticker": "Collectible",
+            "notebook": "Office",
+            "mug": "Home",
             "business_card": "Professional",
-            "instant_film": "Photography"
+            "instant_film": "Print"
         }
-        return category_map.get(product_category, "Custom Product")
+        return category_map.get(product_category, "Custom")
     
     async def _handle_aspect_ratio_button(self, interaction: discord.Interaction, aspect_ratio: str, aspect_name: str):
         """Handle aspect ratio transformation button clicks"""
@@ -227,8 +214,8 @@ class ProductMockupButtonView(discord.ui.View):
                 self.original_prompt, aspect_name, interaction.user
             )
             
-            # Create new view for additional transformations
-            new_view = ProductMockupButtonView(
+            # Create new mobile-optimized view for additional transformations
+            new_view = MobileOptimizedButtonView(
                 self.original_prompt, self.original_user_id, 
                 self.image_service, self.discord_service, self.rate_limiter, self.image_bytes
             )
@@ -249,6 +236,7 @@ class ProductMockupButtonView(discord.ui.View):
 
     async def _handle_remix_button(self, interaction: discord.Interaction):
         """Handle remix button for custom prompts"""
+        from ui.button_views import RemixModal  # Import to avoid circular imports
         modal = RemixModal(
             self.original_prompt, self.original_user_id,
             self.image_service, self.discord_service, self.rate_limiter
@@ -283,89 +271,73 @@ class ProductMockupButtonView(discord.ui.View):
             # Don't fail the mockup generation if WooCommerce sync fails
 
 
-class RemixModal(discord.ui.Modal, title="Remix This Image"):
-    """Modal for users to enter custom remix prompts"""
+# Alternative: Compact Mobile View for Tight Spaces
+class CompactMobileView(discord.ui.View):
+    """Ultra-compact mobile view with only essential buttons"""
     
-    def __init__(self, original_prompt: str, original_user_id: int, image_service, discord_service, rate_limiter):
-        super().__init__()
+    def __init__(self, original_prompt: str, original_user_id: int, image_service, discord_service, rate_limiter, image_bytes: bytes):
+        super().__init__(timeout=1800)
         self.original_prompt = original_prompt
         self.original_user_id = original_user_id
         self.image_service = image_service
         self.discord_service = discord_service
         self.rate_limiter = rate_limiter
+        self.image_bytes = image_bytes
     
-    remix_prompt = discord.ui.TextInput(
-        label="Describe your remix idea",
-        placeholder=f"How would you like to modify this image?",
-        style=discord.TextStyle.paragraph,
-        max_length=800,
-        required=True
-    )
+    # Row 0: Essential Popular Items Only
+    @discord.ui.button(label="👕 Shirt", style=discord.ButtonStyle.primary, row=0)
+    async def shirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "shirt", "T-Shirt")
     
-    async def on_submit(self, interaction: discord.Interaction):
-        """Handle remix prompt submission"""
-        # Check rate limiting
-        if not self.rate_limiter.check_rate_limit(interaction.user.id):
-            cooldown_time = self.rate_limiter.get_cooldown_time(interaction.user.id)
-            embed = self.discord_service.create_error_embed(
-                f"Please wait {cooldown_time:.0f} seconds before creating another image.",
-                is_user_error=True
-            )
-            await interaction.response.send_message(embed=embed, ephemeral=True)
-            return
+    @discord.ui.button(label="🧥 Hoodie", style=discord.ButtonStyle.primary, row=0)
+    async def hoodie_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "hoodie", "Hoodie")
+    
+    @discord.ui.button(label="📱 Case", style=discord.ButtonStyle.secondary, row=0)
+    async def phone_case_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "phone_case", "Phone Case")
+    
+    # Row 1: More Options Button + Special Actions
+    @discord.ui.button(label="➕ More Products", style=discord.ButtonStyle.secondary, row=1)
+    async def more_products_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # Switch to full mobile view
+        full_view = MobileOptimizedButtonView(
+            self.original_prompt, self.original_user_id,
+            self.image_service, self.discord_service, self.rate_limiter, self.image_bytes
+        )
         
-        # Validate prompt
-        prompt = self.remix_prompt.value.strip()
-        if len(prompt) < 3:
-            embed = self.discord_service.create_error_embed(
-                "Please provide a more detailed description (at least 3 characters).",
-                is_user_error=True
-            )
-            await interaction.response.send_message(embed=embed, ephemeral=True)
-            return
-        
-        await interaction.response.defer()
-        
-        try:
-            # Create remix prompt combining original and user input
-            remix_full_prompt = f"Create a variation of this concept: {self.original_prompt}. {prompt}"
-            
-            # Generate remix image
-            image_bytes, metadata, _ = await self.image_service.create_new_image(
-                interaction.user.id, interaction.channel_id, remix_full_prompt
-            )
-            
-            if not image_bytes:
-                embed = self.discord_service.create_error_embed(
-                    "Failed to create your remix. Please try again in a moment."
-                )
-                await interaction.followup.send(embed=embed)
-                return
-            
-            # Create Discord file and embed
-            from io import BytesIO
-            file = discord.File(fp=BytesIO(image_bytes), filename="remixed_image.png")
-            
-            embed = self.discord_service.create_remix_embed(
-                self.original_prompt, prompt, interaction.user, self.original_user_id
-            )
-            
-            # Create new view for the remixed image
-            new_view = ProductMockupButtonView(
-                remix_full_prompt, interaction.user.id,
-                self.image_service, self.discord_service, self.rate_limiter, image_bytes
-            )
-            
-            await interaction.followup.send(embed=embed, file=file, view=new_view)
-            
-            # Update rate limiter
-            self.rate_limiter.record_usage(interaction.user.id)
-            
-            logger.info(f"Generated remix for user {interaction.user.name}")
-            
-        except Exception as e:
-            logger.error(f"Error generating remix: {e}")
-            embed = self.discord_service.create_error_embed(
-                "An error occurred while creating your remix."
-            )
-            await interaction.followup.send(embed=embed)
+        embed = discord.Embed(
+            title="📦 All Product Options",
+            description="Choose from all available product mockups below:",
+            color=0x7289da
+        )
+        await interaction.response.edit_message(embed=embed, view=full_view)
+    
+    @discord.ui.button(label="🎨 Trading Card", style=discord.ButtonStyle.success, row=1)
+    async def tall_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_aspect_ratio_button(interaction, "9:16", "Trading Card")
+    
+    @discord.ui.button(label="✨ Remix", style=discord.ButtonStyle.danger, row=1)
+    async def remix_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        from ui.button_views import RemixModal
+        modal = RemixModal(
+            self.original_prompt, self.original_user_id,
+            self.image_service, self.discord_service, self.rate_limiter
+        )
+        await interaction.response.send_modal(modal)
+    
+    async def _handle_mockup_button(self, interaction: discord.Interaction, product_category: str, mockup_name: str):
+        # Simplified version - delegate to full mobile view for actual processing
+        full_view = MobileOptimizedButtonView(
+            self.original_prompt, self.original_user_id,
+            self.image_service, self.discord_service, self.rate_limiter, self.image_bytes
+        )
+        await full_view._handle_mockup_button(interaction, product_category, mockup_name)
+    
+    async def _handle_aspect_ratio_button(self, interaction: discord.Interaction, aspect_ratio: str, aspect_name: str):
+        # Simplified version - delegate to full mobile view for actual processing
+        full_view = MobileOptimizedButtonView(
+            self.original_prompt, self.original_user_id,
+            self.image_service, self.discord_service, self.rate_limiter, self.image_bytes
+        )
+        await full_view._handle_aspect_ratio_button(interaction, aspect_ratio, aspect_name)

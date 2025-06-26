@@ -106,13 +106,13 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Support**: Image format validation, file size limits, temporary file management
 
 ### 10. UI Components (`ui/button_views.py`)
-- **Purpose**: Discord UI components with hierarchical visual design
-- **Features**: Enhanced product mockup buttons with clear visual hierarchy, remix modals, community interactions
-- **Architecture**: 4-row categorized layout with color-coded button styles for intuitive navigation
-- **Categories**: Popular Apparel (Primary), Accessories & Tech (Secondary), Home & Professional (Secondary), Special Actions (Distinct)
-- **Visual Design**: Blue primary buttons for popular items, gray secondary for other products, success/danger for special actions
-- **Separation**: Clean separation of UI logic from business logic with enhanced user experience
-- **Community**: Remix functionality allows collaborative image creation
+- **Purpose**: Discord UI components optimized for mobile and desktop interfaces
+- **Mobile Optimization**: Strategic 6-row layout with maximum 2 buttons per row for mobile readability
+- **Visual Hierarchy**: Blue primary buttons for most popular products (T-Shirt, Hoodie), secondary gray for other products
+- **Layout Strategy**: Paired button arrangement prevents mobile stacking issues and maintains visual grouping
+- **Categories**: Popular (Row 0), Secondary Apparel/Tech (Row 1), Accessories (Row 2), Home/Office (Row 3), Professional (Row 4), Special Actions (Row 5)
+- **Mobile-First Design**: Compact labels, intuitive flow, clear visual separation between product categories and actions
+- **Community**: Remix functionality allows collaborative image creation with dedicated styling
 
 ### 11. WooCommerce Service (SOLID Architecture - Refactored)
 - **Architecture**: Completely refactored following SOLID principles for better maintainability
