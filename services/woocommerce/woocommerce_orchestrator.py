@@ -132,13 +132,16 @@ class WooCommerceOrchestrator:
             temp_filename = f"{product_type}_{user_name}_{len(user_name)}.png"
             filename = temp_filename
             
+            # Get title safely from metadata
+            image_title = enhanced_metadata.get('title', f"Custom {product_type} artwork") if enhanced_metadata else f"Custom {product_type} artwork"
+            
             # Queue image upload with collision prevention
             upload_job_id = asyncio.run(
                 self.image_upload_service.upload_product_image_async(
                     image_bytes=image_bytes,
                     filename=filename,
                     alt_text=enhanced_alt_text,
-                    title=enhanced_metadata['title'],
+                    title=image_title,
                     user_id=user_id,
                     user_name=user_name,
                     upload_type="product"
@@ -151,7 +154,7 @@ class WooCommerceOrchestrator:
                 image_bytes=image_bytes,
                 filename=filename,
                 alt_text=enhanced_alt_text,
-                title=enhanced_metadata['title']
+                title=image_title
             )
             
             logger.info(f"Queued WordPress upload: {upload_job_id}, using fallback for immediate product creation")
