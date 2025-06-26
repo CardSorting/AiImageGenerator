@@ -57,10 +57,43 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Implementation**: Session-based tracking with automatic cleanup
 - **Features**: 30-minute session timeout, per-channel sessions, generation counting
 
-### 7. Image Service (`services/image_service.py`)
-- **Purpose**: Main service layer for image operations
-- **Features**: Orchestrates image generation and editing workflows
-- **Separation**: Handles business logic independent of Discord interactions
+### 7. Image Services (Refactored Architecture)
+**New Separated Services Architecture**:
+
+#### 7a. Image Generation Service (`services/image_generation_service.py`)
+- **Purpose**: Pure image generation operations using Gemini API
+- **Single Responsibility**: Image creation and style transformations only
+- **Features**: Standard generation, style transformations, prompt templating
+- **Benefits**: Isolated, testable, reusable generation logic
+
+#### 7b. Session Management Service (`services/session_management_service.py`)
+- **Purpose**: User session lifecycle management
+- **Single Responsibility**: Session creation, tracking, and cleanup
+- **Features**: Session validation, statistics, expiration handling
+- **Benefits**: Centralized session logic, independent of image operations
+
+#### 7c. Metadata Service (`services/metadata_service.py`)
+- **Purpose**: Image metadata creation and management
+- **Single Responsibility**: Standardized metadata handling
+- **Features**: Type-specific metadata, validation, accessibility support
+- **Benefits**: Consistent metadata structure, easy enhancement
+
+#### 7d. Image Editing Service (`services/image_editing_service.py`)
+- **Purpose**: Image editing operations using OpenAI Responses API
+- **Single Responsibility**: Reference-based editing and inpainting
+- **Features**: Multi-image editing, attachment processing, validation
+- **Benefits**: Isolated editing logic, can be disabled independently
+
+#### 7e. Image Orchestration Service (`services/image_orchestration_service.py`)
+- **Purpose**: Coordinate all specialized image services
+- **Single Responsibility**: Workflow orchestration and service coordination
+- **Features**: Unified API, cross-service error handling, service management
+- **Benefits**: Clean integration interface, maintains workflow integrity
+
+#### 7f. Legacy Image Service (`services/image_service.py`)
+- **Status**: Being phased out in favor of separated architecture
+- **Purpose**: Original monolithic service (346+ lines, multiple responsibilities)
+- **Migration**: Functionality moved to specialized services above
 
 ### 8. Discord Service (`services/discord_service.py`)
 - **Purpose**: Discord-specific UI and interaction handling
@@ -195,6 +228,7 @@ Changelog:
 - June 26, 2025. Added "Tall" button for 9:16 aspect ratio image generation with dedicated UI and service support
 - June 26, 2025. Completed Artist Trading Card functionality: "Tall" button creates 9:16 images that sync as ATC products ($8.99) with specialized descriptions and ATC-specific SKUs
 - June 26, 2025. Implemented comprehensive metadata enhancement system: ImageMetadataEnhancer provides SEO-optimized alt text, intelligent style/color/mood detection, categorized product tags, and enhanced WooCommerce descriptions for better accessibility and search discoverability
+- June 26, 2025. Major architectural refactoring: Separated monolithic ImageService into five specialized services following single responsibility principle - ImageGenerationService, SessionManagementService, MetadataService, ImageEditingService, and ImageOrchestrationService for better maintainability, testability, and code organization
 ```
 
 ## User Preferences

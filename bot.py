@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 
 from config import Config
 from utils.rate_limiter import RateLimiter
-from services.image_service import ImageService
+from services.image_orchestration_service import ImageOrchestrationService
 from services.discord_service import DiscordService
 from services.woocommerce_service import WooCommerceService
 from ui.button_views import StyleButtonView, ImageEditButtonView
@@ -59,7 +59,11 @@ class AIImageBot(commands.Bot):
         else:
             logger.info("WooCommerce integration disabled - missing credentials")
         
-        self.image_service = ImageService(REDACTED_SECRET, woocommerce_service)
+        self.image_service = ImageOrchestrationService(
+            gemini_api_key=REDACTED_SECRET,
+            openai_api_key=REDACTED_SECRET, 'openai_api_key', None),
+            woocommerce_service=woocommerce_service
+        )
         self.discord_service = DiscordService()
         
     async def setup_hook(self):

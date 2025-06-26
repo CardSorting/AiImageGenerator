@@ -14,7 +14,7 @@ class ImageOrchestrationService:
     Replaces the monolithic ImageService with better separation of concerns
     """
     
-    def __init__(self, gemini_api_key: str, openai_api_key: str = None, woocommerce_service=None):
+    def __init__(self, gemini_api_key: str, openai_api_key: REDACTED_SECRET = None, woocommerce_service=None):
         """
         Initialize the image orchestration service with all specialized services
         
