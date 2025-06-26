@@ -31,11 +31,12 @@ class MockupCategory(Enum):
 
 class AspectRatio(Enum):
     """Supported aspect ratios for mockup generation"""
-    WIDESCREEN = "16:9"  # Playmats, posters
-    PORTRAIT = "9:16"    # ATCs, phone wallpapers
-    SQUARE = "1:1"       # Instagram posts, stickers
-    ULTRAWIDE = "21:9"   # Ultrawide monitors
-    STANDARD = "4:3"     # Standard prints
+    RATIO_16_9 = "16:9"  # Playmats, posters
+    RATIO_9_16 = "9:16"  # ATCs, phone wallpapers
+    RATIO_1_1 = "1:1"    # Instagram posts, stickers
+    RATIO_21_9 = "21:9"  # Ultrawide monitors
+    RATIO_4_3 = "4:3"    # Standard prints
+    RATIO_3_4 = "3:4"    # Portrait standard prints
 
 
 class MockupJobStatus(Enum):

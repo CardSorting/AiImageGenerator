@@ -1,24 +1,24 @@
 """
-Mockup System Adapter - SOLID Principle: Adapter Pattern
-Bridges the gap between old and new mockup systems for seamless migration
+Mockup System Adapter - SOLID Principle Implementation
+Adapter for backward compatibility with legacy mockup system
 """
 
 import logging
 from typing import Dict, Any, Optional
 
 from .interfaces import MockupContextInterface
-from .models import MockupContext, UserInfo, MockupCategory, AspectRatio
+from .models import MockupCategory, AspectRatio
 
 logger = logging.getLogger(__name__)
 
 
 class LegacyMockupContextAdapter(MockupContextInterface):
     """
-    Adapter to convert legacy context to new MockupContextInterface
-    SOLID: Adapter Pattern for seamless integration
+    Adapter for converting legacy mockup calls to new context interface
+    SOLID: Single Responsibility for legacy compatibility
     """
     
-    def __init__(self, 
+    def __init__(self,
                  base_image_bytes: bytes,
                  original_prompt: str,
                  user_name: str,
@@ -32,185 +32,141 @@ class LegacyMockupContextAdapter(MockupContextInterface):
             'user_name': user_name,
             'user_id': user_id
         }
-        
-        # Convert string enums to proper enums
-        try:
-            self._aspect_ratio = AspectRatio(aspect_ratio)
-        except ValueError:
-            REDACTED_SECRETf"Unknown aspect ratio: {aspect_ratio}, defaulting to SQUARE")
-            self._aspect_ratio = AspectRatio.SQUARE
-        
-        try:
-            self._category = MockupCategory(product_category)
-        except ValueError:
-            REDACTED_SECRETf"Unknown category: {product_category}, defaulting to GENERAL")
-            self._category = MockupCategory.GENERAL
-        
+        self._aspect_ratio = self._convert_aspect_ratio(aspect_ratio)
+        self._category = self._convert_category(product_category)
         self._metadata = additional_metadata or {}
+        
+        logger.debug(f"LegacyMockupContextAdapter created for category {product_category}, aspect ratio {aspect_ratio}")
     
     @property
     def base_image_bytes(self) -> bytes:
-        """Get base image data"""
         return self._base_image_bytes
     
     @property
     def original_prompt(self) -> str:
-        """Get original prompt"""
         return self._original_prompt
     
     @property
     def user_info(self) -> Dict[str, Any]:
-        """Get user information"""
         return self._user_info
     
     @property
-    def aspect_ratio(self) -> AspectRatio:
-        """Get aspect ratio"""
-        return self._aspect_ratio
-    
-    @property
     def category(self) -> MockupCategory:
-        """Get mockup category"""
         return self._category
     
     @property
+    def aspect_ratio(self) -> AspectRatio:
+        return self._aspect_ratio
+    
+    @property
     def metadata(self) -> Dict[str, Any]:
-        """Get additional metadata"""
         return self._metadata
     
-    @classmethod
-    def from_legacy_context(cls, legacy_context) -> 'LegacyMockupContextAdapter':
-        """Create adapter from legacy context object"""
-        return cls(
-            base_image_bytes=legacy_context.base_image_bytes,
-            original_prompt=legacy_context.original_prompt,
-            user_name=legacy_context.user_name,
-            user_id=legacy_context.user_id,
-            aspect_ratio=legacy_context.aspect_ratio,
-            product_category=legacy_context.product_category,
-            additional_metadata=getattr(legacy_context, 'additional_metadata', {})
-        )
+    def _convert_aspect_ratio(self, aspect_ratio_str: str) -> AspectRatio:
+        """Convert string aspect ratio to enum"""
+        aspect_ratio_map = {
+            '16:9': AspectRatio.RATIO_16_9,
+            '9:16': AspectRatio.RATIO_9_16,
+            '1:1': AspectRatio.RATIO_1_1,
+            '4:3': AspectRatio.RATIO_4_3,
+            '3:4': AspectRatio.RATIO_3_4,
+            '21:9': AspectRatio.RATIO_21_9
+        }
+        
+        return aspect_ratio_map.get(aspect_ratio_str, AspectRatio.RATIO_16_9)
+    
+    def _convert_category(self, category_str: str) -> MockupCategory:
+        """Convert string category to enum"""
+        category_map = {
+            'playmat': MockupCategory.PLAYMAT,
+            'atc': MockupCategory.ATC,
+            'shirt': MockupCategory.SHIRT,
+            'hoodie': MockupCategory.HOODIE,
+            'sweatshirt': MockupCategory.SWEATSHIRT,
+            'phone_case': MockupCategory.PHONE_CASE,
+            'pinback_button': MockupCategory.PINBACK_BUTTON,
+            'sticker': MockupCategory.STICKER,
+            'notebook': MockupCategory.NOTEBOOK,
+            'mug': MockupCategory.MUG,
+            'poster': MockupCategory.POSTER,
+            'canvas': MockupCategory.CANVAS,
+            'business_card': MockupCategory.BUSINESS_CARD,
+            'instant_film': MockupCategory.INSTANT_FILM,
+            'general': MockupCategory.GENERAL
+        }
+        
+        return category_map.get(category_str.lower(), MockupCategory.GENERAL)
 
 
-class NewMockupContextAdapter:
+def create_context_from_dict(context_dict: Dict[str, Any]) -> MockupContextInterface:
     """
-    Adapter to convert new MockupContext to interface-compatible format
+    Create a context from a dictionary
+    Useful for API calls and serialization
+    """
+    return LegacyMockupContextAdapter(
+        base_image_bytes=context_dict.get('base_image_bytes', b''),
+        original_prompt=context_dict.get('original_prompt', ''),
+        user_name=context_dict.get('user_name', 'unknown'),
+        user_id=context_dict.get('user_id', 0),
+        aspect_ratio=context_dict.get('aspect_ratio', '16:9'),
+        product_category=context_dict.get('product_category', 'general'),
+        additional_metadata=context_dict.get('additional_metadata')
+    )
+
+
+def create_context_from_legacy_params(**kwargs) -> MockupContextInterface:
+    """
+    Create a context from legacy function parameters
+    Drop-in replacement for legacy function calls
+    """
+    return LegacyMockupContextAdapter(
+        base_image_bytes=kwargs.get('base_image_bytes', b''),
+        original_prompt=kwargs.get('original_prompt', ''),
+        user_name=kwargs.get('user_name', 'unknown'),
+        user_id=kwargs.get('user_id', 0),
+        aspect_ratio=kwargs.get('aspect_ratio', '16:9'),
+        product_category=kwargs.get('product_category', 'general'),
+        additional_metadata=kwargs.get('additional_metadata')
+    )
+
+
+class MockupResultAdapter:
+    """
+    Adapter for converting new MockupResult to legacy format
+    SOLID: Single Responsibility for result conversion
     """
     
     @staticmethod
-    def from_mockup_context(context: MockupContext) -> MockupContextInterface:
-        """Convert MockupContext to interface-compatible format"""
+    def to_legacy_format(result) -> Dict[str, Any]:
+        """Convert MockupResult to legacy dictionary format"""
+        return {
+            'success': result.success,
+            'image_bytes': result.image_bytes,
+            'image_url': result.image_url,
+            'generator_id': result.generator_id,
+            'processing_time': result.processing_time,
+            'metadata': result.metadata,
+            'error_message': result.error_message,
+            'warnings': result.warnings,
+            'created_at': result.created_at.isoformat() if result.created_at else None,
+            'job_id': result.job_id
+        }
+    
+    @staticmethod
+    def from_legacy_format(legacy_dict: Dict[str, Any]):
+        """Convert legacy dictionary format to MockupResult"""
+        from .models import MockupResult
         
-        class MockupContextImpl(MockupContextInterface):
-            def __init__(self, ctx: MockupContext):
-                self._context = ctx
-            
-            @property
-            def base_image_bytes(self) -> bytes:
-                return self._context.base_image_bytes
-            
-            @property
-            def original_prompt(self) -> str:
-                return self._context.original_prompt
-            
-            @property
-            def user_info(self) -> Dict[str, Any]:
-                return {
-                    'user_name': self._context.user_name,
-                    'user_id': self._context.user_id,
-                    'additional_info': self._context.user_info.additional_info
-                }
-            
-            @property
-            def aspect_ratio(self) -> AspectRatio:
-                return self._context.aspect_ratio
-            
-            @property
-            def category(self) -> MockupCategory:
-                return self._context.category
-            
-            @property
-            def metadata(self) -> Dict[str, Any]:
-                return self._context.metadata
-        
-        return MockupContextImpl(context)
-
-
-class LegacyGeneratorAdapter:
-    """
-    Adapter to use legacy generators with new interface
-    Allows gradual migration from old to new system
-    """
-    
-    def __init__(self, legacy_generator):
-        self.legacy_generator = legacy_generator
-    
-    async def generate_mockup(self, context: MockupContextInterface) -> Dict[str, Any]:
-        """Generate mockup using legacy generator"""
-        try:
-            # Convert new context to legacy format
-            legacy_context_dict = {
-                'base_image_bytes': context.base_image_bytes,
-                'original_prompt': context.original_prompt,
-                'user_name': context.user_info.get('user_name', 'unknown'),
-                'user_id': context.user_info.get('user_id', 0),
-                'aspect_ratio': context.aspect_ratio.value,
-                'product_category': context.category.value,
-                'additional_metadata': context.metadata
-            }
-            
-            # Create legacy context object
-            LegacyContext = type('LegacyContext', (), legacy_context_dict)
-            legacy_context = LegacyContext()
-            
-            # Call legacy generator
-            result = await self.legacy_generator.generate_mockup(legacy_context)
-            
-            return result
-            
-        except Exception as e:
-            logger.error(f"Legacy generator adapter failed: {str(e)}")
-            return {
-                'success': False,
-                'error_message': f"Legacy adapter error: {str(e)}"
-            }
-    
-    def get_generator_id(self) -> str:
-        """Get generator ID from legacy generator"""
-        if hasattr(self.legacy_generator, 'get_generator_id'):
-            return f"legacy_{self.legacy_generator.get_generator_id()}"
-        return f"legacy_{self.legacy_generator.__class__.__name__}"
-    
-    def get_display_name(self) -> str:
-        """Get display name from legacy generator"""
-        if hasattr(self.legacy_generator, 'get_display_name'):
-            return f"Legacy {self.legacy_generator.get_display_name()}"
-        return f"Legacy {self.legacy_generator.__class__.__name__}"
-
-
-def create_context_from_dict(data: Dict[str, Any]) -> MockupContextInterface:
-    """
-    Factory function to create context from dictionary data
-    Supports both legacy and new format data
-    """
-    required_fields = ['base_image_bytes', 'original_prompt', 'user_name', 'user_id', 'aspect_ratio', 'category']
-    
-    # Validate required fields
-    missing_fields = [field for field in required_fields if field not in data]
-    if missing_fields:
-        raise ValueError(f"Missing required fields: {missing_fields}")
-    
-    # Handle legacy 'product_category' field
-    category = data.get('category') or data.get('product_category')
-    if not category:
-        raise ValueError("Category or product_category must be provided")
-    
-    return LegacyMockupContextAdapter(
-        base_image_bytes=data['base_image_bytes'],
-        original_prompt=data['original_prompt'],
-        user_name=data['user_name'],
-        user_id=data['user_id'],
-        aspect_ratio=data['aspect_ratio'],
-        product_category=category,
-        additional_metadata=data.get('metadata', {})
-    )
+        if legacy_dict.get('success', False):
+            return MockupResult.success_result(
+                job_id=legacy_dict.get('job_id', ''),
+                image_bytes=legacy_dict.get('image_bytes'),
+                generator_id=legacy_dict.get('generator_id', 'unknown'),
+                metadata=legacy_dict.get('metadata', {})
+            )
+        else:
+            return MockupResult.failure_result(
+                job_id=legacy_dict.get('job_id', ''),
+                error_message=legacy_dict.get('error_message', 'Unknown error'),
+                generator_id=legacy_dict.get('generator_id', 'unknown')
+            )
