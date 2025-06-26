@@ -5,6 +5,7 @@ Database-backed button interactions that match user sessions and images
 
 import logging
 import discord
+import io
 from typing import Optional, Tuple
 from services.persistent_session_service import PersistentSessionService
 
@@ -40,13 +41,13 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 logger.info(f"Retrieved session data from database for user {user_id}")
                 return session_data
             
-            # Fallback to original data if no session found
+            # Fallback to original data if no session found - return None to indicate fallback needed
             logger.info(f"Using fallback session data for user {user_id}")
-            return None, self.image_bytes, self.original_prompt
+            return None
             
         except Exception as e:
             logger.error(f"Error getting session data: {e}")
-            return None, self.image_bytes, self.original_prompt
+            return None
     
     async def _handle_mockup_button(self, interaction: discord.Interaction, product_type: str, product_name: str):
         """Enhanced mockup button handler with session integration"""
@@ -105,15 +106,18 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 ephemeral=True
             )
             
-            # Generate product mockup
-            mockup_result = await self.image_service.generate_product_mockup(
-                current_image_bytes,
-                product_type,
-                current_prompt
+            # Generate product mockup using the SOLID-compliant system
+            mockup_result = await self.image_service.generate_single_product_mockup(
+                base_image_bytes=current_image_bytes,
+                original_prompt=current_prompt,
+                user_name=interaction.user.name,
+                user_id=interaction.user.id,
+                product_category=product_type
             )
             
-            if mockup_result and mockup_result[0]:
-                mockup_image_bytes, mockup_metadata = mockup_result
+            if mockup_result and mockup_result.get('success'):
+                mockup_image_bytes = mockup_result.get('image_bytes')
+                mockup_metadata = mockup_result.get('metadata', {})
                 
                 # Store mockup in database if we have the original image ID
                 if image_id:
@@ -137,8 +141,9 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 )
                 
                 # Add image from bytes
+                import io
                 image_file = discord.File(
-                    fp=discord.utils.BytesIO(mockup_image_bytes),
+                    fp=io.BytesIO(mockup_image_bytes),
                     filename=f"{product_type}_mockup.png"
                 )
                 embed.set_image(url=f"attachment://{product_type}_mockup.png")
@@ -326,7 +331,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 )
                 
                 image_file = discord.File(
-                    fp=discord.utils.BytesIO(image_bytes),
+                    fp=io.BytesIO(image_bytes),
                     filename="trading_card.png"
                 )
                 embed.set_image(url="attachment://trading_card.png")
