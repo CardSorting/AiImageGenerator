@@ -70,9 +70,13 @@ class BaseMockupGenerator(MockupGeneratorInterface):
             
             # Execute the editing
             # Prepare reference images in the expected format
+            import base64
+            base64_data = base64.b64encode(context.base_image_bytes).decode('utf-8')
             reference_images = [{
+                'base64': base64_data,
                 'bytes': context.base_image_bytes,
-                'file_id': None  # Not using file_id for direct bytes
+                'filename': 'mockup_base_image.png',
+                'content_type': 'image/png'
             }]
             
             result = await self.editing_service.edit_image_with_reference(
