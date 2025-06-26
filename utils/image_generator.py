@@ -199,13 +199,38 @@ class ImageGenerator:
                     # File-like object
                     return image.read()
                 else:
-                    # Try to convert to bytes
+                    # Try to extract bytes from Google Genai Image object
                     try:
-                        img_buffer = BytesIO()
-                        image.save(img_buffer, 'PNG')
-                        return img_buffer.getvalue()
-                    except Exception as save_error:
-                        logger.error(f"Error saving image: {save_error}")
+                        # Check for common image data attributes
+                        for attr in ['_data', 'data', '_bytes', 'bytes', '_content', 'content']:
+                            if hasattr(image, attr):
+                                value = getattr(image, attr)
+                                if value:
+                                    logger.info(f"Found image data in attribute: {attr}")
+                                    if isinstance(value, bytes):
+                                        return value
+                                    elif isinstance(value, str):
+                                        try:
+                                            return base64.b64decode(value)
+                                        except:
+                                            continue
+                        
+                        # Try to find methods that return bytes
+                        for method in ['to_bytes', 'get_bytes', 'as_bytes']:
+                            if hasattr(image, method):
+                                try:
+                                    result = getattr(image, method)()
+                                    if isinstance(result, bytes):
+                                        logger.info(f"Successfully extracted bytes using {method}()")
+                                        return result
+                                except Exception as method_error:
+                                    REDACTED_SECRETf"Method {method}() failed: {method_error}")
+                        
+                        logger.error(f"Could not extract image bytes. Available attributes: {[attr for attr in dir(image) if not attr.startswith('_')]}")
+                        return None
+                        
+                    except Exception as extract_error:
+                        logger.error(f"Error extracting image data: {extract_error}")
                         return None
             elif hasattr(image_data, 'bytes') and image_data.bytes:
                 # Direct bytes data
