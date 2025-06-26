@@ -15,6 +15,9 @@ from .product_types.pinback_button_factory import PinbackButtonFactory
 from .product_types.sweatshirt_factory import SweatshirtFactory
 from .product_types.playmat_factory import PlaymatFactory
 from .product_types.atc_factory import ATCFactory
+from .product_types.sticker_factory import StickerFactory
+from .product_types.business_card_factory import BusinessCardFactory
+from .product_types.instant_film_factory import InstantFilmFactory
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +53,11 @@ class ProductCategoryMappingService:
             # Gaming/Art categories (existing)
             "playmat": PlaymatFactory,
             "atc": ATCFactory,
+            
+            # Specialty product categories
+            "sticker": StickerFactory,
+            "business_card": BusinessCardFactory,
+            "instant_film": InstantFilmFactory,
         }
         
         for category, factory_class in mappings.items():
