@@ -27,6 +27,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
         self.rate_limiter = rate_limiter
         self.image_bytes = image_bytes
         self.persistent_session = persistent_session_service or PersistentSessionService()
+        self.button_service = SimplifiedButtonService(image_service)
     
     async def _get_current_session_data(self, user_id: int, channel_id: int) -> Optional[Tuple[int, bytes, str]]:
         """
