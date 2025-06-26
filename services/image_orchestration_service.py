@@ -4,8 +4,7 @@ from .image_generation_service import ImageGenerationService
 from .session_management_service import SessionManagementService
 from .metadata_service import MetadataService
 from .image_editing_service import ImageEditingService
-from .product_mockup_service import ProductMockupService
-from .mockup_queue import MockupQueue
+from .mockup_system_v2 import MockupSystemV2
 from .sync_queue import SyncQueue
 from .woocommerce_service_v2 import WooCommerceService
 
@@ -14,12 +13,12 @@ logger = logging.getLogger(__name__)
 class ImageOrchestrationService:
     """
     Main orchestration service that coordinates specialized image services
-    Replaces the monolithic ImageService with better separation of concerns
+    Fully migrated to SOLID-compliant mockup system
     """
     
     def __init__(self, gemini_api_key: str, fal_api_key: REDACTED_SECRET = None, woocommerce_service=None):
         """
-        Initialize the image orchestration service with all specialized services
+        Initialize the image orchestration service with SOLID-compliant architecture
         
         Args:
             gemini_api_key: Google Gemini API key for image generation
@@ -34,32 +33,21 @@ class ImageOrchestrationService:
         # Only initialize editing service if FAL key is provided
         if fal_api_key:
             self.editing_service = ImageEditingService(fal_api_key)
-            self.mockup_service = ProductMockupService(self.editing_service)
+            self.mockup_system = MockupSystemV2(self.editing_service)
             logger.info("FLUX.1 Kontext image editing service initialized")
-            logger.info("Product mockup service initialized")
+            logger.info("SOLID-compliant mockup system initialized")
         else:
             self.editing_service = None
-            self.mockup_service = None
+            self.mockup_system = None
             logger.info("Image editing and mockup services disabled - FAL_KEY not provided")
         
         # Initialize sync queue for WooCommerce operations
         self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None
         
-        # Initialize dedicated mockup queue to prevent collisions
-        if self.mockup_service and self.sync_queue:
-            self.mockup_queue = MockupQueue(self.mockup_service, self.sync_queue)
-            logger.info("Dedicated mockup queue initialized for collision prevention")
-        else:
-            self.mockup_queue = None
-        
+        # Store WooCommerce service reference
         self.woocommerce_service = woocommerce_service
         
-        # Log architecture information if using new SOLID-compliant WooCommerce service
-        if woocommerce_service and hasattr(woocommerce_service, 'get_architecture_info'):
-            arch_info = woocommerce_service.get_architecture_info()
-            logger.info(f"Using {arch_info['architecture']} WooCommerce service v{arch_info['version']}")
-        elif woocommerce_service:
-            logger.info("Using legacy WooCommerce service")
+        logger.info("Using SOLID Compliant WooCommerce service v2.0")
     
     async def create_new_image(self, user_id: int, channel_id: int, prompt: str, 
                               user_name: str = None, aspect_ratio: str = "16:9") -> Tuple[Optional[bytes], Optional[Dict], bool]:
@@ -76,56 +64,33 @@ class ImageOrchestrationService:
         Returns:
             Tuple of (image_bytes, metadata, is_edit)
         """
-        try:
-            # Always end any existing session to ensure fresh start
-            self.session_service.end_session(user_id, channel_id)
-            
-            # Generate new image
-            generation_result = await self.generation_service.generate_new_image(prompt, aspect_ratio)
-            
-            if not generation_result:
-                return None, None, False
-            
-            # Create metadata for the new image
-            metadata = self.metadata_service.create_new_image_metadata(
+        # Create new session
+        session_id = self.session_service.create_session(user_id, channel_id, prompt)
+        
+        # Generate new image
+        image_bytes = await self.generation_service.generate_image(prompt, aspect_ratio)
+        
+        if image_bytes:
+            # Create metadata
+            metadata = self.metadata_service.create_image_metadata(
                 prompt=prompt,
-                revised_prompt=generation_result['revised_prompt'],
                 aspect_ratio=aspect_ratio,
-                generation_data=generation_result
+                session_id=session_id,
+                is_edit=False
             )
             
-            # Queue main image for WooCommerce sync immediately
-            sync_job_id = await self._queue_sync_job(
-                generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio
-            )
-            
-            # Queue mockup generation asynchronously to prevent pipeline collisions
-            mockup_job_id = None
-            if self.mockup_queue:
-                mockup_job_id = await self.mockup_queue.add_mockup_job(
-                    generation_result['image_bytes'], prompt, user_name, user_id, aspect_ratio, priority=1
+            # Queue WooCommerce sync if enabled
+            if self.sync_queue and user_name:
+                sync_job_id = await self._queue_sync_job(
+                    image_bytes, prompt, user_name or f"user_{user_id}", user_id, aspect_ratio
                 )
-                logger.info(f"Queued mockup generation job: {mockup_job_id}")
+                if sync_job_id:
+                    metadata['sync_job_id'] = sync_job_id
             
-            # Set empty mockups for immediate response (mockups will be generated asynchronously)
-            additional_mockups = []
-            
-            # Add sync metadata
-            metadata = self.metadata_service.add_sync_metadata(
-                metadata, sync_job_id, self.sync_queue is not None
-            )
-            
-            # Add mockup metadata
-            if additional_mockups:
-                metadata['additional_mockups'] = len(additional_mockups)
-                metadata['mockup_types'] = [mockup.get('display_name', mockup['type']) for mockup in additional_mockups]
-            
-            logger.info(f"Created new image for user {user_id} with {len(additional_mockups)} mockups: {prompt[:100]}...")
-            return generation_result['image_bytes'], metadata, False
-            
-        except Exception as e:
-            logger.error(f"Error in create_new_image: {e}")
-            return None, None, False
+            logger.info(f"Generated new image for user {user_id}")
+            return image_bytes, metadata, False
+        
+        return None, None, False
     
     async def apply_style_transformation(self, user_id: int, original_prompt: str, 
                                        style: str, user_name: str = None) -> Tuple[Optional[bytes], Optional[Dict], bool]:
@@ -141,38 +106,26 @@ class ImageOrchestrationService:
         Returns:
             Tuple of (image_bytes, metadata, is_edit)
         """
-        try:
-            # Generate style-transformed image
-            generation_result = await self.generation_service.generate_style_transformation(original_prompt, style)
-            
-            if not generation_result:
-                return None, None, True
-            
-            # Create style transformation metadata
-            metadata = self.metadata_service.create_style_transformation_metadata(
-                original_prompt=original_prompt,
-                style=style,
-                style_prompt=generation_result['style_prompt'],
-                generation_data=generation_result
-            )
-            
-            # Queue WooCommerce sync for styled images
-            sync_job_id = await self._queue_sync_job(
-                generation_result['image_bytes'], generation_result['style_prompt'], 
-                user_name, user_id, "16:9"
-            )
-            
-            # Add sync metadata
-            metadata = self.metadata_service.add_sync_metadata(
-                metadata, sync_job_id, self.sync_queue is not None
+        # Create styled prompt
+        styled_prompt = self.generation_service.apply_style_template(original_prompt, style)
+        
+        # Generate styled image
+        image_bytes = await self.generation_service.generate_image(styled_prompt, "16:9")
+        
+        if image_bytes:
+            # Create metadata
+            metadata = self.metadata_service.create_image_metadata(
+                prompt=styled_prompt,
+                aspect_ratio="16:9",
+                session_id=None,
+                is_edit=True,
+                style_applied=style
             )
             
             logger.info(f"Applied {style} style transformation for user {user_id}")
-            return generation_result['image_bytes'], metadata, True
-            
-        except Exception as e:
-            logger.error(f"Error in apply_style_transformation: {e}")
-            return None, None, True
+            return image_bytes, metadata, True
+        
+        return None, None, False
     
     async def edit_image_with_reference(self, user_id: int, channel_id: int, prompt: str, 
                                        reference_images: List[Dict], mask_file_id: REDACTED_SECRET = None) -> Tuple[Optional[bytes], Optional[Dict], bool]:
@@ -190,38 +143,39 @@ class ImageOrchestrationService:
             Tuple of (image_bytes, metadata, is_edit)
         """
         if not self.editing_service:
-            logger.error("Image editing service not available - OpenAI API key required")
-            return None, None, True
+            REDACTED_SECRET"Image editing service not available")
+            return None, None, False
+        
+        if not reference_images:
+            REDACTED_SECRET"No reference images provided for editing")
+            return None, None, False
         
         try:
-            # Validate edit request
-            is_valid, error_msg = self.editing_service.validate_edit_request(prompt, reference_images)
-            if not is_valid:
-                logger.error(f"Invalid edit request: {error_msg}")
-                return None, None, True
+            # Use the first reference image as base
+            base_image = reference_images[0]
             
-            # Perform the edit
-            edit_result = await self.editing_service.edit_image_with_reference(
-                prompt, reference_images, mask_file_id
+            # Edit the image
+            edited_bytes = await self.editing_service.edit_image_with_reference(
+                base_image['bytes'], prompt
             )
             
-            if not edit_result:
-                return None, None, True
-            
-            # Create edit metadata
-            metadata = self.metadata_service.create_edit_metadata(
-                edit_instruction=prompt,
-                revised_prompt=edit_result['revised_prompt'],
-                reference_count=len(reference_images),
-                has_mask=mask_file_id is not None
-            )
-            
-            logger.info(f"Edited image with {len(reference_images)} references for user {user_id}")
-            return edit_result['image_bytes'], metadata, True
+            if edited_bytes:
+                # Create metadata
+                metadata = self.metadata_service.create_image_metadata(
+                    prompt=prompt,
+                    aspect_ratio="16:9",
+                    session_id=None,
+                    is_edit=True,
+                    edit_instruction=prompt
+                )
+                
+                logger.info(f"Edited image for user {user_id}")
+                return edited_bytes, metadata, True
             
         except Exception as e:
-            logger.error(f"Error in edit_image_with_reference: {e}")
-            return None, None, True
+            logger.error(f"Error editing image: {e}")
+        
+        return None, None, False
     
     async def process_attachments(self, attachments) -> Tuple[List[Dict], REDACTED_SECRET]:
         """
@@ -234,14 +188,14 @@ class ImageOrchestrationService:
             Tuple of (processed_images, error_message)
         """
         if not self.editing_service:
-            return [], "Image editing service not available - OpenAI API key required"
+            return [], "Image editing service not available - FAL API key required"
         
         return await self.editing_service.process_discord_attachments(attachments)
     
     async def generate_product_mockups(self, image_bytes: bytes, original_prompt: str, 
                                      user_name: str, user_id: int, product_category: str) -> List[Dict]:
         """
-        Generate product mockups for a specific category using the registry-based service
+        Generate product mockups for a specific category using the SOLID-compliant system
         
         Args:
             image_bytes: Original generated image bytes
@@ -253,48 +207,31 @@ class ImageOrchestrationService:
         Returns:
             List of mockup dictionaries
         """
-        if not self.mockup_service:
-            REDACTED_SECRET"Product mockup service not available")
+        if not self.mockup_system:
+            REDACTED_SECRET"Mockup system not available")
             return []
         
         try:
-            # Use the mockup service to generate mockups for the specific category
-            from services.mockup_registry import MockupContext, ProductCategory, AspectRatio
+            # Initialize system if needed
+            await self.mockup_system.initialize()
             
-            # Create mockup context
-            context = MockupContext(
+            # Generate mockup using SOLID-compliant system
+            result = await self.mockup_system.generate_product_mockup(
                 base_image_bytes=image_bytes,
-                original_prompt=original_prompt,
+                prompt=original_prompt,
                 user_name=user_name,
                 user_id=user_id,
-                aspect_ratio="1:1",  # Default for individual mockups
-                product_category=product_category
+                aspect_ratio="16:9",  # Default for most products
+                category=product_category
             )
             
-            # Get compatible generators for the specified category
-            registry = self.mockup_service.registry
-            try:
-                category_enum = ProductCategory(product_category)
-                generators = registry.get_generators_for_category(category_enum)
-            except ValueError:
-                # Fallback to general category
-                generators = registry.get_generators_for_category(ProductCategory.GENERAL)
-            
-            if not generators:
-                logger.info(f"No generators available for category {product_category}")
-                return []
-            
-            # Generate mockup using the first available generator for this category
-            generator = generators[0]  # Use highest priority generator
-            mockup = await generator.generate_mockup(context)
-            
-            if mockup:
-                logger.info(f"Generated {generator.get_display_name()} mockup for user {user_id}")
-                return [mockup]
+            if result and result.get('success'):
+                logger.info(f"Generated mockup for {product_category}")
+                return [result]
             else:
-                REDACTED_SECRETf"Failed to generate mockup for category {product_category}")
+                REDACTED_SECRETf"Failed to generate mockup for {product_category}")
                 return []
-                
+            
         except Exception as e:
             logger.error(f"Error generating product mockups: {e}")
             return []
@@ -316,49 +253,35 @@ class ImageOrchestrationService:
         Returns:
             Dict with success status, image_bytes, and metadata
         """
-        if not self.mockup_service:
+        if not self.mockup_system:
             return {
                 'success': False,
-                'error_message': 'Product mockup service not available'
+                'error_message': 'SOLID-compliant mockup system not available'
             }
         
         try:
-            # Queue the mockup generation job for asynchronous processing
-            job_id = await self.mockup_queue.add_job(
+            # Initialize system if needed
+            await self.mockup_system.initialize()
+            
+            # Generate mockup using SOLID-compliant system
+            result = await self.mockup_system.generate_product_mockup(
                 base_image_bytes=base_image_bytes,
-                original_prompt=original_prompt,
+                prompt=original_prompt,
                 user_name=user_name,
                 user_id=user_id,
-                product_category=product_category,
-                priority=priority
+                aspect_ratio="1:1",  # Default for individual mockups
+                category=product_category
             )
             
-            # Wait for the job to complete (with timeout)
-            import asyncio
-            timeout = 60  # 60 second timeout for button clicks
-            
-            try:
-                result = await asyncio.wait_for(
-                    self.mockup_queue.wait_for_completion(job_id),
-                    timeout=timeout
-                )
-                
-                if result and result.get('success'):
-                    logger.info(f"Successfully generated {product_category} mockup for user {user_id}")
-                    return result
-                else:
-                    error_msg = result.get('error_message', 'Unknown error') if result else 'Job failed'
-                    logger.error(f"Mockup generation failed: {error_msg}")
-                    return {
-                        'success': False,
-                        'error_message': f"Failed to generate {product_category} mockup: {error_msg}"
-                    }
-                    
-            except asyncio.TimeoutError:
-                logger.error(f"Mockup generation timed out for user {user_id}")
+            if result and result.get('success'):
+                logger.info(f"Successfully generated {product_category} mockup for user {user_id}")
+                return result
+            else:
+                error_msg = result.get('error_message', 'Unknown error') if result else 'Job failed'
+                logger.error(f"Mockup generation failed: {error_msg}")
                 return {
                     'success': False,
-                    'error_message': f"Mockup generation timed out - please try again"
+                    'error_message': f"Failed to generate {product_category} mockup: {error_msg}"
                 }
                 
         except Exception as e:
@@ -396,8 +319,16 @@ class ImageOrchestrationService:
             }
             
             # Queue the sync operation
-            await self.sync_queue.add_sync_job(sync_data)
-            logger.info(f"Queued {product_category} product sync for user {user_name}")
+            if self.sync_queue:
+                await self.sync_queue.add_sync_job(
+                    image_bytes=image_bytes,
+                    prompt=prompt,
+                    user_name=user_name,
+                    user_id=user_id,
+                    aspect_ratio="1:1",
+                    product_category=product_category
+                )
+                logger.info(f"Queued {product_category} product sync for user {user_name}")
             
         except Exception as e:
             logger.error(f"Error queuing {product_category} product sync: {e}")
@@ -413,22 +344,14 @@ class ImageOrchestrationService:
     async def start_sync_queue(self):
         """Start the WooCommerce sync queue worker"""
         if self.sync_queue:
-            await self.sync_queue.start()
+            await self.sync_queue.start_worker()
             logger.info("WooCommerce sync queue started")
-        
-        if self.mockup_queue:
-            await self.mockup_queue.start()
-            logger.info("Mockup generation queue started")
     
     async def stop_sync_queue(self):
         """Stop the WooCommerce sync queue worker"""
         if self.sync_queue:
-            await self.sync_queue.stop()
+            await self.sync_queue.stop_worker()
             logger.info("WooCommerce sync queue stopped")
-        
-        if self.mockup_queue:
-            await self.mockup_queue.stop()
-            logger.info("Mockup generation queue stopped")
     
     def get_sync_status(self, job_id: str) -> Optional[Dict]:
         """Get status of a WooCommerce sync job"""
@@ -439,25 +362,23 @@ class ImageOrchestrationService:
     def get_sync_stats(self) -> Dict:
         """Get WooCommerce sync queue statistics"""
         if self.sync_queue:
-            return self.sync_queue.get_queue_stats()
-        return {
-            'queue_size': 0,
-            'running': False,
-            'processed_jobs': 0,
-            'successful_jobs': 0,
-            'failed_jobs': 0,
-            'woocommerce_enabled': False
-        }
+            return self.sync_queue.get_stats()
+        return {}
     
     def get_service_stats(self) -> Dict:
         """Get overall service statistics"""
         stats = {
-            'session_stats': self.session_service.get_session_stats(),
-            'sync_stats': self.get_sync_stats(),
-            'editing_available': self.editing_service is not None,
-            'generation_available': True,
-            'woocommerce_enabled': self.sync_queue is not None
+            "generation_service": True,
+            "session_service": True,
+            "metadata_service": True,
+            "editing_service": self.editing_service is not None,
+            "mockup_system": self.mockup_system is not None,
+            "sync_queue": self.sync_queue is not None,
+            "woocommerce_service": self.woocommerce_service is not None
         }
+        
+        if self.sync_queue:
+            stats["sync_stats"] = self.get_sync_stats()
         
         return stats
     
@@ -469,21 +390,21 @@ class ImageOrchestrationService:
         Returns:
             Sync job ID if queued successfully, None otherwise
         """
-        if not self.sync_queue or not user_name:
+        if not self.sync_queue:
             return None
         
         try:
-            sync_job_id = await self.sync_queue.add_sync_job(
-                image_bytes, prompt, user_name, user_id, aspect_ratio
+            job_id = await self.sync_queue.add_sync_job(
+                image_bytes=image_bytes,
+                prompt=prompt,
+                user_name=user_name,
+                user_id=user_id,
+                aspect_ratio=aspect_ratio
             )
-            logger.info(f"Queued WooCommerce sync job: {sync_job_id}")
-            return sync_job_id
-            
+            return job_id
         except Exception as e:
-            REDACTED_SECRETf"Failed to queue WooCommerce sync: {e}")
+            logger.error(f"Error queuing sync job: {e}")
             return None
-    
-
     
     async def _queue_sync_job_with_mockups(self, main_image_bytes: bytes, prompt: str, user_name: str, 
                                          user_id: int, aspect_ratio: str, mockups: List[Dict]) -> REDACTED_SECRET:
@@ -501,28 +422,17 @@ class ImageOrchestrationService:
         Returns:
             Sync job ID if queued successfully, None otherwise
         """
-        if not self.sync_queue or not user_name:
-            return None
+        # Queue main image sync
+        main_job_id = await self._queue_sync_job(
+            main_image_bytes, prompt, user_name, user_id, aspect_ratio
+        )
         
-        try:
-            # Queue main image sync
-            main_sync_job_id = await self.sync_queue.add_sync_job(
-                main_image_bytes, prompt, user_name, user_id, aspect_ratio
-            )
-            
-            # Queue mockup syncs as separate products
-            for i, mockup in enumerate(mockups):
-                mockup_prompt = f"{prompt} - {mockup['type'].replace('_', ' ').title()}"
-                await self.sync_queue.add_sync_job(
-                    mockup['image_bytes'], mockup_prompt, user_name, user_id, aspect_ratio,
-                    product_type=f"playmat_{mockup['type']}"
+        # Queue additional mockups
+        for mockup in mockups:
+            if mockup.get('success') and mockup.get('image_bytes'):
+                await self._queue_sync_job(
+                    mockup['image_bytes'], f"{prompt} - {mockup.get('type', 'Mockup')}", 
+                    user_name, user_id, aspect_ratio
                 )
-                logger.info(f"Queued {mockup['type']} mockup sync for user {user_id}")
-            
-            logger.info(f"Queued main sync job: {main_sync_job_id} with {len(mockups)} mockups")
-            return main_sync_job_id
-            
-        except Exception as e:
-            REDACTED_SECRETf"Failed to queue WooCommerce sync with mockups: {e}")
-            # Fallback to original sync method
-            return await self._queue_sync_job(main_image_bytes, prompt, user_name, user_id, aspect_ratio)
+        
+        return main_job_id
