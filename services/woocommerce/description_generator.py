@@ -57,8 +57,8 @@ class DescriptionGenerator:
     <div class="artwork-details">
         <h4>Artwork Details</h4>
         <p><strong>Inspiration:</strong> "{prompt}"</p>
-        <p><strong>Style:</strong> {style.title()} design {color_desc}</p>
-        <p><strong>Mood:</strong> {mood.title()} atmosphere</p>
+        <p><strong>Style:</strong> {style.title() if style else 'Unique artistic'} design {color_desc}</p>
+        <p><strong>Mood:</strong> {mood.title() if mood else 'Captivating'} atmosphere</p>
         <p><strong>Created by:</strong> {user_name}</p>
     </div>
     
@@ -149,8 +149,8 @@ class DescriptionGenerator:
     <div class="artwork-details">
         <h4>Artwork Details</h4>
         <p><strong>Inspiration:</strong> "{prompt}"</p>
-        <p><strong>Style:</strong> {style.title()} design {color_desc}</p>
-        <p><strong>Mood:</strong> {mood.title()} atmosphere</p>
+        <p><strong>Style:</strong> {style.title() if style else 'Unique artistic'} design {color_desc}</p>
+        <p><strong>Mood:</strong> {mood.title() if mood else 'Captivating'} atmosphere</p>
         <p><strong>Artist:</strong> {user_name}</p>
     </div>
     

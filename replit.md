@@ -279,6 +279,7 @@ Changelog:
 - June 26, 2025. Fixed critical URL configuration issues - resolved missing HTTPS scheme in WordPress/WooCommerce URLs causing authentication failures, fixed import errors in mockup system architecture, all services now operational with proper SOLID architecture, Discord bot connected with 3 commands synced and ready for production use
 - June 26, 2025. Enhanced button visual hierarchy - reorganized 12 product buttons into 4 logical rows with color-coded categories: Popular Apparel (blue primary), Accessories & Tech (gray secondary), Home & Professional (gray secondary), and Special Actions (green success/red danger), creating intuitive navigation flow with clear product groupings and enhanced user experience
 - June 26, 2025. Mobile-optimized button layout - redesigned button hierarchy specifically for mobile interfaces with strategic 6-row layout using maximum 2 buttons per row to prevent mobile stacking issues, paired button arrangement maintains visual grouping while ensuring readability on mobile devices, compact labels and clear category separation improve mobile user experience
+- June 26, 2025. Resolved critical "'NoneType' object has no attribute 'title'" error - identified and fixed root cause in description generator where None values for style and mood metadata were causing crashes, added defensive programming with null checks (style.title() if style else 'Unique artistic'), applied comprehensive error handling throughout metadata pipeline, bot now operates reliably without pipeline interruptions
 ```
 
 ## User Preferences
