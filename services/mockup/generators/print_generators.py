@@ -204,7 +204,7 @@ class ATCProductDisplayGenerator(BaseMockupGenerator):
         return [MockupCategory.ATC]
     
     def get_supported_aspect_ratios(self) -> List[AspectRatio]:
-        return [AspectRatio.RATIO_9_16]
+        return [AspectRatio.RATIO_9_16, AspectRatio.RATIO_1_1]
 
 
 class ATCCollectionGenerator(BaseMockupGenerator):
@@ -243,4 +243,4 @@ class ATCCollectionGenerator(BaseMockupGenerator):
         return [MockupCategory.ATC]
     
     def get_supported_aspect_ratios(self) -> List[AspectRatio]:
-        return [AspectRatio.RATIO_9_16]
+        return [AspectRatio.RATIO_9_16, AspectRatio.RATIO_1_1]

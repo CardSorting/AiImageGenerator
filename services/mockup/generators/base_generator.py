@@ -69,9 +69,15 @@ class BaseMockupGenerator(MockupGeneratorInterface):
             logger.info(f"Executing FLUX.1 Kontext with generator {self.get_generator_id()}")
             
             # Execute the editing
+            # Prepare reference images in the expected format
+            reference_images = [{
+                'bytes': context.base_image_bytes,
+                'file_id': None  # Not using file_id for direct bytes
+            }]
+            
             result = await self.editing_service.edit_image_with_reference(
-                base_image_bytes=context.base_image_bytes,
-                edit_instruction=prompt
+                prompt=prompt,
+                reference_images=reference_images
             )
             
             if result and 'image_bytes' in result:

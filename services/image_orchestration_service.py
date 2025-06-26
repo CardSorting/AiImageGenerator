@@ -275,11 +275,15 @@ class ImageOrchestrationService:
                 category=product_category
             )
             
-            if result and result.get('success'):
+            if result and hasattr(result, 'success') and result.success:
                 logger.info(f"Successfully generated {product_category} mockup for user {user_id}")
-                return result
+                return {
+                    'success': True,
+                    'image_bytes': result.image_bytes,
+                    'metadata': result.metadata
+                }
             else:
-                error_msg = result.get('error_message', 'Unknown error') if result else 'Job failed'
+                error_msg = getattr(result, 'error_message', 'Unknown error') if result else 'Job failed'
                 logger.error(f"Mockup generation failed: {error_msg}")
                 return {
                     'success': False,
