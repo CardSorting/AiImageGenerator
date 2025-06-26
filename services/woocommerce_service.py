@@ -425,12 +425,6 @@ class WooCommerceService:
 <p>Add this unique piece to your collection and experience the joy of miniature art that captures your creative vision!</p>
 """
 
-<h3>🌟 Why Choose This Playmat:</h3>
-<p>Each playmat is a unique piece of digital art, created through advanced design technology. No two are exactly alike, making this a truly special addition to your gaming collection.</p>
-
-<p><em>Note: This is a made-to-order item. Please allow 3-5 business days for production before shipping.</em></p>
-        """
-
     def _generate_product_tags(self, user_name: str, user_id: int) -> list:
         """Generate product tags based on user only"""
         tags = [

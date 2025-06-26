@@ -18,6 +18,7 @@ class SyncJob:
     user_name: str
     user_id: int
     created_at: datetime
+    aspect_ratio: REDACTED_SECRET = None
     retries: int = 0
     max_retries: int = 3
 
@@ -55,7 +56,7 @@ class SyncQueue:
                 pass
         logger.info("Sync queue worker stopped")
     
-    async def add_sync_job(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int) -> str:
+    async def add_sync_job(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int, aspect_ratio: REDACTED_SECRET = None) -> str:
         """
         Add a sync job to the queue
         
@@ -64,6 +65,7 @@ class SyncQueue:
             prompt: Original image prompt
             user_name: Discord user name
             user_id: Discord user ID
+            aspect_ratio: Image aspect ratio for product categorization
             
         Returns:
             Job ID for tracking
@@ -76,7 +78,8 @@ class SyncQueue:
             prompt=prompt,
             user_name=user_name,
             user_id=user_id,
-            created_at=datetime.now()
+            created_at=datetime.now(),
+            aspect_ratio=aspect_ratio
         )
         
         await self.queue.put(job)
@@ -112,7 +115,7 @@ class SyncQueue:
             # Attempt WooCommerce sync
             if self.woocommerce_service:
                 result = await self.woocommerce_service.sync_image_as_product(
-                    job.image_bytes, job.prompt, job.user_name, job.user_id
+                    job.image_bytes, job.prompt, job.user_name, job.user_id, job.aspect_ratio
                 )
             else:
                 result = None
