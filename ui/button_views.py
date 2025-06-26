@@ -50,7 +50,7 @@ class ProductMockupButtonView(discord.ui.View):
         await self._handle_remix_button(interaction)
     
     async def _handle_mockup_button(self, interaction: discord.Interaction, product_category: str, mockup_name: str):
-        """Handle product mockup button clicks"""
+        """Handle product mockup button clicks with enhanced status updates"""
         # Check rate limiting for the user clicking the button
         if not self.rate_limiter.check_rate_limit(interaction.user.id):
             cooldown_time = self.rate_limiter.get_cooldown_time(interaction.user.id)
@@ -61,10 +61,17 @@ class ProductMockupButtonView(discord.ui.View):
             await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         
-        await interaction.response.defer()
+        # Send initial status update
+        embed = discord.Embed(
+            title=f"🎨 Creating {mockup_name}",
+            description=f"Generating professional product mockup...\n⏳ This may take 15-30 seconds",
+            color=0x7289da
+        )
+        embed.set_footer(text="Powered by FLUX.1 Kontext AI • DreamBeesArt.com")
+        await interaction.response.send_message(embed=embed)
         
         try:
-            # Generate product mockup using the registry-based service
+            # Generate product mockup using the existing service
             mockups = await self.image_service.generate_product_mockups(
                 self.image_bytes, self.original_prompt, 
                 interaction.user.display_name, interaction.user.id, 
@@ -75,7 +82,7 @@ class ProductMockupButtonView(discord.ui.View):
                 embed = self.discord_service.create_error_embed(
                     f"Failed to create {mockup_name}. Please try again in a moment."
                 )
-                await interaction.followup.send(embed=embed)
+                await interaction.edit_original_response(embed=embed)
                 return
             
             # Use the first mockup generated for this category
@@ -86,11 +93,19 @@ class ProductMockupButtonView(discord.ui.View):
                 embed = self.discord_service.create_error_embed(
                     f"Failed to generate {mockup_name} image data."
                 )
-                await interaction.followup.send(embed=embed)
+                await interaction.edit_original_response(embed=embed)
                 return
             
+            # Update status to show WooCommerce sync starting
+            embed = discord.Embed(
+                title=f"✅ {mockup_name} Created",
+                description="🛒 Creating WooCommerce product...",
+                color=0x57f287
+            )
+            await interaction.edit_original_response(embed=embed)
+            
             # Trigger WooCommerce product creation for this category
-            await self._create_woocommerce_product_for_category(
+            product_result = await self._create_woocommerce_product_for_category(
                 product_category, mockup_image_bytes, interaction.user
             )
             
@@ -98,9 +113,19 @@ class ProductMockupButtonView(discord.ui.View):
             from io import BytesIO
             file = discord.File(fp=BytesIO(mockup_image_bytes), filename=f"{product_category}_mockup.png")
             
-            embed = self.discord_service.create_mockup_embed(
-                self.original_prompt, mockup_name, interaction.user, mockup
+            # Create enhanced mockup embed with WooCommerce status
+            embed = discord.Embed(
+                title=f"✅ {mockup_name} Ready",
+                description=f"Professional product mockup created successfully!\n🛒 WooCommerce product {'created' if product_result else 'sync queued'}",
+                color=0x00ff00
             )
+            embed.add_field(
+                name="📦 Product Details",
+                value=f"Category: {product_category.title()}\nStatus: Ready for sale",
+                inline=True
+            )
+            embed.set_footer(text="Powered by FLUX.1 Kontext AI • DreamBeesArt.com")
+            embed.set_author(name=interaction.user.display_name, icon_url=interaction.user.display_avatar.url)
             
             # Create new view for additional mockups
             new_view = ProductMockupButtonView(

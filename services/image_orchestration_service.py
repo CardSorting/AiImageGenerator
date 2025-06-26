@@ -299,6 +299,75 @@ class ImageOrchestrationService:
             logger.error(f"Error generating product mockups: {e}")
             return []
     
+    async def generate_single_product_mockup(self, base_image_bytes: bytes, original_prompt: str, 
+                                           user_name: str, user_id: int, product_category: str, 
+                                           priority: str = "normal") -> Dict:
+        """
+        Generate a single product mockup using the SOLID-compliant mockup system
+        
+        Args:
+            base_image_bytes: Original image bytes
+            original_prompt: Original prompt used to generate the image
+            user_name: Discord user name
+            user_id: Discord user ID
+            product_category: Product category for mockup
+            priority: Priority level for processing
+            
+        Returns:
+            Dict with success status, image_bytes, and metadata
+        """
+        if not self.mockup_service:
+            return {
+                'success': False,
+                'error_message': 'Product mockup service not available'
+            }
+        
+        try:
+            # Queue the mockup generation job for asynchronous processing
+            job_id = await self.mockup_queue.add_job(
+                base_image_bytes=base_image_bytes,
+                original_prompt=original_prompt,
+                user_name=user_name,
+                user_id=user_id,
+                product_category=product_category,
+                priority=priority
+            )
+            
+            # Wait for the job to complete (with timeout)
+            import asyncio
+            timeout = 60  # 60 second timeout for button clicks
+            
+            try:
+                result = await asyncio.wait_for(
+                    self.mockup_queue.wait_for_completion(job_id),
+                    timeout=timeout
+                )
+                
+                if result and result.get('success'):
+                    logger.info(f"Successfully generated {product_category} mockup for user {user_id}")
+                    return result
+                else:
+                    error_msg = result.get('error_message', 'Unknown error') if result else 'Job failed'
+                    logger.error(f"Mockup generation failed: {error_msg}")
+                    return {
+                        'success': False,
+                        'error_message': f"Failed to generate {product_category} mockup: {error_msg}"
+                    }
+                    
+            except asyncio.TimeoutError:
+                logger.error(f"Mockup generation timed out for user {user_id}")
+                return {
+                    'success': False,
+                    'error_message': f"Mockup generation timed out - please try again"
+                }
+                
+        except Exception as e:
+            logger.error(f"Error in generate_single_product_mockup: {e}")
+            return {
+                'success': False,
+                'error_message': f"Error generating mockup: {str(e)}"
+            }
+    
     async def queue_category_product_sync(self, image_bytes: bytes, prompt: str, 
                                         user_name: str, user_id: int, product_category: str):
         """
