@@ -1,0 +1,57 @@
+2025-06-26 16:56:38,461 - utils.conversation_manager - INFO - Created new session 530285329047879681_1287395212502499429 for user 530285329047879681
+2025-06-26 16:56:38,461 - services.image_generation_service - INFO - Generating new image with 16:9 aspect ratio: big golden egg statue...
+2025-06-26 16:56:38,461 - utils.image_generator - INFO - Generating image with prompt: Generate an image of big golden egg statue...
+2025-06-26 16:56:38,461 - utils.image_generator - INFO - Attempting Imagen generation with aspect ratio 16:9
+2025-06-26 16:56:46,001 - httpx - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-preview-06-06:predict "HTTP/1.1 200 OK"
+2025-06-26 16:56:46,104 - utils.image_generator - WARNING - Imagen generation failed: Image.save() got an unexpected keyword argument 'format'
+2025-06-26 16:56:46,104 - utils.image_generator - INFO - Falling back to Gemini multimodal generation
+2025-06-26 16:56:46,104 - utils.image_generator - INFO - Using Gemini fallback with aspect ratio 16:9
+2025-06-26 16:56:46,105 - google_genai.models - INFO - AFC is enabled with max remote calls: 10.
+2025-06-26 16:56:48,848 - httpx - INFO - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-preview-image-generation:generateContent "HTTP/1.1 200 OK"
+2025-06-26 16:56:48,887 - google_genai.models - INFO - AFC remote call 1 is done.
+2025-06-26 16:56:48,887 - utils.image_generator - INFO - Gemini text response: A giant, gleaming golden egg statue stands prominently in a wide outdoor landscape under a bright sky. The scene is captured in a widescreen format with a 16:9 aspect ratio, emphasizing the vastness of the setting and the scale of the golden egg.
+
+
+2025-06-26 16:56:48,887 - utils.image_generator - INFO - Successfully generated image with aspect ratio 16:9
+2025-06-26 16:56:48,888 - utils.image_generator - INFO - Image generated successfully
+2025-06-26 16:56:48,888 - services.sync_queue - INFO - Added sync job to queue: sync_530285329047879681_1750957008888
+2025-06-26 16:56:48,888 - services.image_orchestration_service - INFO - Generated new image for user 530285329047879681
+2025-06-26 16:56:48,890 - services.sync_queue - INFO - Processing sync job: sync_530285329047879681_1750957008888
+2025-06-26 16:56:48,892 - services.woocommerce.woocommerce_orchestrator - INFO - Generating metadata with: prompt='big golden egg statue', user_name='Bozo Egg', product_type='playmat', aspect_ratio='16:9'
+2025-06-26 16:56:48,892 - utils.metadata_enhancer - INFO - Starting metadata generation for prompt: 'big golden egg statue...', user: 'Bozo Egg', type: 'playmat'
+2025-06-26 16:56:48,894 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring artwork inspired by 'big golden egg statue' with gold tones optimized for landscape...
+2025-06-26 16:56:48,895 - utils.metadata_enhancer - INFO - Generated comprehensive metadata for playmat: 22 fields
+2025-06-26 16:56:48,895 - services.woocommerce.woocommerce_orchestrator - INFO - Metadata generation result: type=<class 'dict'>, is_dict=True, is_none=False
+2025-06-26 16:56:48,895 - services.woocommerce.woocommerce_orchestrator - INFO - Metadata generation successful: 22 fields, title='big golden egg statue - Custom Gaming Playmat')
+2025-06-26 16:56:48,895 - services.woocommerce.woocommerce_orchestrator - INFO - Processing playmat product with enhanced metadata
+2025-06-26 16:56:48,896 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring artwork inspired by 'big golden egg statue' with gold tones optimized for landscape...
+2025-06-26 16:56:48,896 - services.wordpress_upload_queue - INFO - WordPress upload queue workers started
+2025-06-26 16:56:48,896 - services.woocommerce.image_upload_service - INFO - WordPress upload queue started
+2025-06-26 16:56:48,897 - services.wordpress_upload_queue - INFO - Added product upload job to queue: wp_upload_a542e12b
+2025-06-26 16:56:48,897 - services.woocommerce.image_upload_service - INFO - Queued product image upload for Bozo Egg: wp_upload_a542e12b
+2025-06-26 16:56:48,897 - services.wordpress_upload_queue - INFO - WordPress upload worker worker-0 started
+2025-06-26 16:56:48,897 - services.wordpress_upload_queue - INFO - WordPress upload worker worker-1 started
+2025-06-26 16:56:49,901 - utils.rate_limiter - INFO - Recorded usage for user 530285329047879681: 1/3
+2025-06-26 16:56:49,901 - __main__ - INFO - Successfully created image for user oleegg
+2025-06-26 16:56:55,744 - services.woocommerce.image_upload_service - INFO - Successfully uploaded image using WordPress Application Password
+2025-06-26 16:56:55,744 - services.woocommerce.woocommerce_orchestrator - INFO - Queued WordPress upload: wp_upload_a542e12b, using fallback for immediate product creation
+2025-06-26 16:56:55,744 - services.woocommerce.woocommerce_orchestrator - INFO - Generating description for playmat
+2025-06-26 16:56:55,744 - services.woocommerce.woocommerce_orchestrator - INFO - Description generated: 1673 chars
+2025-06-26 16:56:55,744 - services.woocommerce.woocommerce_orchestrator - INFO - Generating tags for playmat
+2025-06-26 16:56:55,744 - services.woocommerce.tag_generator - INFO - Generated 8 tags for product
+2025-06-26 16:56:55,745 - services.woocommerce.woocommerce_orchestrator - INFO - Tags generated: 8 tags
+2025-06-26 16:56:55,745 - services.woocommerce.woocommerce_orchestrator - INFO - Creating product data for playmat with enhanced_metadata type: <class 'dict'>
+2025-06-26 16:56:55,745 - services.woocommerce.woocommerce_orchestrator - INFO - Enhanced metadata keys: ['title', 'description', 'alt_text', 'creator', 'creation_date', 'detected_style', 'detected_colors', 'detected_mood', 'detected_subjects', 'keywords', 'product_type', 'aspect_ratio', 'format', 'original_prompt', 'revised_prompt', 'seo_keywords', 'category_tags', 'image_class', 'accessibility_note', 'complexity_score', 'commercial_use', 'license']
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - Skipping SEO optimization in product factory for playmat to prevent collisions
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - Generating product components for playmat: seo_content type=<class 'dict'>
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - Product name generated: Premium Gaming Playmat - big golden egg statue
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - Product SKU generated: PLM_BOZO EGG_001
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - Short description generated: 132 chars
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - SEO description generated: 1673 chars
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - SEO tags merged: 8 tags
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - Meta data generated: 5 items
+2025-06-26 16:56:55,745 - services.woocommerce.product_types.base_product - INFO - Created SEO-optimized playmat product: Premium Gaming Playmat - big golden egg statue
+2025-06-26 16:56:55,746 - services.woocommerce.woocommerce_orchestrator - INFO - Product data created successfully: 16 fields
+2025-06-26 16:56:56,361 - services.woocommerce.api_client - ERROR - Failed to create WooCommerce product: 400 - {"code":"product_invalid_sku","message":"Invalid or duplicated SKU.","data":{"status":400,"resource_id":3827,"unique_sku":"PLM_BOZO EGG_001-1"}}
+2025-06-26 16:56:56,362 - services.woocommerce.woocommerce_orchestrator - ERROR - Product creation failed: Failed to create WooCommerce product: 400 - {"code":"product_invalid_sku","message":"Invalid or duplicated SKU.","data":{"status":400,"resource_id":3827,"unique_sku":"PLM_BOZO EGG_001-1"}}
+2025-06-26 16:56:56,363 - services.sync_queue - INFO - Sync job sync_530285329047879681_1750957008888 failed - API not accessible

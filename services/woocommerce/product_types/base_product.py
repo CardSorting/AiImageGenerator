@@ -200,18 +200,18 @@ class BaseProductFactory(ABC):
         return f"{config.name} - {truncated_prompt}"
     
     def generate_sku(self, user_name: str) -> str:
-        """Generate unique SKU for user"""
+        """Generate unique SKU for user with timestamp-based uniqueness"""
         config = self.product_configuration
         
-        # Initialize counter for user if not exists
-        if user_name not in self.sku_counters:
-            self.sku_counters[user_name] = 0
+        # Clean username for SKU (remove spaces, special chars)
+        clean_username = ''.join(c for c in user_name if c.isalnum()).upper()[:10]
         
-        # Increment counter
-        self.sku_counters[user_name] += 1
+        # Use timestamp for uniqueness to prevent duplicates across restarts
+        import time
+        timestamp_suffix = str(int(time.time() * 1000))[-6:]  # Last 6 digits of millisecond timestamp
         
-        # Generate SKU: PREFIX_USERNAME_001
-        return f"{config.sku_prefix}_{user_name.upper()}_{self.sku_counters[user_name]:03d}"
+        # Generate SKU: PREFIX_USERNAME_TIMESTAMP
+        return f"{config.sku_prefix}_{clean_username}_{timestamp_suffix}"
     
     def generate_short_description(self, prompt: str) -> str:
         """Generate short description - can be overridden by subclasses"""

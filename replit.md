@@ -284,6 +284,7 @@ Changelog:
 - June 26, 2025. Successfully migrated to separated SEO architecture - replaced legacy monolithic SEO service with new SOLID-compliant services, maintained backward compatibility through wrapper pattern, eliminated async complexity by using synchronous orchestrator, system now handles SEO optimization with improved error recovery and fallback mechanisms
 - June 26, 2025. Implemented SEO Queue separation of concerns - created dedicated SEO queue service and manager to completely separate SEO optimization from WooCommerce sync operations, preventing async/await collisions and SKU conflicts that were causing "An asyncio.Future, a coroutine or an awaitable is required" errors and duplicate SKU failures in product creation
 - June 26, 2025. Successfully resolved SEO content generator collision issue - validation tests confirm complete elimination of async/await conflicts, product factories now operate without SEO interference, SKU generation works properly without duplicates, Discord bot runs stable with all 12 product factories and SOLID-compliant architecture operational
+- June 26, 2025. Fixed duplicate SKU errors preventing product uploads - replaced counter-based SKU generation with timestamp-based uniqueness system, eliminating "Invalid or duplicated SKU" errors that caused WooCommerce product creation failures, enhanced SKU format includes cleaned usernames and millisecond timestamps ensuring uniqueness across service restarts
 ```
 
 ## User Preferences
