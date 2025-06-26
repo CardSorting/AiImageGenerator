@@ -12,7 +12,9 @@ from utils.rate_limiter import RateLimiter
 from services.image_orchestration_service import ImageOrchestrationService
 from services.discord_service import DiscordService
 from services.woocommerce_service_v2 import WooCommerceService
-from ui.button_views import ProductMockupButtonView, ImageEditButtonView
+from ui.enhanced_button_views import EnhancedProductMockupButtonView, ImageEditButtonView
+from services.persistent_session_service import PersistentSessionService
+from main import app
 
 # Load environment variables
 load_dotenv()
