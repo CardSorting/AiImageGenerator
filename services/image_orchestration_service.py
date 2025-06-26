@@ -35,6 +35,13 @@ class ImageOrchestrationService:
         # Initialize sync queue for WooCommerce operations
         self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None
         self.woocommerce_service = woocommerce_service
+        
+        # Log architecture information if using new SOLID-compliant WooCommerce service
+        if woocommerce_service and hasattr(woocommerce_service, 'get_architecture_info'):
+            arch_info = woocommerce_service.get_architecture_info()
+            logger.info(f"Using {arch_info['architecture']} WooCommerce service v{arch_info['version']}")
+        elif woocommerce_service:
+            logger.info("Using legacy WooCommerce service")
     
     async def create_new_image(self, user_id: int, channel_id: int, prompt: str, 
                               user_name: str = None, aspect_ratio: str = "16:9") -> Tuple[Optional[bytes], Optional[Dict], bool]:
