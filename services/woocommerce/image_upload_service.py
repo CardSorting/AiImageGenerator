@@ -42,6 +42,10 @@ class ImageUploadService:
             wp_username: WordPress username (optional)
             wp_password: WordPress application password (optional)
         """
+        # Ensure URL has proper scheme
+        if not store_url.startswith(('http://', 'https://')):
+            store_url = f"https://{store_url}"
+        
         self.store_url = store_url
         self.consumer_key = consumer_key
         self.consumer_secret = consumer_secret

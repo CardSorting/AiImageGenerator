@@ -48,8 +48,13 @@ class MockupSystemV2:
         try:
             # Create generators using SOLID architecture
             from .mockup.generators import (
-                ApparelGenerators, AccessoryGenerators, PrintGenerators, 
-                PlaymatGenerators, GeneralGenerator
+                ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator,
+                PhoneCaseMockupGenerator, PinbackButtonGenerator, StickerMockupGenerator,
+                NotebookMockupGenerator, MugMockupGenerator,
+                PosterFramedGenerator, CanvasGalleryGenerator, BusinessCardMockupGenerator,
+                InstantFilmMockupGenerator, ATCProductDisplayGenerator, ATCCollectionGenerator,
+                PlaymatProductShowcaseGenerator, PlaymatLifestyleGenerator,
+                GeneralProductGenerator
             )
             
             # Create components
@@ -75,19 +80,39 @@ class MockupSystemV2:
             generators = []
             
             # Add apparel generators
-            generators.extend(ApparelGenerators.create_all(self.editing_service))
+            generators.extend([
+                ShirtMockupGenerator(self.editing_service),
+                HoodieMockupGenerator(self.editing_service),
+                SweatshirtMockupGenerator(self.editing_service)
+            ])
             
             # Add accessory generators  
-            generators.extend(AccessoryGenerators.create_all(self.editing_service))
+            generators.extend([
+                PhoneCaseMockupGenerator(self.editing_service),
+                PinbackButtonGenerator(self.editing_service),
+                StickerMockupGenerator(self.editing_service),
+                NotebookMockupGenerator(self.editing_service),
+                MugMockupGenerator(self.editing_service)
+            ])
             
             # Add print generators
-            generators.extend(PrintGenerators.create_all(self.editing_service))
+            generators.extend([
+                PosterFramedGenerator(self.editing_service),
+                CanvasGalleryGenerator(self.editing_service),
+                BusinessCardMockupGenerator(self.editing_service),
+                InstantFilmMockupGenerator(self.editing_service),
+                ATCProductDisplayGenerator(self.editing_service),
+                ATCCollectionGenerator(self.editing_service)
+            ])
             
             # Add playmat generators
-            generators.extend(PlaymatGenerators.create_all(self.editing_service))
+            generators.extend([
+                PlaymatProductShowcaseGenerator(self.editing_service),
+                PlaymatLifestyleGenerator(self.editing_service)
+            ])
             
             # Add general generator
-            generators.append(GeneralGenerator(self.editing_service))
+            generators.append(GeneralProductGenerator(self.editing_service))
             
             # Register all generators
             for generator in generators:
@@ -102,27 +127,26 @@ class MockupSystemV2:
                     self.queue = queue
                 
                 async def generate_mockup(self, context):
-                    # Use existing product mockup service for actual generation
-                    from .product_mockup_service import ProductMockupService
-                    mockup_service = ProductMockupService(context.editing_service)
-                    
-                    # For now, use a simplified approach - select best generator and execute
+                    # Use registry to find best generator
                     generator = self.registry.get_best_generator(context)
                     if not generator:
                         raise ValueError(f"No generator found for category {context.category}")
                     
                     # Generate mockup using the selected generator
-                    result = await generator.generate_mockup(context)
-                    
-                    # Convert to MockupResult format
-                    from .mockup.models import MockupResult
-                    if result and result.get('success'):
-                        return MockupResult.success_result(
-                            job_id=f"job_{context.user_id}_{context.category.value}",
-                            image_bytes=result.get('image_bytes'),
-                            generator_id=generator.get_generator_id(),
-                            processing_time=result.get('processing_time', 0.0),
-                            metadata=result.get('metadata', {})
+                    try:
+                        result = await generator.generate_mockup(context)
+                        
+                        # Convert to MockupResult format
+                        from .mockup.models import MockupResult
+                        if result and result.get('success'):
+                            return MockupResult(
+                                job_id=f"job_{context.user_id}_{context.category.value}",
+                                success=True,
+                                image_bytes=result.get('image_bytes'),
+                                metadata=result.get('metadata', {}),
+                                generator_id=generator.get_generator_id(),
+                                processing_time=result.get('processing_time', 0.0),
+                                error_message=None
                         )
                     else:
                         return MockupResult.error_result(
