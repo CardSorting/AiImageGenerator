@@ -1,31 +1,38 @@
 """
 SEO Content Generator - Single Responsibility: AI-powered SEO content creation
-Handles SEO content generation with fallback to template-based approach
+Handles communication with Gemini AI for generating SEO-optimized product content
 """
 import json
 import logging
 from typing import Dict, Any, Optional
 import os
+from google import genai
+from google.genai import types
 
 logger = logging.getLogger(__name__)
 
 class SEOContentGenerator:
     """
-    Generates SEO-optimized content with intelligent fallback
+    Generates SEO-optimized content using Gemini 2.5 Pro
     Single Responsibility: AI content generation only
     """
     
     def __init__(self):
-        """Initialize content generator"""
-        # For now, we'll use template-based generation
-        # This can be enhanced with AI later when API integration is stable
-        self.available = True
-        logger.info("SEO content generator initialized with template-based generation")
+        """Initialize content generator with Gemini AI"""
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if api_key:
+            self.client = genai.Client(api_key=api_key)
+            self.available = True
+            logger.info("SEO content generator initialized with Gemini 2.5 Pro")
+        else:
+            self.client = None
+            self.available = False
+            REDACTED_SECRET"SEO content generator initialized without Gemini AI (no API key)")
     
     def generate_seo_content(self, product_type: str, original_prompt: str, 
                            context: str, keywords: Dict[str, Any]) -> REDACTED_SECRET:
         """
-        Generate SEO content using template-based approach
+        Generate SEO content using Gemini 2.5 Pro
         
         Args:
             product_type: Type of product for optimization
@@ -36,19 +43,95 @@ class SEOContentGenerator:
         Returns:
             JSON string with SEO content or None if generation fails
         """
+        if not self.client:
+            REDACTED_SECRET"Cannot generate SEO content - no Gemini AI client available")
+            return None
+        
         try:
-            logger.info(f"Generating template-based SEO content for {product_type}")
+            # Build comprehensive prompt for Gemini
+            seo_prompt = self._build_seo_prompt(product_type, original_prompt, context, keywords)
             
-            # Use template-based generation for now
-            # This provides reliable SEO content without API dependencies
-            seo_content = self._generate_template_content(product_type, original_prompt, keywords)
+            logger.info(f"Generating SEO content with Gemini 2.5 Pro for {product_type}")
             
-            # Return as JSON string to match expected interface
-            return json.dumps(seo_content)
+            # Generate content with Gemini 2.5 Pro
+            response = self.client.models.generate_content(
+                model="gemini-2.5-pro",
+                contents=seo_prompt,
+                config=types.GenerateContentConfig(
+                    temperature=0.7,
+                    system_instruction="You are an expert SEO copywriter specializing in e-commerce product optimization. Generate high-quality, SEO-optimized product content that converts visitors into customers while ranking well in search engines."
+                )
+            )
+            
+            if response and response.text:
+                logger.info(f"Generated {len(response.text)} characters of SEO content with Gemini 2.5 Pro")
+                return response.text
+            else:
+                REDACTED_SECRET"Empty response from Gemini AI")
+                return None
                 
         except Exception as e:
-            logger.error(f"Error generating SEO content: {e}")
+            logger.error(f"Error generating SEO content with Gemini: {e}")
             return None
+    
+    def _build_seo_prompt(self, product_type: str, original_prompt: str, 
+                         context: str, keywords: Dict[str, Any]) -> str:
+        """Build comprehensive SEO prompt for Gemini AI"""
+        
+        # Extract top keywords for inclusion
+        top_keywords = []
+        for category in ['primary_keywords', 'commercial_keywords', 'long_tail_keywords']:
+            if category in keywords:
+                top_keywords.extend(keywords[category][:3])
+        
+        keyword_list = ', '.join(top_keywords[:10])
+        
+        prompt = f"""Create SEO-optimized product content for a {product_type} with the following specifications:
+
+PRODUCT CONTEXT:
+- Product Type: {product_type}
+- Original Design Prompt: "{original_prompt}"
+- Target Keywords: {keyword_list}
+- Additional Context: {context}
+
+REQUIREMENTS:
+1. Create a compelling, SEO-optimized product title (60-70 characters)
+2. Write a concise product summary (150-160 characters for meta description)
+3. Generate detailed product description with HTML formatting
+4. Include relevant meta keywords (8-12 keywords)
+5. Create product tags for categorization
+6. Write descriptive alt text for accessibility
+7. Generate SEO-friendly URL slug
+
+SEO BEST PRACTICES TO FOLLOW:
+- Natural keyword integration (avoid keyword stuffing)
+- Focus on user intent and benefits
+- Include emotional triggers and value propositions
+- Use structured data markup in descriptions
+- Optimize for voice search with natural language
+- Include commercial and informational keywords
+
+TONE AND STYLE:
+- Professional yet engaging
+- Focus on quality and craftsmanship
+- Highlight unique selling points
+- Appeal to target customer emotions
+- Use power words for conversion
+
+OUTPUT FORMAT (JSON):
+{{
+    "title": "SEO-optimized product title",
+    "short_description": "Meta description optimized for search results",
+    "long_description": "HTML-formatted detailed product description with benefits and features",
+    "meta_keywords": ["keyword1", "keyword2", "keyword3"],
+    "product_tags": [{{"name": "Tag Name"}}, {{"name": "Another Tag"}}],
+    "alt_text": "Descriptive alt text for accessibility",
+    "seo_slug": "seo-friendly-url-slug"
+}}
+
+Generate optimized content that converts visitors into customers while ranking well in search engines."""
+        
+        return prompt
     
     def _generate_template_content(self, product_type: str, original_prompt: str, 
                                  keywords: Dict[str, Any]) -> Dict[str, Any]:
@@ -123,7 +206,8 @@ Crafted with premium materials and attention to detail for lasting durability an
     def get_generation_status(self) -> Dict[str, Any]:
         """Get status information about content generation capabilities"""
         return {
-            "template_based": True,
-            "available": self.available,
-            "method": "template_generation"
+            "gemini_available": self.client is not None,
+            "api_key_configured": bool(os.environ.get("GEMINI_API_KEY")),
+            "model_name": "gemini-2.5-pro" if self.client else None,
+            "available": self.available
         }
