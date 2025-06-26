@@ -1,0 +1,24 @@
+025-06-26 20:56:09,323 - services.woocommerce.woocommerce_orchestrator - INFO - Generating metadata with: prompt='starship on the way to mars', user_name='oleegg', product_type='shirt', aspect_ratio='1:1'
+2025-06-26 20:56:09,324 - utils.metadata_enhancer - INFO - Starting metadata generation for prompt: 'starship on the way to mars...', user: 'oleegg', type: 'shirt'
+2025-06-26 20:56:09,324 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring artwork inspired by 'starship on the way to mars' in sci-fi style optimized for lan...
+2025-06-26 20:56:09,324 - utils.metadata_enhancer - INFO - Generated comprehensive metadata for shirt: 22 fields
+2025-06-26 20:56:09,324 - services.woocommerce.woocommerce_orchestrator - INFO - Metadata generation result: type=<class 'dict'>, is_dict=True, is_none=False
+2025-06-26 20:56:09,324 - services.woocommerce.woocommerce_orchestrator - INFO - Metadata generation successful: 22 fields, title='starship on the way to mars - Sci-Fi Gaming Playmat')
+2025-06-26 20:56:09,324 - services.woocommerce.woocommerce_orchestrator - INFO - Processing shirt product with enhanced metadata
+2025-06-26 20:56:09,324 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring artwork inspired by 'starship on the way to mars' in sci-fi style optimized for lan...
+2025-06-26 20:56:09,325 - services.wordpress_upload_queue - INFO - Added product upload job to queue: wp_upload_399ea5e3
+2025-06-26 20:56:09,325 - services.woocommerce.image_upload_service - INFO - Queued product image upload for oleegg: wp_upload_399ea5e3
+2025-06-26 20:56:10,460 - services.woocommerce.image_upload_service - INFO - Successfully uploaded image using WordPress Application Password
+2025-06-26 20:56:10,461 - services.woocommerce.woocommerce_orchestrator - INFO - Queued WordPress upload: wp_upload_399ea5e3, using fallback for immediate product creation
+2025-06-26 20:56:10,461 - services.woocommerce.woocommerce_orchestrator - INFO - Generating description for shirt
+2025-06-26 20:56:10,461 - services.woocommerce.woocommerce_orchestrator - INFO - Description generated: 1668 chars
+2025-06-26 20:56:10,461 - services.woocommerce.woocommerce_orchestrator - INFO - Generating tags for shirt
+2025-06-26 20:56:10,461 - services.woocommerce.tag_generator - INFO - Generated 12 tags for product
+2025-06-26 20:56:10,461 - services.woocommerce.woocommerce_orchestrator - INFO - Tags generated: 12 tags
+2025-06-26 20:56:10,461 - services.woocommerce.woocommerce_orchestrator - INFO - Creating product data for shirt with enhanced_metadata type: <class 'dict'>
+2025-06-26 20:56:10,461 - services.woocommerce.woocommerce_orchestrator - INFO - Enhanced metadata keys: ['title', 'description', 'alt_text', 'creator', 'creation_date', 'detected_style', 'detected_colors', 'detected_mood', 'detected_subjects', 'keywords', 'product_type', 'aspect_ratio', 'format', 'original_prompt', 'revised_prompt', 'seo_keywords', 'category_tags', 'image_class', 'accessibility_note', 'complexity_score', 'commercial_use', 'license']
+2025-06-26 20:56:10,462 - services.woocommerce.product_types.shirt_factory - INFO - Created shirt product data for SKU: SHIRTOLEEGG1370
+2025-06-26 20:56:10,462 - services.woocommerce.woocommerce_orchestrator - INFO - Product data created successfully: 17 fields
+2025-06-26 20:56:11,410 - services.woocommerce.api_client - INFO - Successfully created WooCommerce product: Custom Art Design - Premium Custom Art T-Shirt (ID: 3857)
+2025-06-26 20:56:11,411 - services.woocommerce.woocommerce_orchestrator - INFO - Successfully orchestrated product creation: Custom Art Design - Premium Custom Art T-Shirt
+2025-06-26 20:56:11,415 - services.woocommerce_service_v2 - INFO - Successfully created product using SOLID architecture: Custom Art Design - Premium Custom Art T-Shirt

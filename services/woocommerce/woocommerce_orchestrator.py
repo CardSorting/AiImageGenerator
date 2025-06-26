@@ -88,6 +88,40 @@ class WooCommerceOrchestrator:
         except Exception as e:
             logger.error(f"Error in sync workflow: {e}")
             return None
+
+    async def sync_image_as_product_with_type(self, 
+                                             image_bytes: bytes, 
+                                             prompt: str, 
+                                             user_name: str, 
+                                             user_id: int, 
+                                             aspect_ratio: str = "1:1",
+                                             product_type: str = None) -> Optional[Dict[str, Any]]:
+        """
+        Main orchestration method - creates WooCommerce product from image with specific product type
+        
+        Args:
+            image_bytes: Generated image data
+            prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            aspect_ratio: Image aspect ratio
+            product_type: Specific product type (mug, shirt, hoodie, etc.)
+            
+        Returns:
+            Product information dictionary or None if failed
+        """
+        try:
+            # Run in executor to avoid blocking
+            loop = asyncio.get_event_loop()
+            result = await loop.run_in_executor(
+                None, 
+                self._sync_product_workflow_with_type, 
+                image_bytes, prompt, user_name, user_id, aspect_ratio, product_type
+            )
+            return result
+        except Exception as e:
+            logger.error(f"Error in sync workflow with product type {product_type}: {e}")
+            return None
     
     def _sync_product_workflow(self, 
                               image_bytes: bytes, 
@@ -255,6 +289,138 @@ class WooCommerceOrchestrator:
                 
         except Exception as e:
             logger.error(f"Error in product workflow: {e}")
+            return None
+    
+    def _sync_product_workflow_with_type(self, 
+                                        image_bytes: bytes, 
+                                        prompt: str, 
+                                        user_name: str, 
+                                        user_id: int, 
+                                        aspect_ratio: str,
+                                        product_type: str) -> Optional[Dict[str, Any]]:
+        """
+        Synchronous product creation workflow orchestration with specific product type
+        
+        Args:
+            image_bytes: Generated image data
+            prompt: Original image prompt
+            user_name: Discord user name
+            user_id: Discord user ID
+            aspect_ratio: Image aspect ratio
+            product_type: Specific product type (mug, shirt, hoodie, etc.)
+            
+        Returns:
+            Product information dictionary or None if failed
+        """
+        try:
+            # Step 1: Use the specified product type instead of determining from aspect ratio
+            logger.info(f"Creating {product_type} product for user {user_name}")
+            
+            # Add detailed logging for metadata generation
+            logger.info(f"Generating metadata with: prompt='{prompt}', user_name='{user_name}', product_type='{product_type}', aspect_ratio='{aspect_ratio}'")
+            
+            enhanced_metadata = self.metadata_enhancer.generate_image_metadata(
+                prompt=prompt,
+                user_name=user_name,
+                product_type=product_type,
+                aspect_ratio=aspect_ratio
+            )
+            
+            logger.info(f"Metadata generation result: type={type(enhanced_metadata)}, is_dict={isinstance(enhanced_metadata, dict)}, is_none={enhanced_metadata is None}")
+            
+            # Defensive check for metadata
+            if not enhanced_metadata or not isinstance(enhanced_metadata, dict):
+                logger.error(f"Metadata enhancer returned invalid data: {type(enhanced_metadata)}, value={enhanced_metadata}")
+                enhanced_metadata = {
+                    'title': f"Custom {product_type.title()} Artwork",
+                    'description': prompt,
+                    'alt_text': f"Custom {product_type} artwork",
+                    'creator': user_name,
+                    'creation_date': '2025-06-26T00:00:00',
+                    'product_type': product_type,
+                    'aspect_ratio': aspect_ratio
+                }
+                logger.info(f"Using fallback metadata with title: {enhanced_metadata['title']}")
+            else:
+                logger.info(f"Metadata generation successful: {len(enhanced_metadata)} fields, title='{enhanced_metadata.get('title', 'NO TITLE')}')")
+            
+            logger.info(f"Processing {product_type} product with enhanced metadata")
+            
+            # Step 2: Generate enhanced alt text
+            enhanced_alt_text = self.metadata_enhancer.generate_enhanced_alt_text(
+                prompt=prompt,
+                product_type=product_type,
+                aspect_ratio=aspect_ratio,
+                user_name=user_name
+            )
+            
+            # Step 3: Generate filename for image upload (SKU will be generated during product creation)
+            filename = f"custom_{product_type}_{user_name}_{aspect_ratio.replace(':', 'x')}.png"
+            
+            # Step 4: Upload image to WordPress media library
+            upload_result = self.image_upload_service.upload_image(
+                image_bytes=image_bytes,
+                filename=filename,
+                alt_text=enhanced_alt_text,
+                user_name=user_name,
+                user_id=user_id
+            )
+            
+            # Step 5: Generate enhanced product description
+            description = self.description_generator.create_enhanced_description(
+                prompt=prompt,
+                product_type=product_type,
+                user_name=user_name,
+                enhanced_metadata=enhanced_metadata,
+                enhanced_alt_text=enhanced_alt_text
+            )
+            
+            # Step 6: Generate product tags
+            tags = self.tag_generator.generate_product_tags(
+                prompt=prompt,
+                user_name=user_name,
+                product_type=product_type,
+                enhanced_metadata=enhanced_metadata
+            )
+            
+            # Validate tags
+            validated_tags = self.tag_generator.validate_tags(tags)
+            
+            # Step 7: Create product data structure with detailed error tracking
+            logger.info(f"Creating product data for {product_type} with enhanced_metadata type: {type(enhanced_metadata)}")
+            logger.info(f"Enhanced metadata keys: {list(enhanced_metadata.keys()) if enhanced_metadata else 'None'}")
+            
+            try:
+                product_data = self.product_factory.create_product_data(
+                    product_type=product_type,
+                    prompt=prompt,
+                    user_name=user_name,
+                    user_id=user_id,
+                    description=description,
+                    tags=validated_tags,
+                    images_data=upload_result.image_data if upload_result.success else [],
+                    enhanced_metadata=enhanced_metadata
+                )
+                logger.info(f"Product data created successfully: {len(product_data)} fields")
+            except Exception as e:
+                logger.error(f"Error creating product data: {e}")
+                logger.error(f"Error type: {type(e)}")
+                logger.error(f"Product type: {product_type}")
+                logger.error(f"Enhanced metadata: {enhanced_metadata}")
+                raise
+            
+            # Step 8: Create product via API
+            success, product_info, error = self.api_client.create_product(product_data)
+            
+            if success and product_info:
+                logger.info(f"Successfully created {product_type} product: {product_info.get('name', 'Unknown')}")
+                return product_info
+            else:
+                logger.error(f"Product creation failed: {error}")
+                return None
+                
+        except Exception as e:
+            logger.error(f"Error in product workflow with type {product_type}: {e}")
             return None
     
     def test_connection(self) -> bool:

@@ -120,9 +120,18 @@ class SyncQueue:
             
             # Attempt WooCommerce sync
             if self.woocommerce_service:
-                result = await self.woocommerce_service.sync_image_as_product(
-                    job.image_bytes, job.prompt, job.user_name, job.user_id, job.aspect_ratio
-                )
+                # Check if this is a product-specific mockup sync
+                if hasattr(job, 'product_type') and job.product_type:
+                    # For product mockups, sync with specific product type
+                    result = await self.woocommerce_service.sync_image_as_product_with_type(
+                        job.image_bytes, job.prompt, job.user_name, job.user_id, 
+                        job.aspect_ratio, job.product_type
+                    )
+                else:
+                    # For regular images, use standard sync
+                    result = await self.woocommerce_service.sync_image_as_product(
+                        job.image_bytes, job.prompt, job.user_name, job.user_id, job.aspect_ratio
+                    )
             else:
                 result = None
             
