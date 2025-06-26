@@ -106,9 +106,12 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Support**: Image format validation, file size limits, temporary file management
 
 ### 10. UI Components (`ui/button_views.py`)
-- **Purpose**: Discord UI components and interaction handling
-- **Features**: Style transformation buttons, remix modals, community interactions
-- **Separation**: Clean separation of UI logic from business logic
+- **Purpose**: Discord UI components with hierarchical visual design
+- **Features**: Enhanced product mockup buttons with clear visual hierarchy, remix modals, community interactions
+- **Architecture**: 4-row categorized layout with color-coded button styles for intuitive navigation
+- **Categories**: Popular Apparel (Primary), Accessories & Tech (Secondary), Home & Professional (Secondary), Special Actions (Distinct)
+- **Visual Design**: Blue primary buttons for popular items, gray secondary for other products, success/danger for special actions
+- **Separation**: Clean separation of UI logic from business logic with enhanced user experience
 - **Community**: Remix functionality allows collaborative image creation
 
 ### 11. WooCommerce Service (SOLID Architecture - Refactored)
@@ -274,6 +277,7 @@ Changelog:
 - June 26, 2025. Enhanced button UX with descriptive product labels - improved Discord button labels from unclear "shirt, hoodie, phonecase, notebook, mug, pin, tall" to clear product descriptions: "T-Shirt Product", "Hoodie Product", "Phone Case", "Notebook Product", "Coffee Mug", "Button Pin", "Artist Trading Card" with detailed status messages explaining what each button creates
 - June 26, 2025. Expanded button interface to include all 12 product types - removed detailed descriptions from buttons, added Sweatshirt, Sticker, Business Card, and Instant Film buttons, bringing total to 11 product buttons plus Trading Card button, utilizing all available WooCommerce product factories for complete product catalog coverage
 - June 26, 2025. Fixed critical URL configuration issues - resolved missing HTTPS scheme in WordPress/WooCommerce URLs causing authentication failures, fixed import errors in mockup system architecture, all services now operational with proper SOLID architecture, Discord bot connected with 3 commands synced and ready for production use
+- June 26, 2025. Enhanced button visual hierarchy - reorganized 12 product buttons into 4 logical rows with color-coded categories: Popular Apparel (blue primary), Accessories & Tech (gray secondary), Home & Professional (gray secondary), and Special Actions (green success/red danger), creating intuitive navigation flow with clear product groupings and enhanced user experience
 ```
 
 ## User Preferences
