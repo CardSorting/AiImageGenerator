@@ -7,7 +7,7 @@ import logging
 import time
 from typing import Dict, Any, Optional
 
-from .woocommerce_service_v2 import WooCommerceServiceV2
+from .woocommerce_service_v2 import WooCommerceService
 from .seo_queue import seo_queue
 
 logger = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ class EnhancedWooCommerceService:
     def __init__(self, store_url: str, consumer_key: str, consumer_secret: str,
                  wp_username: REDACTED_SECRET = None, wp_password: REDACTED_SECRET = None):
         """Initialize enhanced service with SEO queue integration"""
-        self.woocommerce_service = WooCommerceServiceV2(
+        self.woocommerce_service = WooCommerceService(
             store_url=store_url,
             consumer_key=consumer_key, 
             consumer_secret=consumer_secret,
@@ -43,6 +43,9 @@ class EnhancedWooCommerceService:
         Sync image as product with proper SEO queue integration
         Separates SEO optimization from WooCommerce sync to prevent collisions
         """
+        # Generate unique product key for tracking
+        product_key = f"{user_id}_{int(time.time() * 1000)}"
+        
         try:
             # Start SEO queue if not running
             if not seo_queue.is_running:
@@ -51,9 +54,6 @@ class EnhancedWooCommerceService:
             # Determine product type from aspect ratio if not provided
             if not product_type:
                 product_type = self._determine_product_type_from_aspect_ratio(aspect_ratio)
-            
-            # Generate unique product key for tracking
-            product_key = f"{user_id}_{int(time.time() * 1000)}"
             
             # Step 1: Enqueue SEO optimization job (non-blocking)
             seo_job_id = seo_queue.enqueue_seo_job(

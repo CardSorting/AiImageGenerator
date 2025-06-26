@@ -67,7 +67,8 @@ class BaseProductFactory(ABC):
                            description: str,
                            tags: List[Dict[str, str]],
                            images_data: Optional[List[Dict[str, Any]]] = None,
-                           enhanced_metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                           enhanced_metadata: Optional[Dict[str, Any]] = None,
+                           precomputed_seo: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
         Template method for creating product data with SEO optimization
         Common structure with customizable components
