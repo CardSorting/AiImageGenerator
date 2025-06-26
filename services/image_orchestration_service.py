@@ -219,13 +219,13 @@ class ImageOrchestrationService:
             await self.mockup_system.initialize()
             
             # Generate mockup using SOLID-compliant system
-            result = await self.mockup_system.generate_product_mockup(
-                base_image_bytes=image_bytes,
-                prompt=original_prompt,
-                user_name=user_name,
+            result = await self.mockup_system.generate_mockup(
+                image_bytes=image_bytes,
+                product_category=product_category,
+                user_prompt=original_prompt,
                 user_id=user_id,
-                aspect_ratio="16:9",  # Default for most products
-                category=product_category
+                user_name=user_name,
+                aspect_ratio="16:9"  # Default for most products
             )
             
             if result and result.get('success'):
@@ -267,13 +267,13 @@ class ImageOrchestrationService:
             await self.mockup_system.initialize()
             
             # Generate mockup using SOLID-compliant system
-            result = await self.mockup_system.generate_product_mockup(
-                base_image_bytes=base_image_bytes,
-                prompt=original_prompt,
-                user_name=user_name,
+            result = await self.mockup_system.generate_mockup(
+                image_bytes=base_image_bytes,
+                product_category=product_category,
+                user_prompt=original_prompt,
                 user_id=user_id,
-                aspect_ratio="1:1",  # Default for individual mockups
-                category=product_category
+                user_name=user_name,
+                aspect_ratio="1:1"  # Default for individual mockups
             )
             
             # Handle dictionary result from MockupSystemV2

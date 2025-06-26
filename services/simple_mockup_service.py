@@ -42,12 +42,17 @@ class SimpleMockupService:
             queue = MockupQueue()
             executor = MockupExecutor(registry, validator)
             
-            # Initialize the orchestrator
+            # Create a basic configuration
+            from .mockup.models import MockupConfiguration
+            config = MockupConfiguration()
+            
+            # Initialize the orchestrator with configuration
             self.orchestrator = MockupOrchestrator(
                 registry=registry,
                 executor=executor,
+                queue=queue,
                 validator=validator,
-                queue=queue
+                config=config
             )
             
             # Register all available generators
@@ -63,20 +68,22 @@ class SimpleMockupService:
     async def _register_generators(self, registry: MockupRegistry):
         """Register all available mockup generators"""
         try:
-            # Import and register generators
+            # Import and register generators from existing modules
             from .mockup.generators.apparel_generators import (
                 ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator
             )
             from .mockup.generators.accessory_generators import (
-                PhoneCaseMockupGenerator, PinbackButtonMockupGenerator
+                PhoneCaseMockupGenerator, PinbackButtonGenerator, StickerMockupGenerator,
+                NotebookMockupGenerator, MugMockupGenerator
             )
             from .mockup.generators.print_generators import (
-                NotebookMockupGenerator, MugMockupGenerator, StickerMockupGenerator,
-                BusinessCardMockupGenerator, InstantFilmMockupGenerator
+                BusinessCardMockupGenerator, InstantFilmMockupGenerator,
+                ATCProductDisplayGenerator, ATCCollectionGenerator
             )
             from .mockup.generators.playmat_generators import (
-                PlaymatProductShowcaseMockup, PlaymatLifestyleMockup
+                PlaymatProductShowcaseGenerator, PlaymatLifestyleGenerator
             )
+            from .mockup.generators.general_generator import GeneralProductGenerator
             
             # Create generator instances with editing service
             generators = [
@@ -84,14 +91,17 @@ class SimpleMockupService:
                 HoodieMockupGenerator(self.editing_service),
                 SweatshirtMockupGenerator(self.editing_service),
                 PhoneCaseMockupGenerator(self.editing_service),
-                PinbackButtonMockupGenerator(self.editing_service),
+                PinbackButtonGenerator(self.editing_service),
+                StickerMockupGenerator(self.editing_service),
                 NotebookMockupGenerator(self.editing_service),
                 MugMockupGenerator(self.editing_service),
-                StickerMockupGenerator(self.editing_service),
                 BusinessCardMockupGenerator(self.editing_service),
                 InstantFilmMockupGenerator(self.editing_service),
-                PlaymatProductShowcaseMockup(self.editing_service),
-                PlaymatLifestyleMockup(self.editing_service)
+                ATCProductDisplayGenerator(self.editing_service),
+                ATCCollectionGenerator(self.editing_service),
+                PlaymatProductShowcaseGenerator(self.editing_service),
+                PlaymatLifestyleGenerator(self.editing_service),
+                GeneralProductGenerator(self.editing_service)
             ]
             
             # Register each generator
@@ -103,7 +113,15 @@ class SimpleMockupService:
             
         except Exception as e:
             logger.error(f"Failed to register generators: {e}")
-            raise
+            # Try to register at least the general generator
+            try:
+                from .mockup.generators.general_generator import GeneralProductGenerator
+                generator = GeneralProductGenerator(self.editing_service)
+                registry.register_generator(generator)
+                logger.info("Registered fallback general generator")
+            except Exception as fallback_error:
+                logger.error(f"Failed to register fallback generator: {fallback_error}")
+                raise
     
     async def generate_mockup(
         self,
@@ -159,7 +177,7 @@ class SimpleMockupService:
             )
             
             # Generate the mockup
-            result = await self.orchestrator.generate_mockup(context)
+            result = await self.orchestrator.orchestrate_mockup(context)
             
             # Return standardized response
             return {
