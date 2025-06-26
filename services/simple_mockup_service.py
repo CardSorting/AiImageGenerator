@@ -166,12 +166,50 @@ class SimpleMockupService:
                 REDACTED_SECRETf"Unsupported aspect ratio {aspect_ratio}, using 1:1")
                 aspect_ratio_enum = AspectRatio.RATIO_1_1
             
-            # Create user info and context
-            user_info = UserInfo(user_id=user_id, user_name=user_name)
-            context = MockupContext(
-                base_image_bytes=image_bytes,
-                original_prompt=user_prompt,
-                user_info=user_info,
+            # Create user info dict and context
+            user_info_dict = {
+                "user_id": user_id,
+                "user_name": user_name
+            }
+            
+            # Create a simple context object that matches the interface
+            class SimpleContext:
+                def __init__(self, image_bytes, prompt, user_info, aspect_ratio, category):
+                    self._base_image_bytes = image_bytes
+                    self._original_prompt = prompt
+                    self._user_info = user_info
+                    self._aspect_ratio = aspect_ratio
+                    self._category = category
+                    self._metadata = {}
+                
+                @property
+                def base_image_bytes(self) -> bytes:
+                    return self._base_image_bytes
+                
+                @property
+                def original_prompt(self) -> str:
+                    return self._original_prompt
+                
+                @property
+                def user_info(self) -> dict:
+                    return self._user_info
+                
+                @property
+                def aspect_ratio(self):
+                    return self._aspect_ratio
+                
+                @property
+                def category(self):
+                    return self._category
+                
+                @property
+                def metadata(self) -> dict:
+                    return self._metadata
+            
+            context = SimpleContext(
+                image_bytes=image_bytes,
+                prompt=user_prompt,
+                user_info=user_info_dict,
                 aspect_ratio=aspect_ratio_enum,
                 category=category_enum
             )

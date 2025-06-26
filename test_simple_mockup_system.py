@@ -14,14 +14,21 @@ logger = logging.getLogger(__name__)
 
 
 def create_test_image() -> bytes:
-    """Create a minimal test PNG image"""
-    from PIL import Image
+    """Create a test PNG image that meets size requirements"""
+    from PIL import Image, ImageDraw
     import io
     
-    # Create a simple test image
-    img = Image.new('RGB', (100, 100), color='red')
+    # Create a larger test image with some content to meet size requirements
+    img = Image.new('RGB', (400, 400), color='white')
+    draw = ImageDraw.Draw(img)
+    
+    # Add some visual content
+    draw.rectangle([50, 50, 350, 350], fill='red', outline='black', width=3)
+    draw.ellipse([100, 100, 300, 300], fill='blue', outline='white', width=2)
+    draw.text((180, 190), "TEST", fill='white')
+    
     img_bytes = io.BytesIO()
-    img.save(img_bytes, format='PNG')
+    img.save(img_bytes, format='PNG', optimize=False)
     return img_bytes.getvalue()
 
 
