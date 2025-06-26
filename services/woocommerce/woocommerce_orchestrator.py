@@ -11,6 +11,7 @@ from .product_factory import ProductFactory
 from .description_generator import DescriptionGenerator
 from .image_upload_service import ImageUploadService
 from .tag_generator import TagGenerator
+from services.seo.seo_orchestrator import SEOOrchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,7 @@ class WooCommerceOrchestrator:
         )
         self.tag_generator = TagGenerator()
         self.metadata_enhancer = ImageMetadataEnhancer()
+        self.seo_orchestrator = SEOOrchestrator()
         
         logger.info(f"WooCommerce orchestrator initialized for {store_url}")
         

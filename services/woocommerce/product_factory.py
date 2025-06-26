@@ -5,6 +5,7 @@ Delegates to specialized product factories for enhanced extensibility
 import logging
 from typing import Dict, Any, List, Optional
 from .extensible_product_factory import ExtensibleProductFactory
+from services.seo.seo_orchestrator import SEOOrchestrator
 
 logger = logging.getLogger(__name__)
 

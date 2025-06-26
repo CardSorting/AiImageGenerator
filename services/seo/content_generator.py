@@ -5,8 +5,9 @@ Handles communication with Gemini AI for generating SEO-optimized product conten
 import json
 import logging
 from typing import Dict, Any, Optional
-import google.generativeai as genai
-from config import Config
+from google import genai
+from google.genai import types
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -18,13 +19,12 @@ class SEOContentGenerator:
     
     def __init__(self):
         """Initialize content generator with Gemini AI"""
-        self.config = Config()
-        if REDACTED_SECRET:
-            genai.configure(api_key=REDACTED_SECRET)
-            self.model = genai.GenerativeModel('gemini-2.0-flash-exp')
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if api_key:
+            self.client = genai.Client(api_key=api_key)
             logger.info("SEO content generator initialized with Gemini AI")
         else:
-            self.model = None
+            self.client = None
             REDACTED_SECRET"SEO content generator initialized without Gemini AI (no API key)")
     
     def generate_seo_content(self, product_type: str, original_prompt: str, 
