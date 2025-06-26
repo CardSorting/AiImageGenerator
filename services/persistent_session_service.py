@@ -40,22 +40,21 @@ class PersistentSessionService:
             Session key if successful
         """
         try:
-            # Ensure we're using the app context
-            with db.session.begin():
-                session = self.db_service.create_session(
-                    str(user_id), 
-                    str(channel_id), 
-                    original_prompt
-                )
+            # Use database service without nested transactions
+            session = self.db_service.create_session(
+                str(user_id), 
+                str(channel_id), 
+                original_prompt
+            )
+            
+            if session:
+                # Update username
+                self.db_service.get_or_create_user(str(user_id), username)
                 
-                if session:
-                    # Update username
-                    self.db_service.get_or_create_user(str(user_id), username)
-                    
-                    logger.info(f"Created persistent session {session.session_key} for user {username}")
-                    return session.session_key
-                
-                return None
+                logger.info(f"Created persistent session {session.session_key} for user {username}")
+                return session.session_key
+            
+            return None
                 
         except Exception as e:
             logger.error(f"Error creating persistent session: {e}")
@@ -73,27 +72,26 @@ class PersistentSessionService:
             Session information dictionary or None
         """
         try:
-            with db.session.begin():
-                session = self.db_service.get_session(str(user_id), str(channel_id))
-                
-                if not session:
-                    return None
-                
-                # Get current image if exists
-                current_image = None
-                if session.current_image_id:
-                    current_image = self.db_service.get_image(session.current_image_id)
-                
-                return {
-                    'session_key': session.session_key,
-                    'original_prompt': session.original_prompt,
-                    'generation_count': session.generation_count,
-                    'created_at': session.created_at.isoformat(),
-                    'last_activity': session.last_activity.isoformat(),
-                    'current_image_id': session.current_image_id,
-                    'current_image_hash': current_image.image_hash if current_image else None,
-                    'is_active': session.is_active and not session.is_expired
-                }
+            session = self.db_service.get_session(str(user_id), str(channel_id))
+            
+            if not session:
+                return None
+            
+            # Get current image if exists
+            current_image = None
+            if session.current_image_id:
+                current_image = self.db_service.get_image(session.current_image_id)
+            
+            return {
+                'session_key': session.session_key,
+                'original_prompt': session.original_prompt,
+                'generation_count': session.generation_count,
+                'created_at': session.created_at.isoformat(),
+                'last_activity': session.last_activity.isoformat(),
+                'current_image_id': session.current_image_id,
+                'current_image_hash': current_image.image_hash if current_image else None,
+                'is_active': session.is_active and not session.is_expired
+            }
                 
         except Exception as e:
             logger.error(f"Error getting active session: {e}")
@@ -111,8 +109,7 @@ class PersistentSessionService:
             True if successful
         """
         try:
-            with db.session.begin():
-                return self.db_service.update_session(session_key, **kwargs)
+            return self.db_service.update_session(session_key, **kwargs)
                 
         except Exception as e:
             logger.error(f"Error updating session activity: {e}")
@@ -139,25 +136,24 @@ class PersistentSessionService:
             Image ID if successful
         """
         try:
-            with db.session.begin():
-                # Ensure user exists
-                self.db_service.get_or_create_user(str(user_id), username)
-                
-                # Store image
-                image = self.db_service.store_image(
-                    str(user_id), 
-                    session_key, 
-                    prompt, 
-                    image_bytes, 
-                    aspect_ratio, 
-                    metadata
-                )
-                
-                if image:
-                    logger.info(f"Stored image {image.id} for session {session_key}")
-                    return image.id
-                
-                return None
+            # Ensure user exists
+            self.db_service.get_or_create_user(str(user_id), username)
+            
+            # Store image
+            image = self.db_service.store_image(
+                str(user_id), 
+                session_key, 
+                prompt, 
+                image_bytes, 
+                aspect_ratio, 
+                metadata
+            )
+            
+            if image:
+                logger.info(f"Stored image {image.id} for session {session_key}")
+                return image.id
+            
+            return None
                 
         except Exception as e:
             logger.error(f"Error storing generated image: {e}")

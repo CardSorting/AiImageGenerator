@@ -44,6 +44,9 @@ class AIImageBot(commands.Bot):
         self.config = Config()
         self.rate_limiter = RateLimiter()
         
+        # Initialize persistent session service
+        self.persistent_session = PersistentSessionService()
+        
         # Initialize WooCommerce service if enabled
         woocommerce_service = None
         if self.config.woocommerce_enabled:
@@ -154,13 +157,44 @@ async def image_command(interaction: discord.Interaction, prompt: str):
             await interaction.followup.send(embed=embed)
             return
         
+        # Use Flask app context for database operations
+        with app.app_context():
+            # Create persistent session for this user
+            session_key = await bot.persistent_session.create_session(
+                user_id, 
+                interaction.user.display_name, 
+                channel_id, 
+                prompt
+            )
+            
+            # Store the generated image in the database
+            if session_key:
+                image_id = await bot.persistent_session.store_generated_image(
+                    user_id,
+                    interaction.user.display_name,
+                    session_key,
+                    prompt,
+                    image_bytes,
+                    "16:9",  # Default aspect ratio
+                    metadata
+                )
+                logger.info(f"Stored image {image_id} in session {session_key}")
+        
         # Create Discord file and embed with style buttons
         from io import BytesIO
         file = discord.File(fp=BytesIO(image_bytes), filename="generated_image.png")
         embed = bot.discord_service.create_new_image_embed(prompt, metadata, interaction.user)
         
-        # Create product mockup buttons with remix capability
-        view = ProductMockupButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.rate_limiter, image_bytes)
+        # Create enhanced product mockup buttons with persistent session integration
+        view = EnhancedProductMockupButtonView(
+            prompt, 
+            interaction.user.id, 
+            bot.image_service, 
+            bot.discord_service, 
+            bot.rate_limiter, 
+            image_bytes,
+            bot.persistent_session
+        )
         
         await interaction.followup.send(embed=embed, file=file, view=view)
         
