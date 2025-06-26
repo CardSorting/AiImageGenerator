@@ -16,35 +16,35 @@ class ProductMockupButtonView(discord.ui.View):
         self.rate_limiter = rate_limiter
         self.image_bytes = image_bytes
     
-    @discord.ui.button(label="👕 Shirt", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(label="👕 T-Shirt Product", style=discord.ButtonStyle.secondary, row=0)
     async def shirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "shirt", "T-Shirt Mockup")
+        await self._handle_mockup_button(interaction, "shirt", "T-Shirt Product")
     
-    @discord.ui.button(label="👍 Hoodie", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(label="🧥 Hoodie Product", style=discord.ButtonStyle.secondary, row=0)
     async def hoodie_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "hoodie", "Hoodie Mockup")
+        await self._handle_mockup_button(interaction, "hoodie", "Hoodie Product")
     
     @discord.ui.button(label="📱 Phone Case", style=discord.ButtonStyle.secondary, row=0)
     async def phone_case_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "phone_case", "Phone Case Mockup")
+        await self._handle_mockup_button(interaction, "phone_case", "Phone Case Product")
     
-    @discord.ui.button(label="📔 Notebook", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="📓 Notebook Product", style=discord.ButtonStyle.secondary, row=1)
     async def notebook_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "notebook", "Notebook Mockup")
+        await self._handle_mockup_button(interaction, "notebook", "Notebook Product")
     
-    @discord.ui.button(label="☕ Mug", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="☕ Coffee Mug", style=discord.ButtonStyle.secondary, row=1)
     async def mug_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "mug", "Coffee Mug Mockup")
+        await self._handle_mockup_button(interaction, "mug", "Coffee Mug Product")
     
-    @discord.ui.button(label="📌 Pin", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="📌 Button Pin", style=discord.ButtonStyle.secondary, row=1)
     async def pin_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "pinback_button", "Pinback Button")
+        await self._handle_mockup_button(interaction, "pinback_button", "Pinback Button Product")
     
-    @discord.ui.button(label="📱 Tall", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="🎨 Artist Trading Card", style=discord.ButtonStyle.success, row=2)
     async def tall_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_aspect_ratio_button(interaction, "9:16", "Tall (9:16)")
+        await self._handle_aspect_ratio_button(interaction, "9:16", "Artist Trading Card")
     
-    @discord.ui.button(label="✨ Remix", style=discord.ButtonStyle.primary, row=2)
+    @discord.ui.button(label="✨ Remix This Art", style=discord.ButtonStyle.primary, row=2)
     async def remix_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Allow any user to remix this image with their own prompt"""
         await self._handle_remix_button(interaction)
@@ -61,10 +61,21 @@ class ProductMockupButtonView(discord.ui.View):
             await interaction.response.send_message(embed=embed, ephemeral=True)
             return
         
-        # Send initial status update
+        # Send initial status update with product description
+        product_descriptions = {
+            "shirt": "Creates a realistic t-shirt mockup with your artwork and adds it to the store",
+            "hoodie": "Creates a realistic hoodie mockup with your artwork and adds it to the store", 
+            "phone_case": "Creates a realistic phone case mockup with your artwork and adds it to the store",
+            "notebook": "Creates a realistic notebook cover mockup with your artwork and adds it to the store",
+            "mug": "Creates a realistic coffee mug mockup with your artwork and adds it to the store",
+            "pinback_button": "Creates a realistic button pin mockup with your artwork and adds it to the store"
+        }
+        
+        description = product_descriptions.get(product_category, f"Generating professional {mockup_name}...")
+        
         embed = discord.Embed(
             title=f"🎨 Creating {mockup_name}",
-            description=f"Generating professional product mockup...\n⏳ This may take 15-30 seconds",
+            description=f"{description}\n⏳ This may take 15-30 seconds",
             color=0x7289da
         )
         embed.set_footer(text="Powered by FLUX.1 Kontext AI • DreamBeesArt.com")
