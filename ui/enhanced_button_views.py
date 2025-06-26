@@ -266,8 +266,8 @@ class EnhancedProductMockupButtonView(discord.ui.View):
     async def instant_film_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "instant_film", "Instant Film")
     
-    # Row 5: Special Actions (2 buttons)
-    @discord.ui.button(label="🎴 Trading Card", style=discord.ButtonStyle.success, row=5)
+    # Row 4: Special Actions (2 buttons) - Combined with Professional Products  
+    @discord.ui.button(label="🎴 Trading Card", style=discord.ButtonStyle.success, row=4)
     async def trading_card_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Generate a 9:16 aspect ratio image for Artist Trading Cards"""
         start_time = discord.utils.utcnow()
@@ -380,7 +380,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
             except:
                 pass
     
-    @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.danger, row=5)
+    @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.danger, row=3)
     async def cancel_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Cancel the mockup generation"""
         channel_id = interaction.channel_id or 0  # Fallback for None channel IDs
@@ -431,6 +431,7 @@ class ImageEditButtonView(discord.ui.View):
     @discord.ui.button(label="✏️ Edit Image", style=discord.ButtonStyle.primary)
     async def edit_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Enhanced edit button with session tracking"""
+        channel_id = interaction.channel_id or 0  # Fallback for None channel IDs
         try:
             # Log the interaction
             await self.persistent_session.log_user_interaction(
