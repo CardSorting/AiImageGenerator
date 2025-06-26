@@ -110,7 +110,7 @@ class DatabaseService:
             self.end_session(discord_id, channel_id)
             
             # Create session key
-            session_key = f"{discord_id}_{channel_id}_{int(datetime.now(timezone.utc).timestamp())}"
+            session_key = f"{discord_id}_{channel_id}_{int(datetime.utcnow().timestamp())}"
             
             # Create new session
             session = Session(
@@ -118,9 +118,9 @@ class DatabaseService:
                 user_id=user.id,
                 channel_id=channel_id,
                 original_prompt=original_prompt,
-                created_at=datetime.now(timezone.utc),
-                last_activity=datetime.now(timezone.utc),
-                expires_at=datetime.now(timezone.utc) + timedelta(minutes=self.session_timeout_minutes),
+                created_at=datetime.utcnow(),
+                last_activity=datetime.utcnow(),
+                expires_at=datetime.utcnow() + timedelta(minutes=self.session_timeout_minutes),
                 is_active=True,
                 generation_count=0
             )

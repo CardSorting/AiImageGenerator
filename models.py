@@ -43,8 +43,8 @@ class Session(db.Model):
     
     # Session state
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    last_activity = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.utcnow())
+    last_activity = Column(DateTime, default=lambda: datetime.utcnow())
     expires_at = Column(DateTime, nullable=False)
     
     # Session data
@@ -61,7 +61,7 @@ class Session(db.Model):
     
     @property
     def is_expired(self):
-        return datetime.now(timezone.utc) > self.expires_at
+        return datetime.utcnow() > self.expires_at
 
 class Image(db.Model):
     """Image model to store generated images and metadata"""
