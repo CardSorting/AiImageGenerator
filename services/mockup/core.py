@@ -19,7 +19,7 @@ from .models import (
 )
 from .registry import MockupRegistry
 from .validators import MockupValidator, MockupJobValidator
-from .queue import MockupJobQueue
+from .queue import MockupQueue
 
 logger = logging.getLogger(__name__)
 

@@ -16,7 +16,7 @@ from .models import MockupJob, MockupResult, MockupJobStatus, MockupJobPriority
 logger = logging.getLogger(__name__)
 
 
-class MockupJobQueue(MockupQueueInterface):
+class MockupQueue(MockupQueueInterface):
     """
     Priority-based asynchronous job queue - SOLID: Single Responsibility
     Handles job queueing, scheduling, and status tracking
@@ -45,7 +45,7 @@ class MockupJobQueue(MockupQueueInterface):
         self._cleanup_threshold = timedelta(hours=24)
         self._last_cleanup = datetime.utcnow()
         
-        logger.info(f"MockupJobQueue initialized (max_size: {max_size}, max_concurrent: {max_concurrent})")
+        logger.info(f"MockupQueue initialized (max_size: {max_size}, max_concurrent: {max_concurrent})")
     
     async def enqueue_job(self, job: MockupJob) -> str:
         """Enqueue a mockup job"""
@@ -272,7 +272,7 @@ class MockupJobScheduler:
     Manages the scheduling and coordination of mockup jobs
     """
     
-    def __init__(self, queue: MockupJobQueue, executor):
+    def __init__(self, queue: MockupQueue, executor):
         self.queue = queue
         self.executor = executor
         self._running = False

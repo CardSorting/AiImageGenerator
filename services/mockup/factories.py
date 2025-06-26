@@ -47,17 +47,13 @@ class MockupSystemFactory:
             registry = MockupRegistry()
             validator = MockupValidator()
             queue = MockupQueue(
-                max_concurrent_jobs=config.max_concurrent_jobs,
-                job_timeout=config.job_timeout_seconds
+                max_size=1000,
+                max_concurrent=config.max_concurrent_jobs
             )
             executor = MockupExecutor(
-                editing_service=editing_service,
-                max_retries=config.max_retries
+                registry=registry,
+                validator=validator
             )
-            
-            # Create processors
-            image_processor = MockupImageProcessor()
-            metadata_processor = MockupMetadataProcessor()
             
             # Create orchestrator
             orchestrator = MockupOrchestrator(
@@ -65,8 +61,6 @@ class MockupSystemFactory:
                 executor=executor,
                 validator=validator,
                 queue=queue,
-                image_processor=image_processor,
-                metadata_processor=metadata_processor,
                 config=config
             )
             

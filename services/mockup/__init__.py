@@ -6,9 +6,9 @@ A comprehensive system for product mockup generation following SOLID principles
 from .interfaces import MockupGeneratorInterface, MockupContextInterface
 from .core import MockupOrchestrator, MockupExecutor
 from .registry import MockupRegistry
-from .factories import MockupGeneratorFactory, MockupContextFactory
+from .factories import MockupGeneratorFactory, MockupSystemFactory
 from .strategies import MockupStrategyManager
-from .queue import MockupJobQueue, MockupJobScheduler
+from .queue import MockupQueue, MockupJobScheduler
 from .models import MockupJob, MockupResult, MockupCategory, AspectRatio
 from .validators import MockupValidator, MockupJobValidator
 from .processors import MockupImageProcessor, MockupMetadataProcessor
