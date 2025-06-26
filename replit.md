@@ -79,10 +79,10 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Benefits**: Consistent metadata structure, easy enhancement
 
 #### 7d. Image Editing Service (`services/image_editing_service.py`)
-- **Purpose**: Image editing operations using OpenAI Responses API
-- **Single Responsibility**: Reference-based editing and inpainting
-- **Features**: Multi-image editing, attachment processing, validation
-- **Benefits**: Isolated editing logic, can be disabled independently
+- **Purpose**: Image editing operations using FLUX.1 Kontext API
+- **Single Responsibility**: Context-aware image editing with natural language instructions
+- **Features**: Advanced AI editing, FAL storage integration, intelligent context understanding
+- **Benefits**: Natural language editing commands, superior image quality, isolated editing logic
 
 #### 7e. Image Orchestration Service (`services/image_orchestration_service.py`)
 - **Purpose**: Coordinate all specialized image services
@@ -242,6 +242,7 @@ Changelog:
 - June 26, 2025. Updated bot to use SOLID-compliant WooCommerce architecture - seamless migration with improved error handling, better separation of concerns, and enhanced debugging capabilities
 - June 26, 2025. Implemented extensible ProductFactory using Strategy Pattern - refactored ProductFactory to use specialized product-specific factories (PlaymatFactory, ATCFactory) with BaseProductFactory abstract class, enabling easy addition of new product types without modifying existing code
 - June 26, 2025. Created comprehensive extensible architecture with Template Method pattern - new product types can be added by creating factory classes that inherit from BaseProductFactory, automatically integrating with existing WooCommerce workflow and maintaining full backward compatibility
+- June 26, 2025. Migrated from OpenAI-based to FLUX.1 Kontext image editing - replaced OpenAI Responses API with FAL AI's FLUX.1 Kontext for superior context-aware image editing using natural language instructions like "add sunset background" or "change outfit to medieval armor"
 ```
 
 ## User Preferences

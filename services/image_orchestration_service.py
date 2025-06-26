@@ -30,7 +30,12 @@ class ImageOrchestrationService:
         self.metadata_service = MetadataService()
         
         # Only initialize editing service if FAL key is provided
-        self.editing_service = ImageEditingService(fal_api_key) if fal_api_key else None
+        if fal_api_key:
+            self.editing_service = ImageEditingService(fal_api_key)
+            logger.info("FLUX.1 Kontext image editing service initialized")
+        else:
+            self.editing_service = None
+            logger.info("Image editing disabled - FAL_KEY not provided")
         
         # Initialize sync queue for WooCommerce operations
         self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None

@@ -230,8 +230,14 @@ class ImageEditingService:
                 temp_file.flush()
                 
                 # Upload to FAL storage using file path
+                from pathlib import Path
+                file_path = Path(temp_file.name)
+                
+                def upload_file():
+                    return fal_client.upload_file(file_path)
+                
                 loop = asyncio.get_event_loop()
-                url = await loop.run_in_executor(None, fal_client.upload_file, temp_file.name)
+                url = await loop.run_in_executor(None, upload_file)
                 
                 # Clean up temp file
                 import os

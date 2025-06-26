@@ -176,11 +176,11 @@ async def image_command(interaction: discord.Interaction, prompt: str):
 
 # UI components are now in ui/button_views.py for better separation of concerns
 
-@bot.tree.command(name="edit", description="Edit an image using uploaded images as reference")
+@bot.tree.command(name="edit", description="Edit an image using FLUX.1 Kontext AI - understands natural language instructions")
 @app_commands.describe(
-    prompt="Describe how you want to edit the image",
-    image="Primary image to edit (required)",
-    mask="Optional: Mask image for inpainting (white areas will be edited)"
+    prompt="Describe what you want to change (e.g., 'add a sunset background', 'change outfit to medieval armor')",
+    image="Image to edit (required)",
+    mask="Optional: Not used with FLUX.1 Kontext (context-aware editing)"
 )
 async def edit_image_command(interaction: discord.Interaction, prompt: str, 
                            image: discord.Attachment, mask: discord.Attachment = None):
