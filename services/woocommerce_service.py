@@ -106,26 +106,27 @@ class WooCommerceService:
                 category_name = "Playmats"
                 filename_prefix = "playmat"
             
-            # Attempt proper WordPress media upload first
+            # Generate enhanced metadata for the image first
+            enhanced_metadata = self.metadata_enhancer.generate_image_metadata(
+                prompt=prompt,
+                user_name=user_name,
+                product_type="atc" if is_artist_trading_card else "playmat",
+                aspect_ratio=aspect_ratio or "16:9"
+            )
+            
+            # Generate enhanced alt text
+            enhanced_alt_text = self.metadata_enhancer.generate_enhanced_alt_text(
+                prompt=prompt,
+                product_type="atc" if is_artist_trading_card else "playmat",
+                aspect_ratio=aspect_ratio or "16:9",
+                user_name=user_name
+            )
+            
+            # Attempt proper WordPress media upload
             images_data = []
             media_upload_success = False
             
             try:
-                # Generate enhanced metadata for the image
-                enhanced_metadata = self.metadata_enhancer.generate_image_metadata(
-                    prompt=prompt,
-                    user_name=user_name,
-                    product_type="atc" if is_artist_trading_card else "playmat",
-                    aspect_ratio=aspect_ratio or "16:9"
-                )
-                
-                # Generate enhanced alt text
-                enhanced_alt_text = self.metadata_enhancer.generate_enhanced_alt_text(
-                    prompt=prompt,
-                    product_type="atc" if is_artist_trading_card else "playmat",
-                    aspect_ratio=aspect_ratio or "16:9",
-                    user_name=user_name
-                )
                 
                 # Attempt synchronous WordPress media upload using enhanced metadata
                 media_result = self._upload_image_to_wordpress_media_sync(
@@ -458,6 +459,223 @@ class WooCommerceService:
         ]
         
         return tags
+
+    def _generate_enhanced_product_tags(self, metadata: Dict[str, Any], user_name: str) -> list:
+        """Generate enhanced product tags using metadata insights"""
+        tags = []
+        
+        # Core product tags
+        if metadata.get('product_type') == 'atc':
+            tags.extend([
+                {"name": "Artist Trading Card"},
+                {"name": "ATC Collectible"},
+                {"name": "Miniature Art"},
+                {"name": "Trading Card Art"}
+            ])
+        else:
+            tags.extend([
+                {"name": "Custom Gaming Playmat"},
+                {"name": "Gaming Accessories"},
+                {"name": "Tabletop Gaming"}
+            ])
+        
+        # Style-based tags
+        detected_style = metadata.get('detected_style')
+        if detected_style:
+            style_tags = {
+                'fantasy': ["Fantasy Art", "Medieval", "Magic"],
+                'sci-fi': ["Science Fiction", "Futuristic", "Space"],
+                'nature': ["Nature Art", "Landscapes", "Wildlife"],
+                'abstract': ["Abstract Art", "Modern Design"],
+                'portrait': ["Character Art", "Portraits"],
+                'animal': ["Animal Art", "Wildlife"],
+                'urban': ["Urban Art", "Architecture"],
+                'vintage': ["Vintage Style", "Retro"],
+                'dark': ["Gothic Art", "Dark Fantasy"],
+                'colorful': ["Vibrant Art", "Colorful Design"]
+            }
+            if detected_style in style_tags:
+                for tag in style_tags[detected_style][:2]:  # Limit to 2 style tags
+                    tags.append({"name": tag})
+        
+        # Color-based tags
+        detected_colors = metadata.get('detected_colors', [])
+        if detected_colors:
+            for color in detected_colors[:2]:  # Limit to 2 color tags
+                tags.append({"name": f"{color.title()} Artwork"})
+        
+        # Mood-based tags
+        detected_mood = metadata.get('detected_mood')
+        if detected_mood:
+            mood_tags = {
+                'peaceful': "Peaceful Art",
+                'dramatic': "Dramatic Art",
+                'mysterious': "Mysterious Art",
+                'joyful': "Joyful Art",
+                'ethereal': "Ethereal Art",
+                'epic': "Epic Art"
+            }
+            if detected_mood in mood_tags:
+                tags.append({"name": mood_tags[detected_mood]})
+        
+        # Creator tag
+        tags.append({"name": f"Created by {user_name}"})
+        
+        # Generic valuable tags
+        tags.extend([
+            {"name": "Unique Design"},
+            {"name": "Custom Artwork"},
+            {"name": "Digital Art"}
+        ])
+        
+        return tags[:12]  # Limit to 12 tags total
+
+    def _generate_enhanced_product_description(self, prompt: str, user_name: str, metadata: Dict[str, Any], image_base64: REDACTED_SECRET = None) -> str:
+        """Generate enhanced product description using metadata insights"""
+        
+        # Add embedded image if provided
+        image_html = ""
+        if image_base64:
+            image_html = f'<img src="data:image/png;base64,{image_base64}" alt="{metadata.get("alt_text", "Custom Gaming Playmat")}" style="max-width: 500px; height: auto; margin: 20px 0; border: 1px solid #ddd; border-radius: 8px;" />'
+        
+        # Extract metadata for enhanced description
+        detected_style = metadata.get('detected_style', '').title() if metadata.get('detected_style') else None
+        detected_colors = metadata.get('detected_colors', [])
+        detected_mood = metadata.get('detected_mood', '').title() if metadata.get('detected_mood') else None
+        detected_subjects = metadata.get('detected_subjects', [])
+        
+        # Build style description
+        style_description = ""
+        if detected_style:
+            style_description = f" featuring {detected_style.lower()} artistry"
+        
+        # Build color description
+        color_description = ""
+        if detected_colors:
+            if len(detected_colors) == 1:
+                color_description = f" with stunning {detected_colors[0]} tones"
+            elif len(detected_colors) >= 2:
+                color_description = f" showcasing {detected_colors[0]} and {detected_colors[1]} color palettes"
+        
+        # Build mood description
+        mood_description = ""
+        if detected_mood:
+            mood_description = f" creating a {detected_mood.lower()} atmosphere"
+        
+        return f"""
+<h2>🎮 Custom Gaming Playmat{style_description}</h2>
+
+{image_html}
+
+<p>This premium gaming playmat brings your creative vision to life{color_description}{mood_description}. Designed for serious gamers who demand both functionality and artistic excellence.</p>
+
+<h3>✨ Product Details:</h3>
+<ul>
+<li><strong>Original Concept:</strong> "{prompt}"</li>
+<li><strong>Created by:</strong> {user_name}</li>
+<li><strong>Size:</strong> 24" x 14" (610mm x 356mm) - Perfect for gaming</li>
+<li><strong>Material:</strong> Premium natural rubber base</li>
+<li><strong>Surface:</strong> Smooth cloth top for optimal card gliding</li>
+<li><strong>Thickness:</strong> 3mm for comfortable gaming sessions</li>
+<li><strong>Edge:</strong> Stitched borders to prevent fraying</li>
+<li><strong>Design:</strong> High-resolution custom artwork</li>
+</ul>
+
+<h3>🎨 Artistic Elements:</h3>
+<ul>
+{"<li><strong>Art Style:</strong> " + detected_style + " aesthetic</li>" if detected_style else ""}
+{"<li><strong>Color Palette:</strong> " + ", ".join(detected_colors) + " tones</li>" if detected_colors else ""}
+{"<li><strong>Mood:</strong> " + detected_mood + " atmosphere</li>" if detected_mood else ""}
+{"<li><strong>Main Elements:</strong> " + ", ".join(detected_subjects[:3]) + "</li>" if detected_subjects else ""}
+<li><strong>Resolution:</strong> Ultra-high definition for crisp detail</li>
+<li><strong>Uniqueness:</strong> One-of-a-kind custom design</li>
+</ul>
+
+<h3>🎯 Perfect For:</h3>
+<ul>
+<li>Trading card games (Magic: The Gathering, Pokemon, Yu-Gi-Oh!)</li>
+<li>Board games and tabletop gaming</li>
+<li>Computer mouse pad for gaming setups</li>
+<li>Desk mat for work or creative spaces</li>
+<li>Collectors of unique gaming accessories</li>
+<li>Anyone who appreciates custom digital art</li>
+</ul>
+
+<p>Transform your gaming experience with this custom playmat that perfectly captures your artistic vision and provides professional-grade gaming surface quality!</p>
+"""
+
+    def _generate_enhanced_atc_description(self, prompt: str, user_name: str, metadata: Dict[str, Any], image_base64: REDACTED_SECRET = None) -> str:
+        """Generate enhanced Artist Trading Card description using metadata insights"""
+        
+        # Add embedded image if provided
+        image_html = ""
+        if image_base64:
+            image_html = f'<img src="data:image/png;base64,{image_base64}" alt="{metadata.get("alt_text", "Custom Artist Trading Card")}" style="max-width: 300px; height: auto; margin: 20px 0; border: 1px solid #ddd; border-radius: 8px;" />'
+        
+        # Extract metadata for enhanced description
+        detected_style = metadata.get('detected_style', '').title() if metadata.get('detected_style') else None
+        detected_colors = metadata.get('detected_colors', [])
+        detected_mood = metadata.get('detected_mood', '').title() if metadata.get('detected_mood') else None
+        detected_subjects = metadata.get('detected_subjects', [])
+        
+        # Build style description
+        style_description = ""
+        if detected_style:
+            style_description = f" in {detected_style.lower()} style"
+        
+        # Build color description
+        color_description = ""
+        if detected_colors:
+            if len(detected_colors) == 1:
+                color_description = f" with beautiful {detected_colors[0]} tones"
+            elif len(detected_colors) >= 2:
+                color_description = f" featuring {detected_colors[0]} and {detected_colors[1]} colors"
+        
+        return f"""
+<h2>🎨 Custom Artist Trading Card{style_description}</h2>
+
+{image_html}
+
+<p>This unique Artist Trading Card showcases custom artwork{color_description}, created in the beloved 2.5" x 3.5" format treasured by collectors worldwide.</p>
+
+<h3>✨ Product Details:</h3>
+<ul>
+<li><strong>Original Concept:</strong> "{prompt}"</li>
+<li><strong>Created by:</strong> {user_name}</li>
+<li><strong>Size:</strong> 2.5" x 3.5" (64mm x 89mm) - Standard ATC dimensions</li>
+<li><strong>Material:</strong> Premium 350gsm cardstock</li>
+<li><strong>Finish:</strong> Smooth matte finish for optimal artwork display</li>
+<li><strong>Orientation:</strong> Portrait format (9:16 aspect ratio)</li>
+<li><strong>Quality:</strong> Museum-grade printing for lasting beauty</li>
+</ul>
+
+<h3>🎨 Artistic Details:</h3>
+<ul>
+{"<li><strong>Art Style:</strong> " + detected_style + " aesthetic</li>" if detected_style else ""}
+{"<li><strong>Color Scheme:</strong> " + ", ".join(detected_colors) + " palette</li>" if detected_colors else ""}
+{"<li><strong>Atmosphere:</strong> " + detected_mood + " mood</li>" if detected_mood else ""}
+{"<li><strong>Featured Elements:</strong> " + ", ".join(detected_subjects[:3]) + "</li>" if detected_subjects else ""}
+<li><strong>Resolution:</strong> High-definition for crisp miniature detail</li>
+<li><strong>Uniqueness:</strong> One-of-a-kind custom creation</li>
+</ul>
+
+<h3>🎯 Perfect For:</h3>
+<ul>
+<li>Artist Trading Card collectors and enthusiasts</li>
+<li>Art lovers seeking miniature masterpieces</li>
+<li>Trading card game players wanting unique artwork</li>
+<li>Gift giving for creative individuals</li>
+<li>Anyone who appreciates the ATC art tradition</li>
+<li>Collectors of custom digital art</li>
+</ul>
+
+<h3>📚 About Artist Trading Cards:</h3>
+<p>Artist Trading Cards represent a unique art form where creativity meets collectibility. These 2.5" x 3.5" miniature canvases have connected artists worldwide since the 1990s, fostering a global community of art exchange and appreciation.</p>
+
+<p>This custom ATC bridges traditional collecting culture with modern digital artistry, creating a piece that honors both the classic ATC tradition and contemporary creative innovation.</p>
+
+<p>Add this distinctive piece to your collection and experience the magic of miniature art that captures your personal creative vision!</p>
+"""
 
     def _generate_sku(self, user_name: str) -> str:
         """Generate SKU based on username with increment"""
