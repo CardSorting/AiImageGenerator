@@ -57,15 +57,16 @@ class WooCommerceService:
         else:
             logger.info("WordPress media upload will use fallback method")
 
-    async def sync_image_as_product(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int) -> Optional[Dict[str, Any]]:
+    async def sync_image_as_product(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int, aspect_ratio: str = None) -> Optional[Dict[str, Any]]:
         """
-        Sync generated image to WooCommerce as a playmat product
+        Sync generated image to WooCommerce as a product
         
         Args:
             image_bytes: Generated image data
             prompt: Original image prompt
             user_name: Discord user name
             user_id: Discord user ID
+            aspect_ratio: Image aspect ratio (determines product type)
             
         Returns:
             Dictionary with product info or None if failed
@@ -73,20 +74,32 @@ class WooCommerceService:
         try:
             # Run the sync in a thread to avoid blocking
             loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(None, self._sync_image_sync, image_bytes, prompt, user_name, user_id)
+            result = await loop.run_in_executor(None, self._sync_image_sync, image_bytes, prompt, user_name, user_id, aspect_ratio)
             return result
         except Exception as e:
             logger.error(f"Error syncing image to WooCommerce: {e}")
             return None
 
-    def _sync_image_sync(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int) -> Optional[Dict[str, Any]]:
+    def _sync_image_sync(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int, aspect_ratio: str = None) -> Optional[Dict[str, Any]]:
         """Synchronous image sync to WooCommerce with proper image handling"""
         try:
-            # Generate product name without timestamp
-            product_name = f"Custom Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''}"
+            # Determine product type based on aspect ratio
+            is_artist_trading_card = aspect_ratio == "9:16"
             
-            # Generate SKU based on username with increment
-            product_sku = self._generate_sku(user_name)
+            if is_artist_trading_card:
+                # Artist Trading Card product
+                product_name = f"Custom Artist Trading Card - {prompt[:40]}{'...' if len(prompt) > 40 else ''}"
+                product_sku = self._generate_atc_sku(user_name)
+                product_price = "8.99"
+                category_name = "Artist Trading Cards"
+                filename_prefix = "atc"
+            else:
+                # Standard playmat product
+                product_name = f"Custom Art Playmat - {prompt[:50]}{'...' if len(prompt) > 50 else ''}"
+                product_sku = self._generate_sku(user_name)
+                product_price = "34.99"
+                category_name = "Playmats"
+                filename_prefix = "playmat"
             
             # Attempt proper WordPress media upload first
             images_data = []
@@ -96,9 +109,9 @@ class WooCommerceService:
                 # Attempt synchronous WordPress media upload using requests directly
                 media_result = self._upload_image_to_wordpress_media_sync(
                     image_bytes=image_bytes,
-                    filename=f"playmat_{product_sku}.png",
-                    alt_text=f"Custom Playmat: {prompt[:100]}",
-                    title=f"Playmat {product_sku}"
+                    filename=f"{filename_prefix}_{product_sku}.png",
+                    alt_text=f"Custom {category_name.rstrip('s')}: {prompt[:100]}",
+                    title=f"{category_name.rstrip('s')} {product_sku}"
                 )
                 
                 if media_result:
@@ -118,22 +131,28 @@ class WooCommerceService:
             
             # Generate product description (without embedded base64 if media upload succeeded)
             if media_upload_success:
-                product_description = self._generate_product_description(prompt, user_name)
+                if is_artist_trading_card:
+                    product_description = self._generate_atc_product_description(prompt, user_name)
+                else:
+                    product_description = self._generate_product_description(prompt, user_name)
             else:
                 # Fallback to embedded base64 image in description
                 image_base64 = base64.b64encode(image_bytes).decode('utf-8')
-                product_description = self._generate_product_description(prompt, user_name, image_base64)
+                if is_artist_trading_card:
+                    product_description = self._generate_atc_product_description(prompt, user_name, image_base64)
+                else:
+                    product_description = self._generate_product_description(prompt, user_name, image_base64)
             
             # Create product data (with or without image)
             product_data = {
                 "name": product_name,
                 "sku": product_sku,
                 "type": "simple",
-                "regular_price": "34.99",
+                "regular_price": product_price,
                 "description": product_description,
-                "short_description": f"Unique custom playmat featuring: '{prompt[:100]}{'...' if len(prompt) > 100 else ''}'",
+                "short_description": f"Unique custom {category_name.rstrip('s').lower()} featuring: '{prompt[:100]}{'...' if len(prompt) > 100 else ''}'",
                 "categories": [
-                    {"name": "Playmats"}
+                    {"name": category_name}
                 ],
                 "tags": self._generate_product_tags(user_name, user_id),
                 "images": images_data,
@@ -360,6 +379,52 @@ class WooCommerceService:
 <li>Collectors of unique gaming accessories</li>
 </ul>
 
+<p>Experience gaming like never before with this custom playmat that reflects your unique artistic vision!</p>
+"""
+
+    def _generate_atc_product_description(self, prompt: str, user_name: str, image_base64: REDACTED_SECRET = None) -> str:
+        """Generate detailed Artist Trading Card product description with optional embedded image"""
+        
+        # Add embedded image if provided
+        image_html = ""
+        if image_base64:
+            image_html = f'<img src="data:image/png;base64,{image_base64}" alt="Custom Artist Trading Card Design" style="max-width: 300px; height: auto; margin: 20px 0; border: 1px solid #ddd; border-radius: 8px;" />'
+        
+        return f"""
+<h2>🎨 Custom Artist Trading Card</h2>
+
+{image_html}
+
+<p>This unique Artist Trading Card (ATC) features custom artwork created from your creative vision in the traditional 2.5" x 3.5" format beloved by collectors worldwide.</p>
+
+<h3>✨ Product Details:</h3>
+<ul>
+<li><strong>Original Concept:</strong> "{prompt}"</li>
+<li><strong>Created by:</strong> {user_name}</li>
+<li><strong>Size:</strong> 2.5" x 3.5" (64mm x 89mm) - Standard ATC dimensions</li>
+<li><strong>Material:</strong> Premium 350gsm cardstock</li>
+<li><strong>Finish:</strong> Smooth matte finish for optimal artwork display</li>
+<li><strong>Orientation:</strong> Portrait format (9:16 aspect ratio)</li>
+<li><strong>Uniqueness:</strong> One-of-a-kind custom digital artwork</li>
+</ul>
+
+<h3>🎯 Perfect For:</h3>
+<ul>
+<li>Artist Trading Card collectors and enthusiasts</li>
+<li>Art lovers seeking miniature masterpieces</li>
+<li>Trading card game players wanting unique artwork</li>
+<li>Gift giving for creative individuals</li>
+<li>Anyone who appreciates the ATC art tradition</li>
+</ul>
+
+<h3>📚 About Artist Trading Cards:</h3>
+<p>Artist Trading Cards represent a unique art form where creativity meets collectibility. Measuring exactly 2.5" x 3.5", ATCs have been traded among artists worldwide since the 1990s, creating a global community of art exchange and appreciation.</p>
+
+<p>This custom ATC combines traditional collecting appeal with modern digital art generation, creating a bridge between classic ATC culture and contemporary creative technology.</p>
+
+<p>Add this unique piece to your collection and experience the joy of miniature art that captures your creative vision!</p>
+"""
+
 <h3>🌟 Why Choose This Playmat:</h3>
 <p>Each playmat is a unique piece of digital art, created through advanced design technology. No two are exactly alike, making this a truly special addition to your gaming collection.</p>
 
@@ -420,6 +485,50 @@ class WooCommerceService:
             REDACTED_SECRETf"Error generating SKU, using fallback: {e}")
             timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
             return f"{clean_username}{timestamp[-6:]}"
+
+    def _generate_atc_sku(self, user_name: str) -> str:
+        """Generate Artist Trading Card SKU based on username with increment"""
+        # Clean username for SKU (remove special characters, limit length)
+        clean_username = ''.join(c for c in user_name if c.isalnum())[:8].upper()
+        if not clean_username:
+            clean_username = "USER"
+        
+        try:
+            # Search for existing ATC products with similar SKUs to find the next increment
+            response = self.wcapi.get("products", params={
+                "search": f"ATC{clean_username}",
+                "per_page": 100,
+                "orderby": "date",
+                "order": "desc"
+            })
+            
+            increment = 1
+            if response.status_code == 200:
+                products = response.json()
+                # Find the highest increment for this username
+                for product in products:
+                    sku = product.get('sku', '')
+                    if sku.startswith(f"ATC{clean_username}"):
+                        # Extract increment number from SKU format: ATCUSERNAME001, ATCUSERNAME002, etc.
+                        try:
+                            increment_part = sku[len(f"ATC{clean_username}"):]
+                            if increment_part.isdigit():
+                                current_increment = int(increment_part)
+                                if current_increment >= increment:
+                                    increment = current_increment + 1
+                        except (ValueError, IndexError):
+                            continue
+            
+            # Format ATC SKU with zero-padded increment
+            sku = f"ATC{clean_username}{increment:03d}"
+            logger.info(f"Generated ATC SKU for {user_name}: {sku}")
+            return sku
+            
+        except Exception as e:
+            # Fallback to timestamp-based SKU if API call fails
+            REDACTED_SECRETf"Error generating ATC SKU, using fallback: {e}")
+            timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+            return f"ATC{clean_username}{timestamp[-6:]}"
 
     def test_connection(self) -> bool:
         """Test WooCommerce API connection"""
