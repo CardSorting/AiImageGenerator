@@ -1,11 +1,13 @@
 """
 Button Operation Manager
 Centralized management for all button operations with collision prevention
+Uses existing ProductCategoryMappingService for proper separation of concerns
 """
 
 import logging
 from typing import Dict, Any, Optional
 from datetime import datetime, timedelta
+from services.woocommerce.product_category_mapping_service import ProductCategoryMappingService
 
 logger = logging.getLogger(__name__)
 
@@ -14,9 +16,11 @@ class ButtonOperationManager:
     
     def __init__(self, image_service=None):
         self.image_service = image_service
+        self.product_mapping_service = ProductCategoryMappingService()
         self.active_operations: Dict[str, Dict[str, Any]] = {}
         self.operation_history: Dict[str, list] = {}
         self.cooldown_period = timedelta(seconds=5)  # 5-second cooldown between operations
+        logger.info("Button operation manager initialized with product category mapping service")
         
     def _generate_operation_key(self, user_id: int, product_type: str) -> str:
         """Generate unique operation key"""

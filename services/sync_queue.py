@@ -1,12 +1,14 @@
 """
 Asynchronous queue service for WooCommerce syncing with SEO queue integration
 Prevents race conditions and separates SEO optimization from WooCommerce sync
+Now uses ProductCategoryMappingService for proper product type handling
 """
 import asyncio
 import logging
 from typing import Dict, Any, Optional
 from dataclasses import dataclass
 from datetime import datetime
+from .woocommerce.product_category_mapping_service import ProductCategoryMappingService
 
 logger = logging.getLogger(__name__)
 
