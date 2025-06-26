@@ -9,6 +9,7 @@ import base64
 import io
 from datetime import datetime
 from .wordpress_media_service import WordPressMediaService
+from utils.metadata_enhancer import ImageMetadataEnhancer
 
 logger = logging.getLogger(__name__)
 
@@ -51,11 +52,15 @@ class WooCommerceService:
             consumer_secret=consumer_secret
         )
         
+        # Initialize enhanced metadata generator
+        self.metadata_enhancer = ImageMetadataEnhancer()
+        
         logger.info(f"WooCommerce service initialized for {store_url}")
         if wp_username and wp_password:
             logger.info("WordPress media upload capability enabled")
         else:
             logger.info("WordPress media upload will use fallback method")
+        logger.info("Enhanced image metadata generation enabled")
 
     async def sync_image_as_product(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int, aspect_ratio: str = None) -> Optional[Dict[str, Any]]:
         """
@@ -106,42 +111,60 @@ class WooCommerceService:
             media_upload_success = False
             
             try:
-                # Attempt synchronous WordPress media upload using requests directly
+                # Generate enhanced metadata for the image
+                enhanced_metadata = self.metadata_enhancer.generate_image_metadata(
+                    prompt=prompt,
+                    user_name=user_name,
+                    product_type="atc" if is_artist_trading_card else "playmat",
+                    aspect_ratio=aspect_ratio or "16:9"
+                )
+                
+                # Generate enhanced alt text
+                enhanced_alt_text = self.metadata_enhancer.generate_enhanced_alt_text(
+                    prompt=prompt,
+                    product_type="atc" if is_artist_trading_card else "playmat",
+                    aspect_ratio=aspect_ratio or "16:9",
+                    user_name=user_name
+                )
+                
+                # Attempt synchronous WordPress media upload using enhanced metadata
                 media_result = self._upload_image_to_wordpress_media_sync(
                     image_bytes=image_bytes,
                     filename=f"{filename_prefix}_{product_sku}.png",
-                    alt_text=f"Custom {category_name.rstrip('s')}: {prompt[:100]}",
-                    title=f"{category_name.rstrip('s')} {product_sku}"
+                    alt_text=enhanced_alt_text,
+                    title=enhanced_metadata['title']
                 )
                 
                 if media_result:
-                    # Successfully uploaded to WordPress media library
+                    # Successfully uploaded to WordPress media library with enhanced metadata
                     images_data = [{
                         'id': media_result['id'],
                         'src': media_result['url'],
-                        'name': media_result['title'],
-                        'alt': media_result['alt_text']
+                        'name': enhanced_metadata['title'],
+                        'alt': enhanced_alt_text
                     }]
                     media_upload_success = True
-                    logger.info(f"Successfully uploaded image to WordPress media library: {media_result['id']}")
+                    logger.info(f"Successfully uploaded image with enhanced metadata to WordPress media library: {media_result['id']}")
+                    logger.info(f"Enhanced alt text: {enhanced_alt_text[:100]}...")
+                    logger.info(f"Detected style: {enhanced_metadata.get('detected_style', 'none')}, colors: {enhanced_metadata.get('detected_colors', [])}")
                     
             except Exception as media_error:
                 REDACTED_SECRETf"WordPress media upload failed: {media_error}")
                 logger.info("Proceeding without image upload")
             
-            # Generate product description (without embedded base64 if media upload succeeded)
+            # Generate enhanced product description using metadata insights
             if media_upload_success:
                 if is_artist_trading_card:
-                    product_description = self._generate_atc_product_description(prompt, user_name)
+                    product_description = self._generate_enhanced_atc_description(prompt, user_name, enhanced_metadata)
                 else:
-                    product_description = self._generate_product_description(prompt, user_name)
+                    product_description = self._generate_enhanced_product_description(prompt, user_name, enhanced_metadata)
             else:
-                # Fallback to embedded base64 image in description
+                # Fallback to embedded base64 image in description with enhanced metadata
                 image_base64 = base64.b64encode(image_bytes).decode('utf-8')
                 if is_artist_trading_card:
-                    product_description = self._generate_atc_product_description(prompt, user_name, image_base64)
+                    product_description = self._generate_enhanced_atc_description(prompt, user_name, enhanced_metadata, image_base64)
                 else:
-                    product_description = self._generate_product_description(prompt, user_name, image_base64)
+                    product_description = self._generate_enhanced_product_description(prompt, user_name, enhanced_metadata, image_base64)
             
             # Create product data (with or without image)
             product_data = {
@@ -154,7 +177,7 @@ class WooCommerceService:
                 "categories": [
                     {"name": category_name}
                 ],
-                "tags": self._generate_product_tags(user_name, user_id),
+                "tags": self._generate_enhanced_product_tags(enhanced_metadata, user_name),
                 "images": images_data,
                 "manage_stock": True,
                 "stock_quantity": 1,
