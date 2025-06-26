@@ -192,7 +192,11 @@ class ImageGenerator:
                 image = image_data.image
                 logger.info(f"Image type: {type(image)}")
                 
-                if isinstance(image, bytes):
+                # Check for image_bytes attribute first (Google Genai Image objects)
+                if hasattr(image, 'image_bytes') and image.image_bytes:
+                    logger.info("Found image data in image_bytes attribute")
+                    return image.image_bytes
+                elif isinstance(image, bytes):
                     # Already in bytes format
                     return image
                 elif hasattr(image, 'read'):
@@ -357,7 +361,11 @@ class ImageGenerator:
                     logger.info(f"Image type: {type(image)}")
                     logger.info(f"Image attributes: {dir(image)}")
                     
-                    if isinstance(image, bytes):
+                    # Check for image_bytes attribute first (Google Genai Image objects)
+                    if hasattr(image, 'image_bytes') and image.image_bytes:
+                        logger.info("Found image data in image_bytes attribute")
+                        return image.image_bytes
+                    elif isinstance(image, bytes):
                         # Already in bytes format
                         return image
                     elif hasattr(image, 'read'):
