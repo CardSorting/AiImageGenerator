@@ -151,15 +151,21 @@ Return ONLY valid JSON with these exact keys:
             )
             
             if response and response.text:
-                return json.loads(response.text)
+                # Try to parse JSON with robust error handling
+                try:
+                    return json.loads(response.text)
+                except json.JSONDecodeError as e:
+                    REDACTED_SECRETf"Gemini returned malformed JSON: {e}")
+                    logger.info("Using fallback SEO content instead")
+                    return self._get_fallback_seo_content(product_type, original_prompt)
             else:
-                raise ValueError("Empty response from Gemini AI")
+                REDACTED_SECRET"Empty response from Gemini AI, using fallback")
+                return self._get_fallback_seo_content(product_type, original_prompt)
                 
         except json.JSONDecodeError as e:
             logger.error(f"Failed to parse Gemini response as JSON: {e}")
-            if 'response' in locals() and response:
-                logger.error(f"Raw response: {response.text}")
-            raise
+            # Return fallback instead of crashing
+            return self._get_fallback_seo_content(product_type, original_prompt)
         except Exception as e:
             logger.error(f"Gemini API error: {e}")
             raise
@@ -207,6 +213,64 @@ Return ONLY valid JSON with these exact keys:
             context_parts.append(f"Market Context: {product_contexts[product_type]}")
         
         return "\n".join(context_parts)
+    
+    def _fix_malformed_json(self, json_text: str) -> str:
+        """Attempt to fix common JSON malformation issues"""
+        try:
+            # Fix unescaped quotes in strings
+            import re
+            
+            # Find the long_description field and properly escape its content
+            pattern = r'"long_description":\s*"([^"]*(?:\\.[^"]*)*)"'
+            
+            def escape_content(match):
+                content = match.group(1)
+                # Properly escape quotes and newlines
+                content = content.replace('\\', '\\\\')
+                content = content.replace('"', '\\"')
+                content = content.replace('\n', '\\n')
+                content = content.replace('\r', '\\r')
+                content = content.replace('\t', '\\t')
+                return f'"long_description": "{content}"'
+            
+            # Try to fix the JSON
+            fixed = re.sub(pattern, escape_content, json_text, flags=re.DOTALL)
+            return fixed
+            
+        except Exception as e:
+            REDACTED_SECRETf"Failed to fix malformed JSON: {e}")
+            return json_text
+    
+    def _get_fallback_seo_content(self, product_type: str, original_prompt: str) -> Dict[str, Any]:
+        """Generate fallback SEO content when Gemini parsing fails"""
+        
+        # Product-specific fallback content
+        fallback_templates = {
+            "playmat": {
+                "title": f"Custom Gaming Playmat - {original_prompt[:30]}",
+                "short_description": "Premium custom gaming playmat with high-quality rubber base and smooth cloth surface for optimal gaming experience.",
+                "long_description": f"<h3>Premium Custom Gaming Playmat</h3><p>Experience superior gaming with our custom playmat featuring original artwork inspired by '{original_prompt}'. Built with professional-grade materials including a non-slip rubber base and smooth cloth surface.</p>",
+                "meta_keywords": ["gaming playmat", "custom playmat", "tabletop gaming", "card game mat", "rubber base playmat"],
+                "product_tags": [{"name": "Gaming Playmat"}, {"name": "Custom Art"}, {"name": "High Quality"}],
+                "alt_text": f"Custom gaming playmat design featuring {original_prompt}",
+                "seo_slug": f"custom-gaming-playmat-{original_prompt.lower().replace(' ', '-')[:30]}"
+            },
+            "atc": {
+                "title": f"Artist Trading Card - {original_prompt[:35]}",
+                "short_description": "Premium artist trading card featuring original custom artwork. Perfect for collectors and trading card enthusiasts.",
+                "long_description": f"<h3>Premium Artist Trading Card</h3><p>Collectible artist trading card with original artwork inspired by '{original_prompt}'. High-quality print on premium cardstock.</p>",
+                "meta_keywords": ["artist trading card", "ATC", "collectible card", "custom art card"],
+                "product_tags": [{"name": "Artist Trading Card"}, {"name": "Collectible"}, {"name": "Custom Art"}],
+                "alt_text": f"Artist trading card featuring {original_prompt}",
+                "seo_slug": f"artist-trading-card-{original_prompt.lower().replace(' ', '-')[:30]}"
+            }
+        }
+        
+        # Get template for product type or use playmat as default
+        template = fallback_templates.get(product_type, fallback_templates["playmat"])
+        
+        logger.info(f"Using fallback SEO content for {product_type}")
+        return template
     
     def _generate_fallback_seo(self, product_type: str, original_prompt: str) -> Dict[str, Any]:
         """Generate basic SEO content as fallback when AI fails"""
