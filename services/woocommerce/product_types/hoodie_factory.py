@@ -14,14 +14,14 @@ class HoodieFactory(BaseProductFactory):
     def __init__(self):
         """Initialize hoodie factory with specialized configuration"""
         self._config = ProductConfiguration(
-            name="Custom Design Hoodie",
+            name="Premium Custom Art Hoodie",
             price="39.99",
-            category="hoodies",
+            category="Custom Hoodies",
             filename_prefix="custom_hoodie",
             sku_prefix="HOODIE",
-            description_template="Premium quality custom {category} featuring your unique design: {prompt}",
-            short_description_template="Custom {category} with unique artwork",
-            max_name_length=45,
+            description_template="Premium quality custom hoodie with unique artwork design printed on comfortable cotton blend fabric with drawstring hood",
+            short_description_template="Custom printed hoodie with unique artwork on premium cotton blend fabric with drawstring hood",
+            max_name_length=55,
             stock_quantity=30,
             shipping_class="standard"
         )

@@ -14,14 +14,14 @@ class SweatshirtFactory(BaseProductFactory):
     def __init__(self):
         """Initialize sweatshirt factory with specialized configuration"""
         self._config = ProductConfiguration(
-            name="Custom Design Sweatshirt",
+            name="Premium Custom Art Sweatshirt",
             price="34.99",
-            category="sweatshirts",
+            category="Custom Sweatshirts",
             filename_prefix="custom_sweatshirt",
             sku_prefix="SWEAT",
-            description_template="Premium quality custom {category} featuring your unique design: {prompt}",
-            short_description_template="Custom {category} with unique artwork",
-            max_name_length=45,
+            description_template="Premium quality custom sweatshirt with unique artwork design printed on comfortable cotton-polyester blend fabric",
+            short_description_template="Custom printed sweatshirt with unique artwork on premium cotton-polyester blend fabric",
+            max_name_length=55,
             stock_quantity=25,
             shipping_class="standard"
         )

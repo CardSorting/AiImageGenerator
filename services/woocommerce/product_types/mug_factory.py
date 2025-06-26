@@ -14,14 +14,14 @@ class MugFactory(BaseProductFactory):
     def __init__(self):
         """Initialize mug factory with specialized configuration"""
         self._config = ProductConfiguration(
-            name="Custom Design Coffee Mug",
+            name="Premium Custom Art Coffee Mug",
             price="18.99",
-            category="drinkware",
+            category="Custom Drinkware",
             filename_prefix="custom_mug",
             sku_prefix="MUG",
-            description_template="Premium quality custom {category} featuring your unique design: {prompt}",
-            short_description_template="Custom {category} with unique artwork",
-            max_name_length=40,
+            description_template="Premium quality ceramic coffee mug with unique artwork design, dishwasher safe and microwave safe for daily use",
+            short_description_template="Custom printed ceramic coffee mug with unique artwork, dishwasher and microwave safe",
+            max_name_length=50,
             stock_quantity=35,
             shipping_class="standard"
         )

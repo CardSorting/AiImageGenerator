@@ -14,14 +14,14 @@ class PhoneCaseFactory(BaseProductFactory):
     def __init__(self):
         """Initialize phone case factory with specialized configuration"""
         self._config = ProductConfiguration(
-            name="Custom Design Phone Case",
+            name="Premium Custom Art Phone Case",
             price="19.99",
-            category="phone-accessories",
+            category="Custom Phone Accessories",
             filename_prefix="custom_phone_case",
             sku_prefix="PHONE",
-            description_template="Premium quality custom {category} featuring your unique design: {prompt}",
-            short_description_template="Custom {category} with unique artwork",
-            max_name_length=40,
+            description_template="Premium quality custom phone case with unique artwork design, durable protection with anti-scratch coating",
+            short_description_template="Custom printed phone case with unique artwork, durable protection and anti-scratch coating",
+            max_name_length=50,
             stock_quantity=25,
             shipping_class="standard"
         )

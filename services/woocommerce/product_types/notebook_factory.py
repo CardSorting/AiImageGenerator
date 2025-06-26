@@ -14,14 +14,14 @@ class NotebookFactory(BaseProductFactory):
     def __init__(self):
         """Initialize notebook factory with specialized configuration"""
         self._config = ProductConfiguration(
-            name="Custom Design Notebook",
+            name="Premium Custom Art Notebook",
             price="16.99",
-            category="stationery",
+            category="Custom Stationery",
             filename_prefix="custom_notebook",
             sku_prefix="NOTEBOOK",
-            description_template="Premium quality custom {category} featuring your unique design: {prompt}",
-            short_description_template="Custom {category} with unique artwork",
-            max_name_length=40,
+            description_template="Premium quality custom notebook with unique artwork design, 120 lined pages with spiral binding for professional use",
+            short_description_template="Custom printed notebook with unique artwork, 120 lined pages with spiral binding",
+            max_name_length=50,
             stock_quantity=40,
             shipping_class="standard"
         )

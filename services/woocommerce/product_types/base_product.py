@@ -134,6 +134,15 @@ class BaseProductFactory(ABC):
         seo_service = self._get_seo_service()
         if seo_service:
             try:
+                # Check if we're already in an async context
+                try:
+                    current_loop = asyncio.get_running_loop()
+                    REDACTED_SECRET"Already in async context, skipping SEO optimization to avoid conflicts")
+                    return {}
+                except RuntimeError:
+                    # No running loop, safe to create one
+                    pass
+                
                 # Run async SEO optimization in sync context
                 loop = asyncio.new_event_loop()
                 asyncio.set_event_loop(loop)
@@ -146,6 +155,7 @@ class BaseProductFactory(ABC):
                             price=price
                         )
                     )
+                    logger.info(f"Generated SEO content for {self.get_product_type_key()}")
                     return seo_content
                 finally:
                     loop.close()

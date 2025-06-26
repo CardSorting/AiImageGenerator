@@ -14,14 +14,14 @@ class ShirtFactory(BaseProductFactory):
     def __init__(self):
         """Initialize shirt factory with specialized configuration"""
         self._config = ProductConfiguration(
-            name="Custom Design T-Shirt",
+            name="Premium Custom Art T-Shirt",
             price="24.99",
-            category="t-shirts",
+            category="Custom T-Shirts",
             filename_prefix="custom_shirt",
             sku_prefix="SHIRT",
-            description_template="Premium quality custom {category} featuring your unique design: {prompt}",
-            short_description_template="Custom {category} with unique artwork",
-            max_name_length=45,
+            description_template="Premium quality custom t-shirt with unique artwork design printed on comfortable cotton blend fabric",
+            short_description_template="Custom printed t-shirt with unique artwork on premium cotton blend fabric",
+            max_name_length=55,
             stock_quantity=50,
             shipping_class="standard"
         )

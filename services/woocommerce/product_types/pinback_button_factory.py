@@ -14,14 +14,14 @@ class PinbackButtonFactory(BaseProductFactory):
     def __init__(self):
         """Initialize pinback button factory with specialized configuration"""
         self._config = ProductConfiguration(
-            name="Custom Design Pinback Button",
+            name="Premium Custom Art Pinback Button",
             price="8.99",
-            category="accessories",
+            category="Custom Accessories",
             filename_prefix="custom_pin",
             sku_prefix="PIN",
-            description_template="Premium quality custom {category} featuring your unique design: {prompt}",
-            short_description_template="Custom {category} with unique artwork",
-            max_name_length=35,
+            description_template="Premium quality custom pinback button with unique artwork design, 1.25 inch diameter with mylar protective coating",
+            short_description_template="Custom printed pinback button with unique artwork, 1.25 inch with protective coating",
+            max_name_length=50,
             stock_quantity=100,
             shipping_class="standard"
         )
