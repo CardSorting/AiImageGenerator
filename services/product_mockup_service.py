@@ -14,53 +14,34 @@ logger = logging.getLogger(__name__)
 
 class ProductMockupService:
     """
-    Service for generating product mockups based on product categories
-    Provides extensible architecture for different product types and mockup styles
+    Registry-based service for generating product mockups
+    Complete separation of concerns with extensible architecture
     """
     
     def __init__(self, editing_service):
         """
-        Initialize the product mockup service
+        Initialize the product mockup service with registry architecture
         
         Args:
             editing_service: FLUX.1 Kontext editing service for image manipulation
         """
         self.editing_service = editing_service
-        self.mockup_generators = {}
-        self._register_default_generators()
+        self.registry = get_mockup_registry()
+        self._initialize_generators()
     
-    def _register_default_generators(self):
-        """Register default mockup generators for each product category"""
+    def _initialize_generators(self):
+        """Initialize and register all specialized generators"""
         if not self.editing_service:
             REDACTED_SECRET"No editing service available - mockup generation disabled")
             return
         
-        # Playmat mockup generators
-        self.register_generator("16:9", "playmat", [
-            PlaymatProductShowcaseMockup(self.editing_service),
-            PlaymatLifestyleMockup(self.editing_service)
-        ])
+        # Register all specialized generators using the factory
+        GeneratorFactory.register_all_generators(self.registry, self.editing_service)
         
-        # Artist Trading Card mockup generators
-        self.register_generator("9:16", "atc", [
-            ATCProductShowcaseMockup(self.editing_service),
-            ATCCollectionMockup(self.editing_service)
-        ])
-        
-        logger.info(f"Registered mockup generators for {len(self.mockup_generators)} product categories")
-    
-    def register_generator(self, aspect_ratio: str, product_category: str, generators: List[BaseMockupGenerator]):
-        """
-        Register mockup generators for a specific product category
-        
-        Args:
-            aspect_ratio: Image aspect ratio (e.g., "16:9", "9:16")
-            product_category: Product category (e.g., "playmat", "atc")
-            generators: List of mockup generators for this category
-        """
-        key = f"{aspect_ratio}_{product_category}"
-        self.mockup_generators[key] = generators
-        logger.info(f"Registered {len(generators)} generators for {product_category} ({aspect_ratio})")
+        # Log registry statistics
+        stats = self.registry.get_registry_stats()
+        logger.info(f"Mockup service initialized with {stats['total_generators']} generators")
+        logger.info(f"Supporting {stats['supported_categories']} categories and {stats['supported_aspect_ratios']} aspect ratios")
     
     def get_available_mockup_types(self, aspect_ratio: str, product_category: str) -> List[str]:
         """
@@ -73,9 +54,17 @@ class ProductMockupService:
         Returns:
             List of mockup type display names
         """
-        key = f"{aspect_ratio}_{product_category}"
-        generators = self.mockup_generators.get(key, [])
-        return [gen.get_display_name() for gen in generators]
+        try:
+            category_enum = ProductCategory(product_category)
+            aspect_enum = AspectRatio(aspect_ratio)
+            
+            generators = self.registry.get_compatible_generators(category_enum, aspect_enum)
+            return [gen.get_display_name() for gen in generators]
+            
+        except ValueError:
+            # Fallback for unknown categories/aspect ratios
+            REDACTED_SECRETf"Unknown category {product_category} or aspect ratio {aspect_ratio}")
+            return []
     
     async def generate_mockups(self, base_image_bytes: bytes, original_prompt: str, 
                              user_name: str, user_id: int, aspect_ratio: str) -> List[Dict]:
@@ -98,11 +87,26 @@ class ProductMockupService:
             REDACTED_SECRET"No editing service available for mockup generation")
             return mockups
         
-        # Determine product category from aspect ratio
+        # Create mockup context
         product_category = self._get_product_category(aspect_ratio)
-        key = f"{aspect_ratio}_{product_category}"
+        context = MockupContext(
+            base_image_bytes=base_image_bytes,
+            original_prompt=original_prompt,
+            user_name=user_name,
+            user_id=user_id,
+            aspect_ratio=aspect_ratio,
+            product_category=product_category
+        )
         
-        generators = self.mockup_generators.get(key, [])
+        # Get compatible generators
+        try:
+            category_enum = ProductCategory(product_category)
+            aspect_enum = AspectRatio(aspect_ratio)
+            generators = self.registry.get_compatible_generators(category_enum, aspect_enum)
+        except ValueError:
+            # Fallback to general category
+            logger.info(f"Using general category for unknown aspect ratio {aspect_ratio}")
+            generators = self.registry.get_generators_for_category(ProductCategory.GENERAL)
         
         if not generators:
             logger.info(f"No mockup generators available for {product_category} ({aspect_ratio})")
@@ -113,7 +117,7 @@ class ProductMockupService:
         # Generate mockups concurrently for better performance
         import asyncio
         tasks = [
-            gen.generate_mockup(base_image_bytes, original_prompt, user_name, user_id)
+            gen.generate_mockup(context)
             for gen in generators
         ]
         
@@ -144,24 +148,57 @@ class ProductMockupService:
             Product category identifier
         """
         category_mapping = {
-            "16:9": "playmat",
-            "9:16": "atc",
-            "1:1": "general"
+            "16:9": ProductCategory.PLAYMAT.value,
+            "21:9": ProductCategory.PLAYMAT.value,  # Ultrawide also maps to playmat
+            "9:16": ProductCategory.ATC.value,
+            "1:1": ProductCategory.STICKER.value,   # Square for stickers
+            "4:3": ProductCategory.POSTER.value     # Standard for posters
         }
-        return category_mapping.get(aspect_ratio, "general")
+        return category_mapping.get(aspect_ratio, ProductCategory.GENERAL.value)
     
-    def add_custom_generator(self, aspect_ratio: str, product_category: str, generator: BaseMockupGenerator):
+    def add_custom_generator(self, generator):
         """
         Add a custom mockup generator for extensibility
         
         Args:
-            aspect_ratio: Image aspect ratio
-            product_category: Product category
-            generator: Custom mockup generator instance
+            generator: Custom mockup generator instance implementing MockupGeneratorInterface
         """
-        key = f"{aspect_ratio}_{product_category}"
-        if key not in self.mockup_generators:
-            self.mockup_generators[key] = []
+        self.registry.register_generator(generator)
+        logger.info(f"Added custom generator {generator.get_generator_id()}")
+    
+    def remove_generator(self, generator_id: str):
+        """
+        Remove a mockup generator
         
-        self.mockup_generators[key].append(generator)
-        logger.info(f"Added custom generator {generator.get_mockup_type()} for {product_category}")
+        Args:
+            generator_id: ID of generator to remove
+        """
+        self.registry.unregister_generator(generator_id)
+        logger.info(f"Removed generator {generator_id}")
+    
+    def get_registry_info(self) -> Dict:
+        """
+        Get information about the current registry state
+        
+        Returns:
+            Dictionary with registry information
+        """
+        return self.registry.get_registry_stats()
+    
+    def get_supported_categories(self) -> List[str]:
+        """
+        Get all supported product categories
+        
+        Returns:
+            List of supported category names
+        """
+        return [category.value for category in self.registry.get_supported_categories()]
+    
+    def get_supported_aspect_ratios(self) -> List[str]:
+        """
+        Get all supported aspect ratios
+        
+        Returns:
+            List of supported aspect ratio values
+        """
+        return [aspect.value for aspect in self.registry.get_supported_aspect_ratios()]

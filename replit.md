@@ -132,11 +132,11 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Fallback**: Graceful degradation when authentication is unavailable
 
 ### 13. Product Mockup Service (`services/product_mockup_service.py`)
-- **Purpose**: Dedicated service for generating product photography mockups
-- **Architecture**: Extensible design using Strategy Pattern with specialized mockup generators
-- **Features**: Category-specific generators (playmat showcase/lifestyle, ATC display/collection), protocol-based extensibility
-- **Separation**: Clean separation from image orchestration for better maintainability
-- **Benefits**: Easy addition of new product types and mockup styles without modifying existing code
+- **Purpose**: Registry-based service for generating product photography mockups with complete separation of concerns
+- **Architecture**: Centralized registry system supporting 6+ product categories across 5+ aspect ratios
+- **Components**: MockupRegistry, specialized generators, and factory pattern for extensibility
+- **Categories**: Playmats, Artist Trading Cards, Posters, Canvas prints, Stickers, and General products
+- **Benefits**: Runtime generator registration/removal, priority-based selection, consistent interfaces across all generators
 
 ### 14. Mockup Queue (`services/mockup_queue.py`)
 - **Purpose**: Dedicated asynchronous queue for product mockup generation
@@ -259,6 +259,7 @@ Changelog:
 - June 26, 2025. Enhanced /image command with automatic product mockup generation - widescreen playmat images now automatically create 2 additional product photos using FLUX.1 Kontext: professional product showcase on gaming table and lifestyle photo with players, providing variety for WooCommerce products
 - June 26, 2025. Implemented dedicated ProductMockupService with separation of concerns - refactored product mockup generation into specialized service using Strategy Pattern with category-specific generators (PlaymatProductShowcaseMockup, PlaymatLifestyleMockup, ATCProductShowcaseMockup, ATCCollectionMockup) for better maintainability and extensibility
 - June 26, 2025. Created dedicated MockupQueue with complete separation from sync operations - implemented priority-based asynchronous queue with concurrency control to prevent pipeline collisions, enabling main image sync to proceed immediately while mockup generation runs in background without blocking Discord responses
+- June 26, 2025. Enhanced ProductMockupService with registry-based architecture for complete separation of concerns - implemented centralized MockupRegistry supporting 6+ product categories (playmats, ATCs, posters, canvas, stickers, general) across 5+ aspect ratios with runtime generator registration/removal, priority-based selection, and specialized generators using factory pattern for maximum extensibility
 ```
 
 ## User Preferences
