@@ -52,6 +52,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
     async def _handle_mockup_button(self, interaction: discord.Interaction, product_type: str, product_name: str):
         """Enhanced mockup button handler with session integration"""
         start_time = discord.utils.utcnow()
+        channel_id = interaction.channel_id or 0  # Fallback for None channel IDs
         
         try:
             # Check if user is the original requester
@@ -65,7 +66,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
             # Log the interaction
             await self.persistent_session.log_user_interaction(
                 interaction.user.id,
-                interaction.channel_id,
+                channel_id,
                 'button_click',
                 f"Product mockup: {product_type}",
                 'processing'
@@ -81,7 +82,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 
                 await self.persistent_session.log_user_interaction(
                     interaction.user.id,
-                    interaction.channel_id,
+                    channel_id,
                     'button_click',
                     f"Rate limited: {product_type}",
                     'rate_limited'
@@ -89,16 +90,23 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 return
             
             # Get current session data
-            session_data = await self._get_current_session_data(interaction.user.id, interaction.channel_id)
+            session_data = await self._get_current_session_data(interaction.user.id, channel_id)
             
-            if not session_data or not session_data[1]:
+            if session_data:
+                # We have session data from database
+                image_id, current_image_bytes, current_prompt = session_data
+            else:
+                # Fallback to original button data
+                image_id = None
+                current_image_bytes = self.image_bytes
+                current_prompt = self.original_prompt
+            
+            if not current_image_bytes:
                 await interaction.response.send_message(
                     "❌ Unable to retrieve image data for mockup generation.",
                     ephemeral=True
                 )
                 return
-            
-            image_id, current_image_bytes, current_prompt = session_data
             
             # Send initial response
             await interaction.response.send_message(
@@ -141,7 +149,6 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 )
                 
                 # Add image from bytes
-                import io
                 image_file = discord.File(
                     fp=io.BytesIO(mockup_image_bytes),
                     filename=f"{product_type}_mockup.png"
@@ -169,7 +176,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 response_time = int((discord.utils.utcnow() - start_time).total_seconds() * 1000)
                 await self.persistent_session.log_user_interaction(
                     interaction.user.id,
-                    interaction.channel_id,
+                    channel_id,
                     'button_click',
                     f"Successful mockup: {product_type}",
                     'success',
@@ -185,7 +192,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 # Log failed interaction
                 await self.persistent_session.log_user_interaction(
                     interaction.user.id,
-                    interaction.channel_id,
+                    channel_id,
                     'button_click',
                     f"Failed mockup: {product_type}",
                     'error',
@@ -206,7 +213,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
             # Log error
             await self.persistent_session.log_user_interaction(
                 interaction.user.id,
-                interaction.channel_id,
+                channel_id,
                 'button_click',
                 f"Error in mockup: {product_type}",
                 'error',
@@ -264,6 +271,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
     async def trading_card_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Generate a 9:16 aspect ratio image for Artist Trading Cards"""
         start_time = discord.utils.utcnow()
+        channel_id = interaction.channel_id or 0  # Fallback for None channel IDs
         
         try:
             # Check if user is the original requester
@@ -277,7 +285,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
             # Log the interaction
             await self.persistent_session.log_user_interaction(
                 interaction.user.id,
-                interaction.channel_id,
+                channel_id,
                 'button_click',
                 'Trading card generation',
                 'processing'
@@ -309,7 +317,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 # Store the new image in the session
                 session = await self.persistent_session.get_active_session(
                     interaction.user.id, 
-                    interaction.channel_id
+                    channel_id
                 )
                 
                 if session:
@@ -348,7 +356,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
                 response_time = int((discord.utils.utcnow() - start_time).total_seconds() * 1000)
                 await self.persistent_session.log_user_interaction(
                     interaction.user.id,
-                    interaction.channel_id,
+                    channel_id,
                     'button_click',
                     'Successful trading card generation',
                     'success',
@@ -375,6 +383,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
     @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.danger, row=5)
     async def cancel_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Cancel the mockup generation"""
+        channel_id = interaction.channel_id or 0  # Fallback for None channel IDs
         try:
             # Check if user is the original requester
             if interaction.user.id != self.original_user_id:
@@ -392,7 +401,7 @@ class EnhancedProductMockupButtonView(discord.ui.View):
             # Log the cancellation
             await self.persistent_session.log_user_interaction(
                 interaction.user.id,
-                interaction.channel_id,
+                channel_id,
                 'button_click',
                 'Mockup generation cancelled',
                 'cancelled'
@@ -426,7 +435,7 @@ class ImageEditButtonView(discord.ui.View):
             # Log the interaction
             await self.persistent_session.log_user_interaction(
                 interaction.user.id,
-                interaction.channel_id,
+                channel_id,
                 'button_click',
                 'Edit image button clicked',
                 'processing'
