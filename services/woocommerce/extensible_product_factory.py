@@ -17,6 +17,10 @@ from .product_types.sweatshirt_factory import SweatshirtFactory
 from .product_types.sticker_factory import StickerFactory
 from .product_types.business_card_factory import BusinessCardFactory
 from .product_types.instant_film_factory import InstantFilmFactory
+from .product_types.magnet_factory import MagnetFactory
+from .product_types.poster_factory import PosterFactory
+from .product_types.tote_bag_factory import ToteBagFactory
+from .product_types.coasters_factory import CoastersFactory
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +80,19 @@ class ExtensibleProductFactory:
         
         instant_film_factory = InstantFilmFactory()
         self.register_product_factory("instant_film", instant_film_factory)
+        
+        # Register new product factories
+        magnet_factory = MagnetFactory()
+        self.register_product_factory("magnet", magnet_factory)
+        
+        poster_factory = PosterFactory()
+        self.register_product_factory("poster", poster_factory)
+        
+        tote_bag_factory = ToteBagFactory()
+        self.register_product_factory("tote_bag", tote_bag_factory)
+        
+        coasters_factory = CoastersFactory()
+        self.register_product_factory("coasters", coasters_factory)
         
         # Set up comprehensive aspect ratio mappings for better product segregation
         self._aspect_ratio_mappings = {

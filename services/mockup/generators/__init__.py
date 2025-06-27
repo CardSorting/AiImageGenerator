@@ -8,11 +8,13 @@ from .playmat_generators import PlaymatProductShowcaseGenerator, PlaymatLifestyl
 from .apparel_generators import ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator
 from .accessory_generators import (
     PhoneCaseMockupGenerator, PinbackButtonGenerator, 
-    StickerMockupGenerator, NotebookMockupGenerator, MugMockupGenerator
+    StickerMockupGenerator, NotebookMockupGenerator, MugMockupGenerator,
+    MagnetMockupGenerator, CoastersMockupGenerator, ToteBagMockupGenerator
 )
 from .print_generators import (
     PosterFramedGenerator, CanvasGalleryGenerator, BusinessCardMockupGenerator,
-    InstantFilmMockupGenerator, ATCProductDisplayGenerator, ATCCollectionGenerator
+    InstantFilmMockupGenerator, ATCProductDisplayGenerator, ATCCollectionGenerator,
+    PosterMockupGenerator
 )
 from .general_generator import GeneralProductGenerator
 
@@ -34,6 +36,9 @@ __all__ = [
     'StickerMockupGenerator',
     'NotebookMockupGenerator',
     'MugMockupGenerator',
+    'MagnetMockupGenerator',
+    'CoastersMockupGenerator',
+    'ToteBagMockupGenerator',
     
     # Print generators
     'PosterFramedGenerator',
@@ -42,6 +47,7 @@ __all__ = [
     'InstantFilmMockupGenerator',
     'ATCProductDisplayGenerator',
     'ATCCollectionGenerator',
+    'PosterMockupGenerator',
     
     # General fallback
     'GeneralProductGenerator'

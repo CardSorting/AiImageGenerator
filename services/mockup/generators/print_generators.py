@@ -244,3 +244,43 @@ class ATCCollectionGenerator(BaseMockupGenerator):
     
     def get_supported_aspect_ratios(self) -> List[AspectRatio]:
         return [AspectRatio.RATIO_9_16, AspectRatio.RATIO_1_1]
+
+
+class PosterMockupGenerator(BaseMockupGenerator):
+    """Poster mockup generator"""
+    
+    def __init__(self, editing_service, priority: int = 1):
+        super().__init__(editing_service, priority)
+    
+    async def generate_mockup(self, context: MockupContextInterface) -> MockupResult:
+        """Generate poster mockup"""
+        validation_errors = self._validate_context(context)
+        if validation_errors:
+            return MockupResult.failure_result(
+                job_id="",
+                error_message=f"Validation failed: {', '.join(validation_errors)}",
+                generator_id=self.get_generator_id()
+            )
+        
+        prompt = self._create_enhanced_prompt(
+            "Transform this artwork into a premium poster design mockup. "
+            "Show the design as a high-quality poster in a modern frame "
+            "hanging on a clean wall, or displayed in a poster showcase. "
+            "Professional gallery lighting, sharp print quality on premium "
+            "matte paper, emphasizing vibrant colors and fine details.",
+            context
+        )
+        
+        return await self._edit_with_flux_kontext(prompt, context)
+    
+    def get_generator_id(self) -> str:
+        return "poster_mockup"
+    
+    def get_display_name(self) -> str:
+        return "Poster Mockup"
+    
+    def get_supported_categories(self) -> List[MockupCategory]:
+        return [MockupCategory.POSTER]
+    
+    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
+        return [AspectRatio.RATIO_16_9, AspectRatio.RATIO_4_3, AspectRatio.RATIO_3_4, AspectRatio.RATIO_1_1]

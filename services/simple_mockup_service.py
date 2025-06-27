@@ -74,11 +74,12 @@ class SimpleMockupService:
             )
             from .mockup.generators.accessory_generators import (
                 PhoneCaseMockupGenerator, PinbackButtonGenerator, StickerMockupGenerator,
-                NotebookMockupGenerator, MugMockupGenerator
+                NotebookMockupGenerator, MugMockupGenerator, MagnetMockupGenerator,
+                CoastersMockupGenerator, ToteBagMockupGenerator
             )
             from .mockup.generators.print_generators import (
                 BusinessCardMockupGenerator, InstantFilmMockupGenerator,
-                ATCProductDisplayGenerator, ATCCollectionGenerator
+                ATCProductDisplayGenerator, ATCCollectionGenerator, PosterMockupGenerator
             )
             from .mockup.generators.playmat_generators import (
                 PlaymatProductShowcaseGenerator, PlaymatLifestyleGenerator
@@ -95,8 +96,12 @@ class SimpleMockupService:
                 StickerMockupGenerator(self.editing_service),
                 NotebookMockupGenerator(self.editing_service),
                 MugMockupGenerator(self.editing_service),
+                MagnetMockupGenerator(self.editing_service),
+                CoastersMockupGenerator(self.editing_service),
+                ToteBagMockupGenerator(self.editing_service),
                 BusinessCardMockupGenerator(self.editing_service),
                 InstantFilmMockupGenerator(self.editing_service),
+                PosterMockupGenerator(self.editing_service),
                 ATCProductDisplayGenerator(self.editing_service),
                 ATCCollectionGenerator(self.editing_service),
                 PlaymatProductShowcaseGenerator(self.editing_service),
