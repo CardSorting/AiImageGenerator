@@ -18,6 +18,10 @@ from .product_types.atc_factory import ATCFactory
 from .product_types.sticker_factory import StickerFactory
 from .product_types.business_card_factory import BusinessCardFactory
 from .product_types.instant_film_factory import InstantFilmFactory
+from .product_types.magnet_factory import MagnetFactory
+from .product_types.poster_factory import PosterFactory
+from .product_types.tote_bag_factory import ToteBagFactory
+from .product_types.coasters_factory import CoastersFactory
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +62,10 @@ class ProductCategoryMappingService:
             "sticker": StickerFactory,
             "business_card": BusinessCardFactory,
             "instant_film": InstantFilmFactory,
+            "magnet": MagnetFactory,
+            "poster": PosterFactory,
+            "tote_bag": ToteBagFactory,
+            "coasters": CoastersFactory,
         }
         
         for category, factory_class in mappings.items():
