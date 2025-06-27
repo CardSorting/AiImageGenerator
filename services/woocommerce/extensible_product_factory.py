@@ -103,10 +103,10 @@ class ExtensibleProductFactory:
         
         # Enhanced aspect ratio to multiple products mapping
         self._aspect_ratio_product_groups = {
-            "16:9": ["playmat", "business_card", "sticker"],  # Widescreen products
-            "1:1": ["shirt", "hoodie", "sweatshirt", "mug", "pinback_button"],  # Square products
+            "16:9": ["playmat", "business_card", "sticker", "poster"],  # Widescreen products
+            "1:1": ["shirt", "hoodie", "sweatshirt", "mug", "pinback_button", "magnet", "coasters", "tote_bag"],  # Square products
             "9:16": ["atc", "phone_case", "instant_film"],  # Portrait products
-            "4:3": ["notebook"]  # Classic products
+            "4:3": ["notebook", "poster"]  # Classic products
         }
         
         # Set up category aliases for button mappings
@@ -119,10 +119,14 @@ class ExtensibleProductFactory:
             "hoodie": "hoodie",
             "sticker": "sticker",
             "business_card": "business_card",
-            "instant_film": "instant_film"
+            "instant_film": "instant_film",
+            "magnet": "magnet",
+            "poster": "poster",
+            "tote_bag": "tote_bag",
+            "coasters": "coasters"
         }
         
-        logger.info("Registered 12 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug, sticker, business_card, instant_film")
+        logger.info("Registered 16 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug, sticker, business_card, instant_film, magnet, poster, tote_bag, coasters")
     
     def register_product_factory(self, product_type: str, factory: BaseProductFactory):
         """
