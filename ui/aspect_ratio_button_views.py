@@ -49,7 +49,11 @@ class AspectRatioButtonView(discord.ui.View):
             "sticker": {"label": "Sticker", "style": discord.ButtonStyle.secondary, "emoji": "🏷️"},
             "business_card": {"label": "Business Card", "style": discord.ButtonStyle.secondary, "emoji": "💼"},
             "instant_film": {"label": "Instant Film", "style": discord.ButtonStyle.secondary, "emoji": "📸"},
-            "atc": {"label": "Trading Card", "style": discord.ButtonStyle.success, "emoji": "🃏"}
+            "atc": {"label": "Trading Card", "style": discord.ButtonStyle.success, "emoji": "🃏"},
+            "magnet": {"label": "Magnet", "style": discord.ButtonStyle.secondary, "emoji": "🧲"},
+            "poster": {"label": "Poster", "style": discord.ButtonStyle.secondary, "emoji": "🖼️"},
+            "tote_bag": {"label": "Tote Bag", "style": discord.ButtonStyle.secondary, "emoji": "👜"},
+            "coasters": {"label": "Coasters", "style": discord.ButtonStyle.secondary, "emoji": "🥤"}
         }
         
         # Add buttons only for compatible products

@@ -26,6 +26,9 @@ class MockupCategory(Enum):
     HOODIE = "hoodie"
     BUSINESS_CARD = "business_card"
     INSTANT_FILM = "instant_film"
+    MAGNET = "magnet"
+    TOTE_BAG = "tote_bag"
+    COASTERS = "coasters"
     GENERAL = "general"
 
 
