@@ -596,11 +596,13 @@ class EnhancedMockupQueue:
                 logger.info("WooCommerce not enabled, skipping product creation")
                 return
             
-            # Initialize WooCommerce service
+            # Initialize WooCommerce service with WordPress credentials
             wc_service = WooCommerceService(
                 store_url=config.woocommerce_store_url,
                 consumer_key=config.woocommerce_consumer_key,
-                consumer_secret=config.woocommerce_consumer_secret
+                consumer_secret=config.woocommerce_consumer_secret,
+                wp_username=config.wp_username,
+                wp_password=config.wp_password
             )
             
             # Extract mockup image from result
