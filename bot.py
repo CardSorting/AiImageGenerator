@@ -51,8 +51,16 @@ class AIImageBot(commands.Bot):
         
         # Initialize WooCommerce service if enabled
         woocommerce_service = None
+        logger.info(f"WooCommerce enabled check: {self.config.woocommerce_enabled}")
+        logger.info(f"Store URL: {'Set' if self.config.woocommerce_store_url else 'Missing'}")
+        logger.info(f"Consumer Key: {'Set' if self.config.woocommerce_consumer_key else 'Missing'}")
+        logger.info(f"Consumer Secret: {'Set' if self.config.woocommerce_consumer_secret else 'Missing'}")
+        logger.info(f"WP Username: {'Set' if self.config.wp_username else 'Missing'}")
+        logger.info(f"WP Password: {'Set' if self.config.wp_password else 'Missing'}")
+        
         if self.config.woocommerce_enabled:
             try:
+                logger.info("Initializing WooCommerce service with WordPress credentials...")
                 woocommerce_service = WooCommerceService(
                     self.config.woocommerce_store_url,
                     self.config.woocommerce_consumer_key,
@@ -63,6 +71,8 @@ class AIImageBot(commands.Bot):
                 logger.info(f"WooCommerce integration enabled for {self.config.woocommerce_store_url}")
             except Exception as e:
                 logger.error(f"Failed to initialize WooCommerce service: {e}")
+                import traceback
+                logger.error(f"Traceback: {traceback.format_exc()}")
         else:
             logger.info("WooCommerce integration disabled - missing credentials")
         

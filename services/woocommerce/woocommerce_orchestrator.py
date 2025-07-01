@@ -40,6 +40,13 @@ class WooCommerceOrchestrator:
         """
         self.store_url = store_url
         
+        # Log credentials for debugging (without exposing full values)
+        logger.info(f"Orchestrator initializing with WP credentials: username={bool(wp_username)}, password={bool(wp_password)}")
+        if wp_username:
+            logger.info(f"WP Username provided: {wp_username[:10]}...")
+        if wp_password:
+            logger.info(f"WP Password provided: {wp_password[:10]}...")
+        
         # Initialize all specialized services (Dependency Injection)
         self.api_client = WooCommerceAPIClient(store_url, consumer_key, consumer_secret)
         self.product_factory = ProductFactory()

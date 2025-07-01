@@ -1,0 +1,65 @@
+025-07-01 22:57:46,033 - services.woocommerce.extensible_product_factory - INFO - Registered 16 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug, sticker, business_card, instant_film, magnet, poster, tote_bag, coasters
+2025-07-01 22:57:46,033 - services.woocommerce.product_factory - INFO - ProductFactory initialized with extensible architecture
+2025-07-01 22:57:46,033 - services.wordpress_media_service - INFO - WordPress media service initialized with WooCommerce auth
+2025-07-01 22:57:46,033 - services.woocommerce.image_upload_service - INFO - WordPress media service initialized: username=False, password=False
+2025-07-01 22:57:46,033 - services.woocommerce.image_upload_service - WARNING - WordPress credentials not provided - media uploads will use fallback
+2025-07-01 22:57:46,033 - services.wordpress_upload_queue - INFO - WordPress upload queue initialized with max 2 concurrent uploads
+2025-07-01 22:57:46,033 - services.woocommerce.image_upload_service - INFO - Image upload service initialized with collision prevention
+2025-07-01 22:57:46,051 - services.seo.content_generator - INFO - SEO content generator initialized with Gemini 2.5 Pro
+2025-07-01 22:57:46,051 - services.seo.seo_orchestrator - INFO - SEO orchestrator initialized with separated services
+2025-07-01 22:57:46,051 - services.woocommerce.woocommerce_orchestrator - INFO - WooCommerce orchestrator initialized for printeregg.com
+2025-07-01 22:57:46,051 - services.woocommerce.woocommerce_orchestrator - INFO - Image upload capabilities: {'wordpress_media_upload': False, 'woocommerce_auth': True, 'base64_fallback': True}
+2025-07-01 22:57:46,051 - services.woocommerce_service_v2 - INFO - WooCommerce service V2 initialized for printeregg.com
+2025-07-01 22:57:46,051 - services.woocommerce_service_v2 - INFO - Using SOLID-compliant architecture with separated services
+2025-07-01 22:57:46,951 - services.woocommerce.api_client - INFO - WooCommerce API connection successful
+2025-07-01 22:57:46,952 - services.woocommerce_service_v2 - INFO - WordPress media upload will use fallback method
+2025-07-01 22:57:46,952 - services.woocommerce_service_v2 - INFO - Enhanced image metadata generation enabled
+2025-07-01 22:57:46,952 - services.woocommerce.woocommerce_orchestrator - INFO - Creating playmat product for user Bozo Egg
+2025-07-01 22:57:46,952 - services.woocommerce.woocommerce_orchestrator - INFO - Generating metadata with: prompt='Dark Magician standing in mystical pose, purple robes flowing, staff glowing with magical energy, dark gradient background with subtle purple accents, minimalist composition, digital art', user_name='Bozo Egg', product_type='playmat', aspect_ratio='1:1'
+2025-07-01 22:57:46,952 - utils.metadata_enhancer - INFO - Starting metadata generation for prompt: 'Dark Magician standing in mystical pose, purple ro...', user: 'Bozo Egg', type: 'playmat'
+2025-07-01 22:57:46,953 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring a staff in fantasy style with purple tones creating a ethereal atmosphere optimized...
+2025-07-01 22:57:46,954 - utils.metadata_enhancer - INFO - Generated comprehensive metadata for playmat: 22 fields
+2025-07-01 22:57:46,954 - services.woocommerce.woocommerce_orchestrator - INFO - Metadata generation result: type=<class 'dict'>, is_dict=True, is_none=False
+2025-07-01 22:57:46,954 - services.woocommerce.woocommerce_orchestrator - INFO - Metadata generation successful: 22 fields, title='Dark Magician standing in mystical pose, - Fantasy Gaming Playmat')
+2025-07-01 22:57:46,954 - services.woocommerce.woocommerce_orchestrator - INFO - Processing playmat product with enhanced metadata
+2025-07-01 22:57:46,954 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring a staff in fantasy style with purple tones creating a ethereal atmosphere optimized...
+2025-07-01 22:57:46,954 - services.woocommerce.image_upload_service - WARNING - WordPress Application Password not available
+2025-07-01 22:57:46,954 - services.woocommerce.image_upload_service - INFO - Available authentication methods: 1
+2025-07-01 22:57:46,954 - services.woocommerce.image_upload_service - INFO - Attempting WordPress upload with 1 authentication methods
+2025-07-01 22:57:46,954 - services.woocommerce.image_upload_service - INFO - Trying WooCommerce Consumer Key (method 1/1)
+2025-07-01 22:57:47,846 - services.woocommerce.image_upload_service - INFO - WooCommerce Consumer Key response: 401
+2025-07-01 22:57:47,847 - services.woocommerce.image_upload_service - WARNING - ❌ WooCommerce Consumer Key authentication failed: 401 Unauthorized
+2025-07-01 22:57:47,847 - services.woocommerce.image_upload_service - WARNING -    Response: {"code":"invalid_username","message":"<strong>Error:<\/strong> Unknown username. Check again or try your email address.","data":{"status":401}}...
+2025-07-01 22:57:47,847 - services.woocommerce.image_upload_service - WARNING - All WordPress authentication methods failed
+2025-07-01 22:57:47,847 - services.woocommerce.image_upload_service - INFO - WordPress upload failed, using base64 fallback
+2025-07-01 22:57:47,848 - services.woocommerce.tag_generator - INFO - Generated 13 tags for product
+2025-07-01 22:57:47,848 - services.woocommerce.woocommerce_orchestrator - INFO - Creating product data for playmat with enhanced_metadata type: <class 'dict'>
+2025-07-01 22:57:47,848 - services.woocommerce.woocommerce_orchestrator - INFO - Enhanced metadata keys: ['title', 'description', 'alt_text', 'creator', 'creation_date', 'detected_style', 'detected_colors', 'detected_mood', 'detected_subjects', 'keywords', 'product_type', 'aspect_ratio', 'format', 'original_prompt', 'revised_prompt', 'seo_keywords', 'category_tags', 'image_class', 'accessibility_note', 'complexity_score', 'commercial_use', 'license']
+2025-07-01 22:57:47,848 - services.woocommerce.product_types.base_product - INFO - Skipping SEO optimization in product factory for playmat to prevent collisions
+2025-07-01 22:57:47,848 - services.woocommerce.product_types.base_product - INFO - Generating product components for playmat: seo_content type=<class 'dict'>
+2025-07-01 22:57:47,848 - services.woocommerce.product_types.base_product - INFO - Product name generated: Premium Gaming Playmat - Dark Magician standing in mystical pose, purple robes flowin...
+2025-07-01 22:57:47,848 - services.woocommerce.product_types.base_product - INFO - Product SKU generated: PLM_BOZOEGG_667848
+2025-07-01 22:57:47,848 - services.woocommerce.product_types.base_product - INFO - Short description generated: 132 chars
+2025-07-01 22:57:47,848 - services.woocommerce.product_types.base_product - INFO - SEO description generated: 199528 chars
+2025-07-01 22:57:47,848 - services.woocommerce.product_types.base_product - INFO - SEO tags merged: 13 tags
+2025-07-01 22:57:47,848 - services.woocommerce.product_types.base_product - INFO - Meta data generated: 6 items
+2025-07-01 22:57:47,849 - services.woocommerce.product_types.base_product - INFO - Created SEO-optimized playmat product: Premium Gaming Playmat - Dark Magician standing in mystical pose, purple robes flowin...
+2025-07-01 22:57:47,849 - services.woocommerce.woocommerce_orchestrator - INFO - Product data created successfully: 16 fields
+2025-07-01 22:57:49,697 - services.woocommerce.api_client - INFO - Successfully created WooCommerce product: Premium Gaming Playmat - Dark Magician standing in mystical pose, purple robes flowin... (ID: 3928)
+2025-07-01 22:57:49,697 - services.woocommerce.woocommerce_orchestrator - INFO - Successfully created playmat product: Unknown
+2025-07-01 22:57:49,698 - services.woocommerce_service_v2 - INFO - Successfully created playmat product using SOLID architecture: Premium Gaming Playmat - Dark Magician standing in mystical pose, purple robes flowin...
+2025-07-01 22:57:49,698 - services.enhanced_mockup_queue - INFO - Successfully created WooCommerce product for playmat mockup: Premium Gaming Playmat - Dark Magician standing in mystical pose, purple robes flowin...
+2025-07-01 22:57:49,698 - services.enhanced_mockup_queue - INFO - Uploading original image to product 3928 gallery
+2025-07-01 22:57:49,698 - services.woocommerce.woocommerce_orchestrator - INFO - Adding gallery image to product 3928
+2025-07-01 22:57:49,699 - services.woocommerce.image_upload_service - WARNING - WordPress Application Password not available
+2025-07-01 22:57:49,699 - services.woocommerce.image_upload_service - INFO - Available authentication methods: 1
+2025-07-01 22:57:49,699 - services.woocommerce.image_upload_service - INFO - Attempting WordPress upload with 1 authentication methods
+2025-07-01 22:57:49,699 - services.woocommerce.image_upload_service - INFO - Trying WooCommerce Consumer Key (method 1/1)
+2025-07-01 22:57:50,658 - services.woocommerce.image_upload_service - INFO - WooCommerce Consumer Key response: 401
+2025-07-01 22:57:50,658 - services.woocommerce.image_upload_service - WARNING - ❌ WooCommerce Consumer Key authentication failed: 401 Unauthorized
+2025-07-01 22:57:50,658 - services.woocommerce.image_upload_service - WARNING -    Response: {"code":"invalid_username","message":"<strong>Error:<\/strong> Unknown username. Check again or try your email address.","data":{"status":401}}...
+2025-07-01 22:57:50,658 - services.woocommerce.image_upload_service - WARNING - All WordPress authentication methods failed
+2025-07-01 22:57:50,659 - services.woocommerce.image_upload_service - INFO - WordPress upload failed, using base64 fallback
+2025-07-01 22:57:51,492 - services.woocommerce.api_client - INFO - Retrieved product: Premium Gaming Playmat - Dark Magician standing in mystical pose, purple robes flowin... (ID: 3928)
+2025-07-01 22:57:51,492 - services.woocommerce.woocommerce_orchestrator - WARNING - Skipping gallery image upload - WordPress media upload failed and WooCommerce doesn't support base64 URLs
+2025-07-01 22:57:51,493 - services.enhanced_mockup_queue - INFO - Gallery image upload not available for product 3928 - requires WordPress application password authentication
