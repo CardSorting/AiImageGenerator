@@ -50,7 +50,7 @@ class PlaymatProductShowcaseGenerator(BaseMockupGenerator):
         return [MockupCategory.PLAYMAT]
     
     def get_supported_aspect_ratios(self) -> List[AspectRatio]:
-        return [AspectRatio.RATIO_16_9, AspectRatio.RATIO_21_9]
+        return [AspectRatio.RATIO_16_9, AspectRatio.RATIO_21_9, AspectRatio.RATIO_1_1]
 
 
 class PlaymatLifestyleGenerator(BaseMockupGenerator):
@@ -89,4 +89,4 @@ class PlaymatLifestyleGenerator(BaseMockupGenerator):
         return [MockupCategory.PLAYMAT]
     
     def get_supported_aspect_ratios(self) -> List[AspectRatio]:
-        return [AspectRatio.RATIO_16_9, AspectRatio.RATIO_21_9]
+        return [AspectRatio.RATIO_16_9, AspectRatio.RATIO_21_9, AspectRatio.RATIO_1_1]
