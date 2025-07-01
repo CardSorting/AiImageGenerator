@@ -1,0 +1,17 @@
+025-07-01 23:31:34,753 - services.enhanced_mockup_queue - INFO - Successfully created WooCommerce product for playmat mockup: Premium Gaming Playmat - Red-Eyes Black Dragon perched on rocky cliff, red glowing ey...
+2025-07-01 23:31:34,753 - services.enhanced_mockup_queue - INFO - Uploading original image to product 3942 gallery
+2025-07-01 23:31:34,753 - services.woocommerce.woocommerce_orchestrator - INFO - Adding gallery image to product 3942
+2025-07-01 23:31:34,754 - services.woocommerce.image_upload_service - INFO - Available authentication methods: 2
+2025-07-01 23:31:34,754 - services.woocommerce.image_upload_service - INFO - Attempting WordPress upload with 2 authentication methods
+2025-07-01 23:31:34,754 - services.woocommerce.image_upload_service - INFO - Trying WordPress Application Password (method 1/2)
+2025-07-01 23:32:05,008 - services.woocommerce.image_upload_service - WARNING - ❌ WordPress Application Password request failed: HTTPSConnectionPool(host='printeregg.com', port=443): Read timed out. (read timeout=30)
+2025-07-01 23:32:05,008 - services.woocommerce.image_upload_service - INFO - Trying WooCommerce Consumer Key (method 2/2)
+2025-07-01 23:32:06,460 - services.woocommerce.image_upload_service - INFO - WooCommerce Consumer Key response: 401
+2025-07-01 23:32:06,461 - services.woocommerce.image_upload_service - WARNING - ❌ WooCommerce Consumer Key authentication failed: 401 Unauthorized
+2025-07-01 23:32:06,461 - services.woocommerce.image_upload_service - WARNING -    Response: {"code":"invalid_username","message":"<strong>Error:<\/strong> Unknown username. Check again or try your email address.","data":{"status":401}}...
+2025-07-01 23:32:06,461 - services.woocommerce.image_upload_service - WARNING - All WordPress authentication methods failed
+2025-07-01 23:32:06,461 - services.woocommerce.image_upload_service - INFO - WordPress upload failed, using base64 fallback
+2025-07-01 23:32:07,592 - services.woocommerce.api_client - INFO - Retrieved product: Premium Gaming Playmat - Red-Eyes Black Dragon perched on rocky cliff, red glowing ey... (ID: 3942)
+2025-07-01 23:32:07,592 - services.woocommerce.woocommerce_orchestrator - WARNING - Skipping gallery image upload - WordPress media upload failed and WooCommerce doesn't support base64 URLs
+2025-07-01 23:32:07,592 - services.enhanced_mockup_queue - INFO - Gallery image upload not available for product 3942 - requires WordPress application password authentication
+2025-07-01 23:32:07,596 - services.enhanced_mockup_queue - INFO - Worker worker_0 completed batch batch_530285329047879681_1751412681106 in 46.48s

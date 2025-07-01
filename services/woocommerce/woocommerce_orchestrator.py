@@ -11,6 +11,7 @@ from .product_factory import ProductFactory
 from .description_generator import DescriptionGenerator
 from .image_upload_service import ImageUploadService
 from .tag_generator import TagGenerator
+from .gallery_image_fallback_service import GalleryImageFallbackService
 from services.seo.seo_orchestrator import SEOOrchestrator
 
 logger = logging.getLogger(__name__)
@@ -57,6 +58,7 @@ class WooCommerceOrchestrator:
         self.tag_generator = TagGenerator()
         self.metadata_enhancer = ImageMetadataEnhancer()
         self.seo_orchestrator = SEOOrchestrator()
+        self.gallery_fallback_service = GalleryImageFallbackService(store_url, consumer_key, consumer_secret)
         
         logger.info(f"WooCommerce orchestrator initialized for {store_url}")
         
@@ -529,10 +531,18 @@ class WooCommerceOrchestrator:
                 else:
                     REDACTED_SECRETf"Unexpected image data type: {type(new_image)}")
             else:
-                # Skip gallery upload if WordPress media upload fails
-                # WooCommerce doesn't support base64 data URLs in gallery images
-                REDACTED_SECRET"Skipping gallery image upload - WordPress media upload failed and WooCommerce doesn't support base64 URLs")
-                return False
+                # WordPress media upload failed - use fallback strategies
+                logger.info("WordPress media upload failed, attempting fallback strategies...")
+                fallback_result = await self.gallery_fallback_service.add_gallery_image_with_fallbacks(
+                    product_id, image_bytes, image_title, alt_text
+                )
+                
+                if fallback_result['success']:
+                    logger.info(f"Gallery image added using fallback method: {fallback_result['method_used']}")
+                    return True
+                else:
+                    REDACTED_SECRETf"All gallery image strategies failed: {fallback_result.get('error', 'Unknown error')}")
+                    return False
             
             # Step 5: Update product with new gallery images
             update_data = {
