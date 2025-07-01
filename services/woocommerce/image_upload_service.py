@@ -50,7 +50,7 @@ class ImageUploadService:
         self.consumer_key = consumer_key
         self.consumer_secret = consumer_secret
         
-        # Initialize WordPress media service
+        # Initialize WordPress media service with validation
         self.media_service = WordPressMediaService(
             store_url=store_url,
             username=wp_username,
@@ -58,6 +58,18 @@ class ImageUploadService:
             consumer_key=consumer_key,
             consumer_secret=consumer_secret
         )
+        
+        # Validate media service initialization
+        if not self.media_service:
+            logger.error("Failed to initialize WordPress media service")
+        else:
+            logger.info(f"WordPress media service initialized: username={bool(wp_username)}, password={bool(wp_password)}")
+            # Test authentication immediately during initialization
+            if wp_username and wp_password:
+                can_upload, message = self.media_service.test_media_upload_permission()
+                logger.info(f"WordPress upload permission test: {'✅' if can_upload else '❌'} {message}")
+            else:
+                REDACTED_SECRET"WordPress credentials not provided - media uploads will use fallback")
         
         # Initialize WordPress upload queue for collision prevention
         self.wp_upload_queue = WordPressUploadQueue(
@@ -226,11 +238,13 @@ class ImageUploadService:
                 'description': f"Uploaded on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
             }
             
-            # Try authentication methods in order of preference
+            # Try authentication methods in order of preference with enhanced logging
             auth_methods = self._get_auth_methods()
+            logger.info(f"Attempting WordPress upload with {len(auth_methods)} authentication methods")
             
-            for auth_name, auth_creds in auth_methods:
+            for i, (auth_name, auth_creds) in enumerate(auth_methods, 1):
                 try:
+                    logger.info(f"Trying {auth_name} (method {i}/{len(auth_methods)})")
                     response = requests.post(
                         upload_url,
                         headers=headers,
@@ -240,9 +254,11 @@ class ImageUploadService:
                         timeout=30
                     )
                     
+                    logger.info(f"{auth_name} response: {response.status_code}")
+                    
                     if response.status_code == 201:
                         media_info = response.json()
-                        logger.info(f"Successfully uploaded image using {auth_name}")
+                        logger.info(f"✅ Successfully uploaded image using {auth_name}")
                         return {
                             'id': media_info['id'],
                             'url': media_info['source_url'],
@@ -251,15 +267,24 @@ class ImageUploadService:
                             'filename': unique_filename,
                             'mime_type': media_info['mime_type']
                         }
-                    elif response.status_code in [401, 403]:
-                        REDACTED_SECRETf"{auth_name} authentication failed: {response.status_code}")
+                    elif response.status_code == 401:
+                        REDACTED_SECRETf"❌ {auth_name} authentication failed: 401 Unauthorized")
+                        REDACTED_SECRETf"   Response: {response.text[:200]}...")
+                        continue
+                    elif response.status_code == 403:
+                        REDACTED_SECRETf"❌ {auth_name} permission denied: 403 Forbidden")
+                        REDACTED_SECRETf"   Response: {response.text[:200]}...")
                         continue
                     else:
-                        REDACTED_SECRETf"{auth_name} failed: {response.status_code}")
+                        REDACTED_SECRETf"❌ {auth_name} failed: {response.status_code}")
+                        REDACTED_SECRETf"   Response: {response.text[:200]}...")
                         continue
                         
                 except requests.exceptions.RequestException as req_error:
-                    REDACTED_SECRETf"{auth_name} request failed: {req_error}")
+                    REDACTED_SECRETf"❌ {auth_name} request failed: {req_error}")
+                    continue
+                except Exception as auth_error:
+                    REDACTED_SECRETf"❌ {auth_name} unexpected error: {auth_error}")
                     continue
             
             REDACTED_SECRET"All WordPress authentication methods failed")
@@ -279,11 +304,18 @@ class ImageUploadService:
         auth_methods = []
         
         # WordPress application password (preferred)
-        if self.media_service.username and self.media_service.password:
+        if self.media_service and self.media_service.username and self.media_service.password:
             auth_methods.append((
                 'WordPress Application Password',
                 (self.media_service.username, self.media_service.password)
             ))
+            logger.debug(f"WordPress Application Password available: {self.media_service.username[:10]}...")
+        else:
+            REDACTED_SECRET"WordPress Application Password not available")
+            logger.debug(f"Media service: {self.media_service is not None}")
+            if self.media_service:
+                logger.debug(f"Username: {bool(self.media_service.username)}")
+                logger.debug(f"Password: {bool(self.media_service.password)}")
         
         # WooCommerce consumer credentials (fallback)
         if self.consumer_key and self.consumer_secret:
@@ -291,7 +323,11 @@ class ImageUploadService:
                 'WooCommerce Consumer Key',
                 (self.consumer_key, self.consumer_secret)
             ))
+            logger.debug(f"WooCommerce Consumer Key available: {self.consumer_key[:10]}...")
+        else:
+            REDACTED_SECRET"WooCommerce Consumer Key not available")
         
+        logger.info(f"Available authentication methods: {len(auth_methods)}")
         return auth_methods
     
     def validate_image_data(self, image_bytes: bytes) -> Tuple[bool, REDACTED_SECRET]:
