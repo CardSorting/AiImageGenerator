@@ -598,9 +598,9 @@ class EnhancedMockupQueue:
             
             # Initialize WooCommerce service
             wc_service = WooCommerceService(
-                store_url=config.WOOCOMMERCE_STORE_URL,
-                consumer_key=config.WOOCOMMERCE_CONSUMER_KEY,
-                consumer_secret=config.WOOCOMMERCE_CONSUMER_SECRET
+                store_url=config.woocommerce_store_url,
+                consumer_key=config.woocommerce_consumer_key,
+                consumer_secret=config.woocommerce_consumer_secret
             )
             
             # Extract mockup image from result
