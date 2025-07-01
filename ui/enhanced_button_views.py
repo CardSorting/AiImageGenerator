@@ -109,7 +109,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         )
         embed.add_field(
             name="Status",
-            value="✅ Request received\n⏳ Generating mockup\n⏳ Processing for WooCommerce",
+            value="✅ Request received\n⏳ Generating mockup\n⏳ Creating product",
             inline=False
         )
         embed.add_field(
