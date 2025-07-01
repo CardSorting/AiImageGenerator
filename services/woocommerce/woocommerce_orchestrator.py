@@ -12,6 +12,7 @@ from .description_generator import DescriptionGenerator
 from .image_upload_service import ImageUploadService
 from .tag_generator import TagGenerator
 from .gallery_image_fallback_service import GalleryImageFallbackService
+from .image_url_service import ImageURLService
 from services.seo.seo_orchestrator import SEOOrchestrator
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,7 @@ class WooCommerceOrchestrator:
         self.metadata_enhancer = ImageMetadataEnhancer()
         self.seo_orchestrator = SEOOrchestrator()
         self.gallery_fallback_service = GalleryImageFallbackService(store_url, consumer_key, consumer_secret)
+        self.image_url_service = ImageURLService(store_url, consumer_key, consumer_secret)
         
         logger.info(f"WooCommerce orchestrator initialized for {store_url}")
         
@@ -531,18 +533,29 @@ class WooCommerceOrchestrator:
                 else:
                     REDACTED_SECRETf"Unexpected image data type: {type(new_image)}")
             else:
-                # WordPress media upload failed - use fallback strategies
-                logger.info("WordPress media upload failed, attempting fallback strategies...")
-                fallback_result = await self.gallery_fallback_service.add_gallery_image_with_fallbacks(
-                    product_id, image_bytes, image_title, alt_text
+                # WordPress media upload failed - try proper URL creation first
+                logger.info("WordPress media upload failed, creating accessible image URL...")
+                gallery_image = await self.image_url_service.create_woocommerce_gallery_image(
+                    image_bytes, filename, alt_text, image_title
                 )
                 
-                if fallback_result['success']:
-                    logger.info(f"Gallery image added using fallback method: {fallback_result['method_used']}")
-                    return True
+                if gallery_image:
+                    # Successfully created accessible URL - add to gallery
+                    gallery_images.append(gallery_image)
+                    logger.info(f"Added gallery image with accessible URL: {gallery_image.get('src', '')[:50]}...")
                 else:
-                    REDACTED_SECRETf"All gallery image strategies failed: {fallback_result.get('error', 'Unknown error')}")
-                    return False
+                    # URL creation failed - use fallback strategies  
+                    logger.info("URL creation failed, attempting fallback strategies...")
+                    fallback_result = await self.gallery_fallback_service.add_gallery_image_with_fallbacks(
+                        product_id, image_bytes, image_title, alt_text
+                    )
+                    
+                    if fallback_result['success']:
+                        logger.info(f"Gallery image added using fallback method: {fallback_result['method_used']}")
+                        return True
+                    else:
+                        REDACTED_SECRETf"All gallery image strategies failed: {fallback_result.get('error', 'Unknown error')}")
+                        return False
             
             # Step 5: Update product with new gallery images
             update_data = {
