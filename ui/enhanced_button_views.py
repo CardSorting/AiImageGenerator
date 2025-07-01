@@ -257,17 +257,12 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     if result and result.get('success'):
                         embed = discord.Embed(
                             title=f"✅ {product_name} Complete!",
-                            description=f"Your {product_name.lower()} has been successfully created and uploaded to WooCommerce.",
+                            description=f"Your {product_name.lower()} mockup has been successfully created.",
                             color=0x00ff00
                         )
                         embed.add_field(
                             name="Processing Time",
                             value=f"Completed via enhanced queue system",
-                            inline=True
-                        )
-                        embed.add_field(
-                            name="Next Steps",
-                            value="Product is now available in your store and ready for sale!",
                             inline=True
                         )
                     else:
