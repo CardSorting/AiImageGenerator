@@ -265,6 +265,19 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                             value=f"Completed via enhanced queue system",
                             inline=True
                         )
+                        
+                        # Check if mockup image is available in the result
+                        mockup_image_bytes = result.get('image_bytes')
+                        if mockup_image_bytes:
+                            # Create Discord file from image bytes
+                            image_file = discord.File(
+                                BytesIO(mockup_image_bytes), 
+                                filename=f"{product_name.lower().replace(' ', '_')}_mockup.png"
+                            )
+                            embed.set_image(url=f"attachment://{product_name.lower().replace(' ', '_')}_mockup.png")
+                            await interaction.followup.send(embed=embed, file=image_file)
+                        else:
+                            await interaction.followup.send(embed=embed)
                     else:
                         embed = discord.Embed(
                             title=f"❌ {product_name} Failed",
@@ -277,8 +290,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                             value=error_msg,
                             inline=False
                         )
-                    
-                    await interaction.followup.send(embed=embed)
+                        await interaction.followup.send(embed=embed)
                     break
                     
                 elif status == 'failed':
