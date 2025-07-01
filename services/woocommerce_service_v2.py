@@ -282,7 +282,7 @@ class WooCommerceService:
             logger.info("Testing WordPress media upload...")
             
             # Test upload through image upload service
-            result = self.orchestrator.image_upload_service.upload_product_image(
+            result = await self.orchestrator.image_upload_service.upload_product_image(
                 image_bytes=image_bytes,
                 filename="wordpress_auth_test.png",
                 alt_text="Testing WordPress authentication",
