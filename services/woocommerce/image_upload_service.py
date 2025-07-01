@@ -6,7 +6,7 @@ Now with WordPress upload queue integration for collision prevention
 import logging
 import base64
 import mimetypes
-import requests
+import aiohttp
 import asyncio
 from typing import Optional, Dict, Any, List, Tuple
 from datetime import datetime
@@ -136,8 +136,8 @@ class ImageUploadService:
         """Get status of an upload job"""
         return self.wp_upload_queue.get_upload_status(job_id)
     
-    def upload_product_image(self, image_bytes: bytes, filename: str, 
-                           alt_text: str, title: str) -> ImageUploadResult:
+    async def upload_product_image(self, image_bytes: bytes, filename: str, 
+                                  alt_text: str, title: str) -> ImageUploadResult:
         """
         Upload image for WooCommerce product with multiple fallback strategies
         
@@ -152,7 +152,7 @@ class ImageUploadService:
         """
         try:
             # Attempt WordPress media library upload
-            media_result = self._upload_to_wordpress_media(
+            media_result = await self._upload_to_wordpress_media(
                 image_bytes, filename, alt_text, title
             )
             
@@ -194,8 +194,8 @@ class ImageUploadService:
                     error=f"Complete upload failure: {str(e)}"
                 )
     
-    def _upload_to_wordpress_media(self, image_bytes: bytes, filename: str,
-                                  alt_text: str, title: str) -> Optional[Dict[str, Any]]:
+    async def _upload_to_wordpress_media(self, image_bytes: bytes, filename: str,
+                                         alt_text: str, title: str) -> Optional[Dict[str, Any]]:
         """
         Upload image to WordPress media library
         
@@ -242,50 +242,54 @@ class ImageUploadService:
             auth_methods = self._get_auth_methods()
             logger.info(f"Attempting WordPress upload with {len(auth_methods)} authentication methods")
             
-            for i, (auth_name, auth_creds) in enumerate(auth_methods, 1):
-                try:
-                    logger.info(f"Trying {auth_name} (method {i}/{len(auth_methods)})")
-                    response = requests.post(
-                        upload_url,
-                        headers=headers,
-                        params=params,
-                        data=image_bytes,
-                        auth=auth_creds,
-                        timeout=30
-                    )
-                    
-                    logger.info(f"{auth_name} response: {response.status_code}")
-                    
-                    if response.status_code == 201:
-                        media_info = response.json()
-                        logger.info(f"✅ Successfully uploaded image using {auth_name}")
-                        return {
-                            'id': media_info['id'],
-                            'url': media_info['source_url'],
-                            'title': media_info['title']['rendered'],
-                            'alt_text': media_info.get('alt_text', ''),
-                            'filename': unique_filename,
-                            'mime_type': media_info['mime_type']
-                        }
-                    elif response.status_code == 401:
-                        REDACTED_SECRETf"❌ {auth_name} authentication failed: 401 Unauthorized")
-                        REDACTED_SECRETf"   Response: {response.text[:200]}...")
-                        continue
-                    elif response.status_code == 403:
-                        REDACTED_SECRETf"❌ {auth_name} permission denied: 403 Forbidden")
-                        REDACTED_SECRETf"   Response: {response.text[:200]}...")
-                        continue
-                    else:
-                        REDACTED_SECRETf"❌ {auth_name} failed: {response.status_code}")
-                        REDACTED_SECRETf"   Response: {response.text[:200]}...")
-                        continue
+            # Use aiohttp for async requests to prevent Discord heartbeat blocking
+            async with aiohttp.ClientSession() as session:
+                for i, (auth_name, auth_creds) in enumerate(auth_methods, 1):
+                    try:
+                        logger.info(f"Trying {auth_name} (method {i}/{len(auth_methods)})")
                         
-                except requests.exceptions.RequestException as req_error:
-                    REDACTED_SECRETf"❌ {auth_name} request failed: {req_error}")
-                    continue
-                except Exception as auth_error:
-                    REDACTED_SECRETf"❌ {auth_name} unexpected error: {auth_error}")
-                    continue
+                        # Prepare aiohttp auth
+                        auth = aiohttp.BasicAuth(auth_creds[0], auth_creds[1])
+                        
+                        async with session.post(
+                            upload_url,
+                            headers=headers,
+                            params=params,
+                            data=image_bytes,
+                            auth=auth,
+                            timeout=aiohttp.ClientTimeout(total=30)
+                        ) as response:
+                            
+                            logger.info(f"{auth_name} response: {response.status}")
+                            
+                            if response.status == 201:
+                                media_info = await response.json()
+                                logger.info(f"✅ Successfully uploaded image using {auth_name}")
+                                return {
+                                    'id': media_info['id'],
+                                    'url': media_info['source_url'],
+                                    'title': media_info['title']['rendered'],
+                                    'alt_text': media_info.get('alt_text', ''),
+                                    'filename': unique_filename,
+                                    'mime_type': media_info['mime_type']
+                                }
+                            elif response.status == 401:
+                                response_text = await response.text()
+                                REDACTED_SECRETf"❌ {auth_name} authentication failed: 401 Unauthorized")
+                                REDACTED_SECRETf"   Response: {response_text[:200]}...")
+                            elif response.status == 403:
+                                response_text = await response.text()
+                                REDACTED_SECRETf"❌ {auth_name} permission denied: 403 Forbidden")
+                                REDACTED_SECRETf"   Response: {response_text[:200]}...")
+                            else:
+                                response_text = await response.text()
+                                REDACTED_SECRETf"❌ {auth_name} failed: {response.status}")
+                                REDACTED_SECRETf"   Response: {response_text[:200]}...")
+                        
+                    except aiohttp.ClientError as req_error:
+                        REDACTED_SECRETf"❌ {auth_name} request failed: {req_error}")
+                    except Exception as auth_error:
+                        REDACTED_SECRETf"❌ {auth_name} unexpected error: {auth_error}")
             
             REDACTED_SECRET"All WordPress authentication methods failed")
             return None

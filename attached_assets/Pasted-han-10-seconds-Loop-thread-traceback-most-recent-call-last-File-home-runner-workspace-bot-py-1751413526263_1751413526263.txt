@@ -1,0 +1,167 @@
+han 10 seconds.
+Loop thread traceback (most recent call last):
+  File "/home/runner/workspace/bot.py", line 501, in <module>
+    bot.run(os.getenv("DISCORD_BOT_TOKEN"))
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/client.py", line 906, in run
+    asyncio.run(runner())
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/runners.py", line 190, in run
+    return runner.run(main)
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/base_events.py", line 641, in run_until_complete
+    self.run_forever()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/base_events.py", line 608, in run_forever
+    self._run_once()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/base_events.py", line 1936, in _run_once
+    handle._run()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/events.py", line 84, in _run
+    self._context.run(self._callback, *self._args)
+  File "/home/runner/workspace/services/enhanced_mockup_queue.py", line 442, in process_single_request
+    return await self._process_single_mockup(mockup_system, request)
+  File "/home/runner/workspace/services/enhanced_mockup_queue.py", line 534, in _process_single_mockup
+    await self._create_woocommerce_product_after_mockup(
+  File "/home/runner/workspace/services/enhanced_mockup_queue.py", line 632, in _create_woocommerce_product_after_mockup
+    await self._upload_original_image_to_gallery(
+  File "/home/runner/workspace/services/enhanced_mockup_queue.py", line 660, in _upload_original_image_to_gallery
+    success = await wc_service.add_gallery_image(
+  File "/home/runner/workspace/services/woocommerce_service_v2.py", line 178, in add_gallery_image
+    return await self.orchestrator.add_gallery_image_to_product(
+  File "/home/runner/workspace/services/woocommerce/woocommerce_orchestrator.py", line 501, in add_gallery_image_to_product
+    upload_result = self.image_upload_service.upload_product_image(
+  File "/home/runner/workspace/services/woocommerce/image_upload_service.py", line 155, in upload_product_image
+    media_result = self._upload_to_wordpress_media(
+  File "/home/runner/workspace/services/woocommerce/image_upload_service.py", line 248, in _upload_to_wordpress_media
+    response = requests.post(
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/api.py", line 115, in post
+    return request("post", url, data=data, json=json, **kwargs)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/api.py", line 59, in request
+    return session.request(method=method, url=url, **kwargs)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/sessions.py", line 589, in request
+    resp = self.send(prep, **send_kwargs)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/sessions.py", line 703, in send
+    r = adapter.send(request, **kwargs)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/adapters.py", line 667, in send
+    resp = conn.urlopen(
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/urllib3/connectionpool.py", line 787, in urlopen
+    response = self._make_request(
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/urllib3/connectionpool.py", line 534, in _make_request
+    response = conn.getresponse()
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/urllib3/connection.py", line 565, in getresponse
+    httplib_response = super().getresponse()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/http/client.py", line 1395, in getresponse
+    response.begin()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/http/client.py", line 325, in begin
+    version, status, reason = self._read_status()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/http/client.py", line 286, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/socket.py", line 718, in readinto
+    return self._sock.recv_into(b)
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/ssl.py", line 1314, in recv_into
+    return self.read(nbytes, buffer)
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/ssl.py", line 1166, in read
+    return self._sslobj.read(len, buffer)
+
+2025-07-01 23:44:50,430 - discord.gateway - WARNING - Shard ID None heartbeat blocked for more than 10 seconds.
+Loop thread traceback (most recent call last):
+  File "/home/runner/workspace/bot.py", line 501, in <module>
+    bot.run(os.getenv("DISCORD_BOT_TOKEN"))
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/client.py", line 906, in run
+    asyncio.run(runner())
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/runners.py", line 190, in run
+    return runner.run(main)
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/base_events.py", line 641, in run_until_complete
+    self.run_forever()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/base_events.py", line 608, in run_forever
+    self._run_once()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/base_events.py", line 1936, in _run_once
+    handle._run()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/asyncio/events.py", line 84, in _run
+    self._context.run(self._callback, *self._args)
+  File "/home/runner/workspace/services/enhanced_mockup_queue.py", line 442, in process_single_request
+    return await self._process_single_mockup(mockup_system, request)
+  File "/home/runner/workspace/services/enhanced_mockup_queue.py", line 534, in _process_single_mockup
+    await self._create_woocommerce_product_after_mockup(
+  File "/home/runner/workspace/services/enhanced_mockup_queue.py", line 632, in _create_woocommerce_product_after_mockup
+    await self._upload_original_image_to_gallery(
+  File "/home/runner/workspace/services/enhanced_mockup_queue.py", line 660, in _upload_original_image_to_gallery
+    success = await wc_service.add_gallery_image(
+  File "/home/runner/workspace/services/woocommerce_service_v2.py", line 178, in add_gallery_image
+    return await self.orchestrator.add_gallery_image_to_product(
+  File "/home/runner/workspace/services/woocommerce/woocommerce_orchestrator.py", line 501, in add_gallery_image_to_product
+    upload_result = self.image_upload_service.upload_product_image(
+  File "/home/runner/workspace/services/woocommerce/image_upload_service.py", line 155, in upload_product_image
+    media_result = self._upload_to_wordpress_media(
+  File "/home/runner/workspace/services/woocommerce/image_upload_service.py", line 248, in _upload_to_wordpress_media
+    response = requests.post(
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/api.py", line 115, in post
+    return request("post", url, data=data, json=json, **kwargs)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/api.py", line 59, in request
+    return session.request(method=method, url=url, **kwargs)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/sessions.py", line 589, in request
+    resp = self.send(prep, **send_kwargs)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/sessions.py", line 703, in send
+    r = adapter.send(request, **kwargs)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/requests/adapters.py", line 667, in send
+    resp = conn.urlopen(
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/urllib3/connectionpool.py", line 787, in urlopen
+    response = self._make_request(
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/urllib3/connectionpool.py", line 534, in _make_request
+    response = conn.getresponse()
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/urllib3/connection.py", line 565, in getresponse
+    httplib_response = super().getresponse()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/http/client.py", line 1395, in getresponse
+    response.begin()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/http/client.py", line 325, in begin
+    version, status, reason = self._read_status()
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/http/client.py", line 286, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/socket.py", line 718, in readinto
+    return self._sock.recv_into(b)
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/ssl.py", line 1314, in recv_into
+    return self.read(nbytes, buffer)
+  File "/nix/store/clx0mcir7qw8zk36zbr4jra789g3knf6-python3-3.11.10/lib/python3.11/ssl.py", line 1166, in read
+    return self._sslobj.read(len, buffer)
+
+2025-07-01 23:44:57,639 - services.woocommerce.image_upload_service - INFO - WordPress Application Password response: 201
+2025-07-01 23:44:57,640 - services.woocommerce.image_upload_service - INFO - ✅ Successfully uploaded image using WordPress Application Password
+2025-07-01 23:44:58,450 - services.woocommerce.api_client - INFO - Retrieved product: Premium Gaming Playmat - Exodia the Forbidden One in powerful stance, golden armor gl... (ID: 3946)
+2025-07-01 23:44:58,451 - services.woocommerce.woocommerce_orchestrator - INFO - Added WordPress media image to gallery: https://printeregg.com/wp-content/uploads/2025/07/20250701_234442_gallery_3946_2704290.png
+2025-07-01 23:44:59,300 - services.woocommerce.api_client - INFO - Successfully updated product: Premium Gaming Playmat - Exodia the Forbidden One in powerful stance, golden armor gl... (ID: 3946)
+2025-07-01 23:44:59,300 - services.woocommerce.woocommerce_orchestrator - INFO - Successfully added gallery image to product 3946
+2025-07-01 23:44:59,300 - services.enhanced_mockup_queue - INFO - Successfully added original image to product 3946 gallery
+2025-07-01 23:44:59,305 - services.enhanced_mockup_queue - INFO - Worker worker_0 completed batch batch_530285329047879681_1751413469577 in 29.71s
+2025-07-01 23:44:59 ERROR    discord.client Attempting a reconnect in 1.32s
+Traceback (most recent call last):
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/client.py", line 704, in connect
+    await self.ws.poll_event()
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/gateway.py", line 627, in poll_event
+    await self.received_message(msg.data)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/gateway.py", line 532, in received_message
+    await self.send_as_json(beat)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/gateway.py", line 663, in send_as_json
+    await self.send(utils._to_json(data))
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/gateway.py", line 659, in send
+    await self.socket.send_str(data)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/aiohttp/client_ws.py", line 245, in send_str
+    await self._writer.send_frame(
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/aiohttp/_websocket/writer.py", line 126, in send_frame
+    raise ClientConnectionResetError("Cannot write to closing transport")
+aiohttp.client_exceptions.ClientConnectionResetError: Cannot write to closing transport
+2025-07-01 23:44:59,305 - discord.client - ERROR - Attempting a reconnect in 1.32s
+Traceback (most recent call last):
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/client.py", line 704, in connect
+    await self.ws.poll_event()
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/gateway.py", line 627, in poll_event
+    await self.received_message(msg.data)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/gateway.py", line 532, in received_message
+    await self.send_as_json(beat)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/gateway.py", line 663, in send_as_json
+    await self.send(utils._to_json(data))
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/gateway.py", line 659, in send
+    await self.socket.send_str(data)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/aiohttp/client_ws.py", line 245, in send_str
+    await self._writer.send_frame(
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/aiohttp/_websocket/writer.py", line 126, in send_frame
+    raise ClientConnectionResetError("Cannot write to closing transport")
