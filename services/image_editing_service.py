@@ -252,7 +252,7 @@ class ImageEditingService:
     
     async def _call_flux_kontext_api(self, prompt: str, image_url: str) -> Optional[Dict]:
         """
-        Call FLUX.1 Kontext API for image editing
+        Call FLUX.1 Kontext API for image editing with timeout control
         
         Args:
             prompt: Edit instruction
@@ -272,25 +272,108 @@ class ImageEditingService:
                 "num_images": 1,
                 "safety_tolerance": "2",
                 "output_format": "jpeg",
-                "sync_mode": True  # Wait for completion
+                "sync_mode": True  # Use sync mode but with timeout
             }
             
-            # Call the API asynchronously
+            # Call the API with a proper timeout
             loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(
-                None,
-                lambda: fal_client.subscribe(
-                    "fal-ai/flux-pro/kontext",
-                    arguments=arguments,
-                    with_logs=True
-                )
+            
+            # Use asyncio.wait_for to add timeout control
+            result = await asyncio.wait_for(
+                loop.run_in_executor(
+                    None,
+                    lambda: fal_client.subscribe(
+                        "fal-ai/flux-pro/kontext",
+                        arguments=arguments,
+                        with_logs=False  # Reduce noise in logs
+                    )
+                ),
+                timeout=300.0  # 5 minute timeout
             )
             
             logger.info("FLUX.1 Kontext API call completed successfully")
             return result
             
+        except asyncio.TimeoutError:
+            logger.error("FLUX.1 Kontext API call timed out after 5 minutes")
+            return None
         except Exception as e:
             logger.error(f"Error calling FLUX.1 Kontext API: {e}")
+            return None
+    
+    async def _poll_for_results(self, request_handle, max_poll_time: int = 300, poll_interval: int = 5) -> Optional[Dict]:
+        """
+        Poll for FLUX.1 Kontext API results with controlled intervals
+        
+        Args:
+            request_handle: The FAL request handle to poll
+            max_poll_time: Maximum time to poll in seconds (default: 5 minutes)
+            poll_interval: Time between polls in seconds (default: 5 seconds)
+            
+        Returns:
+            API response dictionary or None if failed/timed out
+        """
+        try:
+            start_time = asyncio.get_event_loop().time()
+            poll_count = 0
+            
+            logger.info(f"Starting polling for request {request_handle} (max {max_poll_time}s, interval {poll_interval}s)")
+            
+            while True:
+                current_time = asyncio.get_event_loop().time()
+                elapsed_time = current_time - start_time
+                poll_count += 1
+                
+                # Check if we've exceeded max polling time
+                if elapsed_time > max_poll_time:
+                    REDACTED_SECRETf"Polling timeout after {elapsed_time:.1f}s ({poll_count} polls)")
+                    return None
+                
+                try:
+                    # Check job status
+                    loop = asyncio.get_event_loop()
+                    status = await loop.run_in_executor(
+                        None,
+                        lambda: fal_client.status(request_handle)
+                    )
+                    
+                    logger.debug(f"Poll #{poll_count} after {elapsed_time:.1f}s - Status: {status.get('status', 'unknown')}")
+                    
+                    # Check if job is completed
+                    if status.get('status') == 'COMPLETED':
+                        # Get the results
+                        result = await loop.run_in_executor(
+                            None,
+                            lambda: fal_client.result(request_handle)
+                        )
+                        logger.info(f"Job completed successfully after {elapsed_time:.1f}s ({poll_count} polls)")
+                        return result
+                    
+                    elif status.get('status') == 'FAILED':
+                        error_msg = status.get('error', 'Unknown error')
+                        logger.error(f"Job failed after {elapsed_time:.1f}s: {error_msg}")
+                        return None
+                    
+                    elif status.get('status') in ['IN_PROGRESS', 'IN_QUEUE']:
+                        # Job is still processing, continue polling
+                        logger.debug(f"Job still {status.get('status').lower()}, continuing to poll...")
+                        
+                    else:
+                        # Unknown status
+                        REDACTED_SECRETf"Unknown job status: {status.get('status')}")
+                    
+                except Exception as poll_error:
+                    logger.error(f"Error during polling attempt #{poll_count}: {poll_error}")
+                    # Continue polling on error unless it's persistent
+                    if poll_count > 10:  # Stop after 10 consecutive errors
+                        logger.error("Too many polling errors, giving up")
+                        return None
+                
+                # Wait before next poll
+                await asyncio.sleep(poll_interval)
+                
+        except Exception as e:
+            logger.error(f"Error during polling: {e}")
             return None
     
     async def _download_image(self, image_url: str) -> Optional[bytes]:
