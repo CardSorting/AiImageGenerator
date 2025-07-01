@@ -267,3 +267,37 @@ class WooCommerceService:
             "available_product_types": len(self.orchestrator.get_product_types()),
             "architecture_version": "2.0 (SOLID Compliant)"
         }
+    
+    async def test_wordpress_upload(self, image_bytes: bytes) -> Optional[Dict[str, Any]]:
+        """
+        Test WordPress media upload functionality
+        
+        Args:
+            image_bytes: Test image data
+            
+        Returns:
+            Upload result dictionary or None if failed
+        """
+        try:
+            logger.info("Testing WordPress media upload...")
+            
+            # Test upload through image upload service
+            result = self.orchestrator.image_upload_service.upload_product_image(
+                image_bytes=image_bytes,
+                filename="wordpress_auth_test.png",
+                alt_text="Testing WordPress authentication",
+                title="WordPress Auth Test"
+            )
+            
+            if result.success:
+                logger.info(f"WordPress upload test successful: {result.image_data}")
+                return {"success": True, "data": result.image_data}
+            else:
+                logger.error(f"WordPress upload test failed: {result.error}")
+                return {"success": False, "error": result.error}
+                
+        except Exception as e:
+            logger.error(f"Error testing WordPress upload: {e}")
+            import traceback
+            logger.error(f"Traceback: {traceback.format_exc()}")
+            return None
