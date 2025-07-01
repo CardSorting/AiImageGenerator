@@ -665,7 +665,7 @@ class EnhancedMockupQueue:
             if success:
                 logger.info(f"Successfully added original image to product {product_id} gallery")
             else:
-                REDACTED_SECRETf"Failed to add original image to product {product_id} gallery")
+                logger.info(f"Gallery image upload not available for product {product_id} - requires WordPress application password authentication")
             
         except Exception as e:
             logger.error(f"Error uploading original image to gallery: {e}")

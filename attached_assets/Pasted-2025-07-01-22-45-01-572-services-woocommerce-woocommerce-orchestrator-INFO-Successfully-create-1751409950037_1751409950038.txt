@@ -1,0 +1,12 @@
+2025-07-01 22:45:01,572 - services.woocommerce.woocommerce_orchestrator - INFO - Successfully created playmat product: Unknown
+2025-07-01 22:45:01,573 - services.woocommerce_service_v2 - INFO - Successfully created playmat product using SOLID architecture: Premium Gaming Playmat - Vintage 90s anime poster showing Yugi and Kaiba in dynamic b...
+2025-07-01 22:45:01,573 - services.enhanced_mockup_queue - INFO - Successfully created WooCommerce product for playmat mockup: Premium Gaming Playmat - Vintage 90s anime poster showing Yugi and Kaiba in dynamic b...
+2025-07-01 22:45:01,573 - services.enhanced_mockup_queue - INFO - Uploading original image to product 3920 gallery
+2025-07-01 22:45:01,573 - services.woocommerce.woocommerce_orchestrator - INFO - Adding gallery image to product 3920
+2025-07-01 22:45:02,969 - services.woocommerce.image_upload_service - WARNING - WooCommerce Consumer Key authentication failed: 401
+2025-07-01 22:45:02,969 - services.woocommerce.image_upload_service - WARNING - All WordPress authentication methods failed
+2025-07-01 22:45:02,970 - services.woocommerce.image_upload_service - INFO - WordPress upload failed, using base64 fallback
+2025-07-01 22:45:03,739 - services.woocommerce.api_client - INFO - Retrieved product: Premium Gaming Playmat - Vintage 90s anime poster showing Yugi and Kaiba in dynamic b... (ID: 3920)
+2025-07-01 22:45:03,749 - services.woocommerce.woocommerce_orchestrator - INFO - Added base64 data URL to gallery (fallback)
+2025-07-01 22:45:05,118 - services.woocommerce.api_client - ERROR - Failed to update product 3920: 400 - {"code":"woocommerce_product_image_upload_error","message":"Error getting remote image . Error: No URL Provided.","data":{"status":400}}
+2025-07-01 22:45:05,119 - services.woocommerce.woocommerce_orchestrator - ERROR - Failed to update product 3920 with gallery image: Failed to update product 3920: 400 - {"code":"woocommerce_product_image_upload_error","message":"Error getting remote image . Error: No URL Provided.","data":{"status":400}}

@@ -522,17 +522,10 @@ class WooCommerceOrchestrator:
                 else:
                     REDACTED_SECRETf"Unexpected image data type: {type(new_image)}")
             else:
-                # Fallback: Use base64 data URL (WooCommerce doesn't directly support this but better than nothing)
-                import base64
-                image_base64 = base64.b64encode(image_bytes).decode('utf-8')
-                data_url = f"data:image/png;base64,{image_base64}"
-                
-                gallery_images.append({
-                    'src': data_url,
-                    'name': image_title,
-                    'alt': alt_text
-                })
-                logger.info("Added base64 data URL to gallery (fallback)")
+                # Skip gallery upload if WordPress media upload fails
+                # WooCommerce doesn't support base64 data URLs in gallery images
+                REDACTED_SECRET"Skipping gallery image upload - WordPress media upload failed and WooCommerce doesn't support base64 URLs")
+                return False
             
             # Step 5: Update product with new gallery images
             update_data = {
