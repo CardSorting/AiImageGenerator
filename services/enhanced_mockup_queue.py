@@ -592,7 +592,7 @@ class EnhancedMockupQueue:
             
             # Get WooCommerce credentials
             config = Config()
-            if not config.WOOCOMMERCE_ENABLED:
+            if not config.woocommerce_enabled:
                 logger.info("WooCommerce not enabled, skipping product creation")
                 return
             
