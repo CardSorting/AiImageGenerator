@@ -626,8 +626,7 @@ class EnhancedMockupQueue:
             if product_result:
                 logger.info(f"Successfully created WooCommerce product for {request.product_category} mockup: {product_result.get('product_name', 'Unknown')}")
                 
-                # TODO: Upload original image as additional gallery image
-                # This would require extending the WooCommerce service to handle gallery images
+                # Upload original image as additional gallery image
                 await self._upload_original_image_to_gallery(
                     product_result.get('product_id'),
                     request.base_image_bytes,
