@@ -41,11 +41,11 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Default Limits**: 3 uses per 10-minute window
 - **Features**: Automatic cleanup of old entries
 
-### 4. Image Generator (`utils/image_generator.py`)
-- **Purpose**: Handle AI image generation via Gemini API
-- **Model**: Gemini 2.0 Flash with image generation capabilities
-- **Settings**: 1:1 aspect ratio, adult person generation allowed
-- **Features**: Prompt validation, cleaning, and direct image bytes handling
+### 4. Image Generator (`utils/openai_image_generator.py`)
+- **Purpose**: Handle AI image generation via OpenAI API
+- **Model**: OpenAI gpt-image-1 with advanced image generation capabilities
+- **Settings**: Multiple aspect ratios (16:9, 1:1, 9:16), high-quality generation
+- **Features**: Prompt validation, cleaning, base64 image handling, and pixel dimension mapping
 
 ### 5. Responses Client (`utils/responses_client.py`)
 - **Purpose**: Handle multi-turn image generation using OpenAI's Responses API
@@ -176,14 +176,14 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### Core Dependencies
 - **discord.py**: Discord bot framework
-- **google-genai**: Google Gemini API client for image generation
+- **openai**: OpenAI API client for gpt-image-1 image generation
 - **python-dotenv**: Environment variable management
 - **aiohttp**: Async HTTP client for API requests
 - **pillow**: Image processing library
 
 ### Third-Party Services
 - **Discord API**: Bot hosting and user interaction
-- **Google Gemini API**: AI image generation via Gemini Imagen
+- **OpenAI API**: AI image generation via gpt-image-1
 - **Replit**: Development and hosting environment
 
 ## Deployment Strategy
@@ -311,6 +311,7 @@ Changelog:
 - July 1, 2025. Implemented comprehensive WordPress gallery image integration - enhanced WooCommerce orchestrator with add_gallery_image_to_product method for uploading additional images to product galleries, integrated existing WordPressMediaService for proper media library uploads with authentication, updated enhanced mockup queue to automatically add original artwork as gallery image after product creation, created gallery image upload functionality in WooCommerceService wrapper with proper error handling, validated complete pipeline from image generation through mockup creation to WooCommerce product with both main and gallery images, system now creates more complete product listings with multiple image views
 - July 1, 2025. Successfully activated WordPress gallery image functionality - resolved WordPress authentication configuration using WP_USERNAME and WP_APP_PASSWORD environment variables, validated WordPress media upload working correctly (Media ID 3921), confirmed gallery image integration adds original artwork to WooCommerce products after mockup creation, system now creates comprehensive product listings with both professional mockups and original artwork images for enhanced visual presentation
 - July 1, 2025. Fixed critical WordPress authentication failure in enhanced mockup queue - identified root cause where mockup operations created new WooCommerce service instances without WordPress credentials (wp_username and wp_password), resulting in authentication failures and fallback to base64 embedding instead of proper WordPress media uploads, updated enhanced mockup queue initialization to include WordPress credentials, verified fix eliminates authentication errors during concurrent bot operations and mockup generation, WordPress gallery image uploads now work correctly across all bot workflows
+- July 1, 2025. Completed OpenAI gpt-image-1 migration - successfully migrated Discord bot from Google Imagen4 to OpenAI gpt-image-1 model, updated all core components including image generator, configuration system, and orchestration services, fixed OpenAI API parameter compatibility issues (removed unsupported response_format parameter), maintained complete functionality with all 16 product factories and SOLID-compliant architecture, Discord bot now operational with OpenAI-powered image generation across all aspect ratios and product categories
 ```
 
 ## User Preferences
