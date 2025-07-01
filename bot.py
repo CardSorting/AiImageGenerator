@@ -77,7 +77,7 @@ class AIImageBot(commands.Bot):
             logger.info("WooCommerce integration disabled - missing credentials")
         
         self.image_service = ImageOrchestrationService(
-            gemini_api_key=REDACTED_SECRET,
+            openai_api_key=REDACTED_SECRET,
             fal_api_key=self.config.fal_api_key,
             woocommerce_service=woocommerce_service
         )

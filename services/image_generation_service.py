@@ -10,9 +10,9 @@ class ImageGenerationService:
     Handles different image generators and generation strategies
     """
     
-    def __init__(self, gemini_api_key: str):
-        """Initialize image generation service"""
-        self.image_generator = ImageGenerator(gemini_api_key)
+    def __init__(self, openai_api_key: str):
+        """Initialize image generation service with OpenAI gpt-image-1"""
+        self.image_generator = ImageGenerator(openai_api_key)
     
     async def generate_new_image(self, prompt: str, aspect_ratio: str = "16:9") -> Optional[Dict]:
         """

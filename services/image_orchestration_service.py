@@ -16,17 +16,17 @@ class ImageOrchestrationService:
     Fully migrated to SOLID-compliant mockup system
     """
     
-    def __init__(self, gemini_api_key: str, fal_api_key: REDACTED_SECRET = None, woocommerce_service=None):
+    def __init__(self, openai_api_key: str, fal_api_key: REDACTED_SECRET = None, woocommerce_service=None):
         """
         Initialize the image orchestration service with SOLID-compliant architecture
         
         Args:
-            gemini_api_key: Google Gemini API key for image generation
+            openai_api_key: OpenAI API key for gpt-image-1 image generation
             fal_api_key: FAL AI API key for FLUX.1 Kontext image editing (optional)
             woocommerce_service: Optional WooCommerce service for product syncing
         """
         # Initialize specialized services
-        self.generation_service = ImageGenerationService(gemini_api_key)
+        self.generation_service = ImageGenerationService(openai_api_key)
         self.session_service = SessionManagementService()
         self.metadata_service = MetadataService()
         

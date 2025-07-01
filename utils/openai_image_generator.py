@@ -70,13 +70,13 @@ class OpenAIImageGenerator:
             logger.info(f"Generating image with gpt-image-1, size: {size}, prompt: {cleaned_prompt[:100]}...")
             
             # Generate image using OpenAI gpt-image-1
+            # Note: gpt-image-1 always returns base64, doesn't support response_format parameter
             response = await self.client.images.generate(
                 model=self.model,
                 prompt=cleaned_prompt,
                 n=1,  # Generate 1 image
                 size=size,
                 quality=self.quality,
-                response_format="b64_json",  # gpt-image-1 always returns base64
                 output_format=self.output_format,
                 background=self.background,
                 output_compression=self.output_compression
