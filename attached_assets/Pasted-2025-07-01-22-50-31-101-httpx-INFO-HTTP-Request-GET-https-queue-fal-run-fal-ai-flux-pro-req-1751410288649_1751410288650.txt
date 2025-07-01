@@ -1,0 +1,87 @@
+2025-07-01 22:50:31,101 - httpx - INFO - HTTP Request: GET https://queue.fal.run/fal-ai/flux-pro/requests/3e5d7977-5464-44c4-96be-50902dc1f633 "HTTP/1.1 200 OK"
+2025-07-01 22:50:31,104 - services.image_editing_service - INFO - FLUX.1 Kontext API call completed successfully
+2025-07-01 22:50:31,106 - services.image_editing_service - INFO - Successfully decoded data URL image (187103 bytes)
+2025-07-01 22:50:31,106 - services.mockup.core - INFO - Job b6104723-ab6e-4668-ac51-5dbd2c7ad6ac completed in 7.90s
+2025-07-01 22:50:31,106 - services.woocommerce.api_client - INFO - WooCommerce API client initialized for https://printeregg.com
+2025-07-01 22:50:31,107 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: playmat
+2025-07-01 22:50:31,107 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: atc
+2025-07-01 22:50:31,107 - services.woocommerce.product_types.shirt_factory - INFO - Shirt factory initialized
+2025-07-01 22:50:31,107 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: shirt
+2025-07-01 22:50:31,107 - services.woocommerce.product_types.hoodie_factory - INFO - Hoodie factory initialized
+2025-07-01 22:50:31,107 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: hoodie
+2025-07-01 22:50:31,107 - services.woocommerce.product_types.sweatshirt_factory - INFO - Sweatshirt factory initialized
+2025-07-01 22:50:31,107 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: sweatshirt
+2025-07-01 22:50:31,107 - services.woocommerce.product_types.phone_case_factory - INFO - Phone case factory initialized
+2025-07-01 22:50:31,108 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: phone_case
+2025-07-01 22:50:31,108 - services.woocommerce.product_types.pinback_button_factory - INFO - Pinback button factory initialized
+2025-07-01 22:50:31,108 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: pinback_button
+2025-07-01 22:50:31,108 - services.woocommerce.product_types.notebook_factory - INFO - Notebook factory initialized
+2025-07-01 22:50:31,108 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: notebook
+2025-07-01 22:50:31,108 - services.woocommerce.product_types.mug_factory - INFO - Mug factory initialized
+2025-07-01 22:50:31,109 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: mug
+2025-07-01 22:50:31,109 - services.woocommerce.product_types.sticker_factory - INFO - Sticker factory initialized
+2025-07-01 22:50:31,109 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: sticker
+2025-07-01 22:50:31,109 - services.woocommerce.product_types.business_card_factory - INFO - Business card factory initialized
+2025-07-01 22:50:31,109 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: business_card
+2025-07-01 22:50:31,109 - services.woocommerce.product_types.instant_film_factory - INFO - Instant film factory initialized
+2025-07-01 22:50:31,109 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: instant_film
+2025-07-01 22:50:31,109 - services.woocommerce.product_types.magnet_factory - INFO - Magnet factory initialized
+2025-07-01 22:50:31,109 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: magnet
+2025-07-01 22:50:31,109 - services.woocommerce.product_types.poster_factory - INFO - Poster factory initialized
+2025-07-01 22:50:31,109 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: poster
+2025-07-01 22:50:31,109 - services.woocommerce.product_types.tote_bag_factory - INFO - Tote bag factory initialized
+2025-07-01 22:50:31,109 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: tote_bag
+2025-07-01 22:50:31,110 - services.woocommerce.product_types.coasters_factory - INFO - Coasters factory initialized
+2025-07-01 22:50:31,110 - services.woocommerce.extensible_product_factory - INFO - Registered product factory: coasters
+2025-07-01 22:50:31,110 - services.woocommerce.extensible_product_factory - INFO - Registered 16 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug, sticker, business_card, instant_film, magnet, poster, tote_bag, coasters
+2025-07-01 22:50:31,110 - services.woocommerce.product_factory - INFO - ProductFactory initialized with extensible architecture
+2025-07-01 22:50:31,110 - services.wordpress_media_service - INFO - WordPress media service initialized with WooCommerce auth
+2025-07-01 22:50:31,110 - services.wordpress_upload_queue - INFO - WordPress upload queue initialized with max 2 concurrent uploads
+2025-07-01 22:50:31,110 - services.woocommerce.image_upload_service - INFO - Image upload service initialized with collision prevention
+2025-07-01 22:50:31,129 - services.seo.content_generator - INFO - SEO content generator initialized with Gemini 2.5 Pro
+2025-07-01 22:50:31,129 - services.seo.seo_orchestrator - INFO - SEO orchestrator initialized with separated services
+2025-07-01 22:50:31,129 - services.woocommerce.woocommerce_orchestrator - INFO - WooCommerce orchestrator initialized for printeregg.com
+2025-07-01 22:50:31,129 - services.woocommerce.woocommerce_orchestrator - INFO - Image upload capabilities: {'wordpress_media_upload': False, 'woocommerce_auth': True, 'base64_fallback': True}
+2025-07-01 22:50:31,129 - services.woocommerce_service_v2 - INFO - WooCommerce service V2 initialized for printeregg.com
+2025-07-01 22:50:31,130 - services.woocommerce_service_v2 - INFO - Using SOLID-compliant architecture with separated services
+2025-07-01 22:50:31,929 - services.woocommerce.api_client - INFO - WooCommerce API connection successful
+2025-07-01 22:50:31,929 - services.woocommerce_service_v2 - INFO - WordPress media upload will use fallback method
+2025-07-01 22:50:31,929 - services.woocommerce_service_v2 - INFO - Enhanced image metadata generation enabled
+2025-07-01 22:50:31,929 - services.woocommerce.woocommerce_orchestrator - INFO - Creating playmat product for user Bozo Egg
+2025-07-01 22:50:31,929 - services.woocommerce.woocommerce_orchestrator - INFO - Generating metadata with: prompt='Exodia the Forbidden One in powerful stance, golden armor gleaming, dramatic upward angle, dark background with golden light rays, epic proportions, fantasy artwork', user_name='Bozo Egg', product_type='playmat', aspect_ratio='1:1'
+2025-07-01 22:50:31,929 - utils.metadata_enhancer - INFO - Starting metadata generation for prompt: 'Exodia the Forbidden One in powerful stance, golde...', user: 'Bozo Egg', type: 'playmat'
+2025-07-01 22:50:31,931 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring a armor in dark style with gold tones creating a dramatic atmosphere optimized for ...
+2025-07-01 22:50:31,931 - utils.metadata_enhancer - INFO - Generated comprehensive metadata for playmat: 22 fields
+2025-07-01 22:50:31,931 - services.woocommerce.woocommerce_orchestrator - INFO - Metadata generation result: type=<class 'dict'>, is_dict=True, is_none=False
+2025-07-01 22:50:31,931 - services.woocommerce.woocommerce_orchestrator - INFO - Metadata generation successful: 22 fields, title='Exodia the Forbidden One in powerful - Dark Gaming Playmat')
+2025-07-01 22:50:31,931 - services.woocommerce.woocommerce_orchestrator - INFO - Processing playmat product with enhanced metadata
+2025-07-01 22:50:31,931 - utils.metadata_enhancer - INFO - Generated enhanced alt text: Custom gaming playmat design featuring a armor in dark style with gold tones creating a dramatic atmosphere optimized for ...
+2025-07-01 22:50:32,799 - services.woocommerce.image_upload_service - WARNING - WooCommerce Consumer Key authentication failed: 401
+2025-07-01 22:50:32,799 - services.woocommerce.image_upload_service - WARNING - All WordPress authentication methods failed
+2025-07-01 22:50:32,799 - services.woocommerce.image_upload_service - INFO - WordPress upload failed, using base64 fallback
+2025-07-01 22:50:32,800 - services.woocommerce.tag_generator - INFO - Generated 11 tags for product
+2025-07-01 22:50:32,800 - services.woocommerce.woocommerce_orchestrator - INFO - Creating product data for playmat with enhanced_metadata type: <class 'dict'>
+2025-07-01 22:50:32,800 - services.woocommerce.woocommerce_orchestrator - INFO - Enhanced metadata keys: ['title', 'description', 'alt_text', 'creator', 'creation_date', 'detected_style', 'detected_colors', 'detected_mood', 'detected_subjects', 'keywords', 'product_type', 'aspect_ratio', 'format', 'original_prompt', 'revised_prompt', 'seo_keywords', 'category_tags', 'image_class', 'accessibility_note', 'complexity_score', 'commercial_use', 'license']
+2025-07-01 22:50:32,800 - services.woocommerce.product_types.base_product - INFO - Skipping SEO optimization in product factory for playmat to prevent collisions
+2025-07-01 22:50:32,801 - services.woocommerce.product_types.base_product - INFO - Generating product components for playmat: seo_content type=<class 'dict'>
+2025-07-01 22:50:32,801 - services.woocommerce.product_types.base_product - INFO - Product name generated: Premium Gaming Playmat - Exodia the Forbidden One in powerful stance, golden armor gl...
+2025-07-01 22:50:32,801 - services.woocommerce.product_types.base_product - INFO - Product SKU generated: PLM_BOZOEGG_232801
+2025-07-01 22:50:32,801 - services.woocommerce.product_types.base_product - INFO - Short description generated: 132 chars
+2025-07-01 22:50:32,801 - services.woocommerce.product_types.base_product - INFO - SEO description generated: 251607 chars
+2025-07-01 22:50:32,801 - services.woocommerce.product_types.base_product - INFO - SEO tags merged: 11 tags
+2025-07-01 22:50:32,801 - services.woocommerce.product_types.base_product - INFO - Meta data generated: 6 items
+2025-07-01 22:50:32,801 - services.woocommerce.product_types.base_product - INFO - Created SEO-optimized playmat product: Premium Gaming Playmat - Exodia the Forbidden One in powerful stance, golden armor gl...
+2025-07-01 22:50:32,801 - services.woocommerce.woocommerce_orchestrator - INFO - Product data created successfully: 16 fields
+2025-07-01 22:50:34,453 - services.woocommerce.api_client - INFO - Successfully created WooCommerce product: Premium Gaming Playmat - Exodia the Forbidden One in powerful stance, golden armor gl... (ID: 3923)
+2025-07-01 22:50:34,454 - services.woocommerce.woocommerce_orchestrator - INFO - Successfully created playmat product: Unknown
+2025-07-01 22:50:34,454 - services.woocommerce_service_v2 - INFO - Successfully created playmat product using SOLID architecture: Premium Gaming Playmat - Exodia the Forbidden One in powerful stance, golden armor gl...
+2025-07-01 22:50:34,454 - services.enhanced_mockup_queue - INFO - Successfully created WooCommerce product for playmat mockup: Premium Gaming Playmat - Exodia the Forbidden One in powerful stance, golden armor gl...
+2025-07-01 22:50:34,454 - services.enhanced_mockup_queue - INFO - Uploading original image to product 3923 gallery
+2025-07-01 22:50:34,454 - services.woocommerce.woocommerce_orchestrator - INFO - Adding gallery image to product 3923
+2025-07-01 22:50:35,470 - services.woocommerce.image_upload_service - WARNING - WooCommerce Consumer Key authentication failed: 401
+2025-07-01 22:50:35,470 - services.woocommerce.image_upload_service - WARNING - All WordPress authentication methods failed
+2025-07-01 22:50:35,470 - services.woocommerce.image_upload_service - INFO - WordPress upload failed, using base64 fallback
+2025-07-01 22:50:36,316 - services.woocommerce.api_client - INFO - Retrieved product: Premium Gaming Playmat - Exodia the Forbidden One in powerful stance, golden armor gl... (ID: 3923)
+2025-07-01 22:50:36,317 - services.woocommerce.woocommerce_orchestrator - WARNING - Skipping gallery image upload - WordPress media upload failed and WooCommerce doesn't support base64 URLs
+2025-07-01 22:50:36,317 - services.enhanced_mockup_queue - INFO - Gallery image upload not available for product 3923 - requires WordPress application password authentication
+2025-07-01 22:50:36,328 - services.enhanced_mockup_queue - INFO - Worker worker_0 completed batch batch_530285329047879681_1751410223193 in 13.12s
