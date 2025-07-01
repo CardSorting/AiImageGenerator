@@ -10,8 +10,8 @@ class Config:
         # Discord configuration
         self.discord_bot_token = os.getenv("DISCORD_BOT_TOKEN")
         
-        # Gemini configuration
-        self.gemini_api_key = os.getenv("GEMINI_API_KEY")
+        # OpenAI configuration (switched from Gemini to gpt-image-1)
+        self.openai_api_key = os.getenv("OPENAI_API_KEY")
         
         # FAL AI configuration for FLUX.1 Kontext image editing
         self.fal_api_key = os.getenv("FAL_KEY")
@@ -34,10 +34,11 @@ class Config:
         self.rate_limit_max_uses = int(os.getenv("RATE_LIMIT_MAX_USES", "3"))
         self.rate_limit_window = int(os.getenv("RATE_LIMIT_WINDOW", "600"))  # 10 minutes
         
-        # Image generation configuration
-        self.gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash-preview-image-generation")
-        self.image_aspect_ratio = os.getenv("IMAGE_ASPECT_RATIO", "1:1")
-        self.person_generation = os.getenv("PERSON_GENERATION", "allow_adult")  # dont_allow, allow_adult, allow_all
+        # Image generation configuration (switched to OpenAI gpt-image-1)
+        self.openai_model = os.getenv("OPENAI_MODEL", "gpt-image-1")
+        self.image_aspect_ratio = os.getenv("IMAGE_ASPECT_RATIO", "16:9")
+        self.image_quality = os.getenv("IMAGE_QUALITY", "high")  # high, medium, low, auto
+        self.image_output_format = os.getenv("IMAGE_OUTPUT_FORMAT", "png")  # png, jpeg, webp
         
         # Logging configuration
         self.log_level = os.getenv("LOG_LEVEL", "INFO")
@@ -49,8 +50,8 @@ class Config:
         if not self.discord_bot_token:
             errors.append("DISCORD_BOT_TOKEN is required")
             
-        if not self.gemini_api_key:
-            errors.append("GEMINI_API_KEY is required")
+        if not self.openai_api_key:
+            errors.append("OPENAI_API_KEY is required")
             
         # WooCommerce validation - only if enabled
         if self.woocommerce_enabled:
