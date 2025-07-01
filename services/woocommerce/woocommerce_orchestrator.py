@@ -467,3 +467,86 @@ class WooCommerceOrchestrator:
     def inject_metadata_enhancer(self, metadata_enhancer: ImageMetadataEnhancer):
         """Inject custom metadata enhancer for testing"""
         self.metadata_enhancer = metadata_enhancer
+    
+    async def add_gallery_image_to_product(self, product_id: int, image_bytes: bytes, 
+                                         image_title: str, alt_text: str) -> bool:
+        """
+        Add an image to the gallery of an existing WooCommerce product
+        
+        Args:
+            product_id: WooCommerce product ID
+            image_bytes: Image data to add to gallery
+            image_title: Title for the image
+            alt_text: Alt text for accessibility
+            
+        Returns:
+            True if successful, False otherwise
+        """
+        try:
+            logger.info(f"Adding gallery image to product {product_id}")
+            
+            # Step 1: Upload image to WordPress media library
+            filename = f"gallery_{product_id}_{len(image_bytes)}.png"
+            upload_result = self.image_upload_service.upload_product_image(
+                image_bytes=image_bytes,
+                filename=filename,
+                alt_text=alt_text,
+                title=image_title
+            )
+            
+            # Step 2: Get current product data
+            success, current_product, error = self.api_client.get_product(product_id)
+            if not success:
+                logger.error(f"Failed to get product {product_id}: {error}")
+                return False
+            
+            # Step 3: Prepare gallery images list
+            gallery_images = current_product.get('images', []) if current_product else []
+            
+            # Step 4: Add new image to gallery
+            if upload_result and upload_result.success and upload_result.image_data:
+                # Use WordPress media library image
+                if isinstance(upload_result.image_data, list) and len(upload_result.image_data) > 0:
+                    new_image = upload_result.image_data[0]
+                else:
+                    new_image = upload_result.image_data
+                
+                if isinstance(new_image, dict):
+                    gallery_images.append({
+                        'id': new_image.get('id'),
+                        'src': new_image.get('src'),
+                        'name': image_title,
+                        'alt': alt_text
+                    })
+                    logger.info(f"Added WordPress media image to gallery: {new_image.get('src')}")
+                else:
+                    REDACTED_SECRETf"Unexpected image data type: {type(new_image)}")
+            else:
+                # Fallback: Use base64 data URL (WooCommerce doesn't directly support this but better than nothing)
+                import base64
+                image_base64 = base64.b64encode(image_bytes).decode('utf-8')
+                data_url = f"data:image/png;base64,{image_base64}"
+                
+                gallery_images.append({
+                    'src': data_url,
+                    'name': image_title,
+                    'alt': alt_text
+                })
+                logger.info("Added base64 data URL to gallery (fallback)")
+            
+            # Step 5: Update product with new gallery images
+            update_data = {
+                'images': gallery_images
+            }
+            
+            success, updated_product, error = self.api_client.update_product(product_id, update_data)
+            if success:
+                logger.info(f"Successfully added gallery image to product {product_id}")
+                return True
+            else:
+                logger.error(f"Failed to update product {product_id} with gallery image: {error}")
+                return False
+                
+        except Exception as e:
+            logger.error(f"Error adding gallery image to product {product_id}: {e}")
+            return False

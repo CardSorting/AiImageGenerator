@@ -653,9 +653,20 @@ class EnhancedMockupQueue:
                 REDACTED_SECRET"No product ID provided for gallery image upload")
                 return
             
-            # This would need to be implemented in the WooCommerce service
-            # For now, just log the intent
-            logger.info(f"TODO: Upload original image to product {product_id} gallery")
+            logger.info(f"Uploading original image to product {product_id} gallery")
+            
+            # Use the WooCommerce service's gallery image method
+            success = await wc_service.add_gallery_image(
+                product_id=product_id,
+                image_bytes=original_image_bytes,
+                image_title="Original Artwork Design",
+                alt_text="Original AI-generated artwork design"
+            )
+            
+            if success:
+                logger.info(f"Successfully added original image to product {product_id} gallery")
+            else:
+                REDACTED_SECRETf"Failed to add original image to product {product_id} gallery")
             
         except Exception as e:
             logger.error(f"Error uploading original image to gallery: {e}")

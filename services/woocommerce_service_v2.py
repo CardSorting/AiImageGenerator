@@ -160,6 +160,31 @@ class WooCommerceService:
         """
         return self.orchestrator.get_product_types()
     
+    async def add_gallery_image(self, product_id: int, image_bytes: bytes, 
+                               image_title: str, alt_text: str) -> bool:
+        """
+        Add an image to the gallery of an existing WooCommerce product
+        
+        Args:
+            product_id: WooCommerce product ID
+            image_bytes: Image data to add to gallery
+            image_title: Title for the image
+            alt_text: Alt text for accessibility
+            
+        Returns:
+            True if successful, False otherwise
+        """
+        try:
+            return await self.orchestrator.add_gallery_image_to_product(
+                product_id=product_id,
+                image_bytes=image_bytes,
+                image_title=image_title,
+                alt_text=alt_text
+            )
+        except Exception as e:
+            logger.error(f"Error adding gallery image through service wrapper: {e}")
+            return False
+    
     # Legacy methods for backward compatibility
     def _sync_image_sync(self, image_bytes: bytes, prompt: str, user_name: str, 
                         user_id: int, aspect_ratio: REDACTED_SECRET = None) -> Optional[Dict[str, Any]]:
