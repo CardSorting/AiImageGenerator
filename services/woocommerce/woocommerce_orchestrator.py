@@ -102,12 +102,12 @@ class WooCommerceOrchestrator:
 
 
     
-    def _sync_product_workflow(self, 
-                              image_bytes: bytes, 
-                              prompt: str, 
-                              user_name: str, 
-                              user_id: int, 
-                              aspect_ratio: str) -> Optional[Dict[str, Any]]:
+    async def _sync_product_workflow(self, 
+                                    image_bytes: bytes, 
+                                    prompt: str, 
+                                    user_name: str, 
+                                    user_id: int, 
+                                    aspect_ratio: str) -> Optional[Dict[str, Any]]:
         """
         Synchronous product creation workflow orchestration
         
@@ -190,7 +190,7 @@ class WooCommerceOrchestrator:
             
             # For immediate product creation, fall back to base64 embedding
             # The queued upload will complete in the background
-            upload_result = self.image_upload_service.upload_product_image(
+            upload_result = await self.image_upload_service.upload_product_image(
                 image_bytes=image_bytes,
                 filename=filename,
                 alt_text=enhanced_alt_text,
@@ -270,13 +270,13 @@ class WooCommerceOrchestrator:
             logger.error(f"Error in product workflow: {e}")
             return None
     
-    def _sync_product_workflow_with_type(self, 
-                                        image_bytes: bytes, 
-                                        prompt: str, 
-                                        user_name: str, 
-                                        user_id: int, 
-                                        aspect_ratio: str,
-                                        product_type: str) -> Optional[Dict[str, Any]]:
+    async def _sync_product_workflow_with_type(self, 
+                                              image_bytes: bytes, 
+                                              prompt: str, 
+                                              user_name: str, 
+                                              user_id: int, 
+                                              aspect_ratio: str,
+                                              product_type: str) -> Optional[Dict[str, Any]]:
         """
         Synchronous product creation workflow orchestration with specific product type
         
@@ -337,7 +337,7 @@ class WooCommerceOrchestrator:
             filename = f"custom_{product_type}_{user_name}_{aspect_ratio.replace(':', 'x')}.png"
             
             # Step 4: Upload image to WordPress media library
-            upload_result = self.image_upload_service.upload_product_image(
+            upload_result = await self.image_upload_service.upload_product_image(
                 image_bytes=image_bytes,
                 filename=filename,
                 alt_text=enhanced_alt_text,
@@ -498,7 +498,7 @@ class WooCommerceOrchestrator:
             
             # Step 1: Upload image to WordPress media library
             filename = f"gallery_{product_id}_{len(image_bytes)}.png"
-            upload_result = self.image_upload_service.upload_product_image(
+            upload_result = await self.image_upload_service.upload_product_image(
                 image_bytes=image_bytes,
                 filename=filename,
                 alt_text=alt_text,
