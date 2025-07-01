@@ -19,7 +19,7 @@ class PlaymatFactory(BaseProductFactory):
         """Playmat product configuration - SEO optimized"""
         return ProductConfiguration(
             name="Premium Gaming Playmat",
-            price="34.99",
+            price="24.99",
             category="Gaming Playmats",
             filename_prefix="playmat",
             sku_prefix="PLM",
