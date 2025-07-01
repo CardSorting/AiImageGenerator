@@ -115,7 +115,7 @@ class WooCommerceService:
                 return None
             
             # Use orchestrator with specific product type
-            result = self.orchestrator._sync_product_workflow_with_type(
+            result = await self.orchestrator._sync_product_workflow_with_type(
                 image_bytes=image_bytes,
                 prompt=prompt,
                 user_name=user_name,

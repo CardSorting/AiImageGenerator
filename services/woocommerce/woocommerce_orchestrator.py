@@ -88,11 +88,8 @@ class WooCommerceOrchestrator:
             Product information dictionary or None if failed
         """
         try:
-            # Run in executor to avoid blocking
-            loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(
-                None, 
-                self._sync_product_workflow, 
+            # Call async method directly - no longer needs executor since we fixed the blocking issue
+            result = await self._sync_product_workflow(
                 image_bytes, prompt, user_name, user_id, aspect_ratio
             )
             return result
@@ -176,16 +173,14 @@ class WooCommerceOrchestrator:
                 REDACTED_SECRETf"Enhanced metadata is None or invalid type, using fallback title: {image_title}")
             
             # Queue image upload with collision prevention
-            upload_job_id = asyncio.run(
-                self.image_upload_service.upload_product_image_async(
-                    image_bytes=image_bytes,
-                    filename=filename,
-                    alt_text=enhanced_alt_text,
-                    title=image_title,
-                    user_id=user_id,
-                    user_name=user_name,
-                    upload_type="product"
-                )
+            upload_job_id = await self.image_upload_service.upload_product_image_async(
+                image_bytes=image_bytes,
+                filename=filename,
+                alt_text=enhanced_alt_text,
+                title=image_title,
+                user_id=user_id,
+                user_name=user_name,
+                upload_type="product"
             )
             
             # For immediate product creation, fall back to base64 embedding
