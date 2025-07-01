@@ -259,7 +259,7 @@ class ImageOrchestrationService:
             from .enhanced_mockup_queue import get_enhanced_queue, BatchJobPriority
             
             # Get enhanced queue instance
-            enhanced_queue = await get_enhanced_queue(self.image_editing_service)
+            enhanced_queue = await get_enhanced_queue(self.editing_service)
             
             # Convert priority string to enum
             priority_map = {
