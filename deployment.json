@@ -1,0 +1,68 @@
+{
+  "name": "Discord AI Image Bot",
+  "description": "A sophisticated Discord-integrated AI product creation platform",
+  "type": "discord-bot",
+  "version": "2.0.0",
+  "runtime": {
+    "language": "python",
+    "version": "3.11",
+    "main": "bot.py",
+    "build": "bash build.sh",
+    "health_check": {
+      "path": "/health",
+      "port": 8080,
+      "interval": 30,
+      "timeout": 10
+    }
+  },
+  "services": {
+    "database": {
+      "type": "postgresql",
+      "required": true
+    },
+    "discord": {
+      "type": "bot",
+      "required": true
+    },
+    "openai": {
+      "type": "api",
+      "required": true
+    }
+  },
+  "environment": {
+    "required": [
+      "DISCORD_BOT_TOKEN",
+      "OPENAI_API_KEY"
+    ],
+    "optional": [
+      "WOOCOMMERCE_ENABLED",
+      "WOOCOMMERCE_STORE_URL",
+      "WOOCOMMERCE_CONSUMER_KEY",
+      "WOOCOMMERCE_CONSUMER_SECRET",
+      "WP_USERNAME",
+      "WP_APP_PASSWORD",
+      "FAL_API_KEY"
+    ]
+  },
+  "ports": {
+    "health": 8080
+  },
+  "deployment": {
+    "command": "python bot.py",
+    "process_type": "worker",
+    "scaling": {
+      "min": 1,
+      "max": 1
+    },
+    "resources": {
+      "memory": "512MB",
+      "cpu": "0.5"
+    }
+  },
+  "architecture": {
+    "services": 16,
+    "product_factories": 16,
+    "mockup_generators": 19,
+    "commands": 5
+  }
+}

@@ -1,4 +1,5 @@
 import os
+import sys
 import logging
 import asyncio
 import aiohttp
@@ -17,6 +18,9 @@ from ui.enhanced_button_views import get_enhanced_button_view_for_aspect_ratio
 from ui.aspect_ratio_button_views import get_button_view_for_aspect_ratio
 from services.persistent_session_service import PersistentSessionService
 from main import app
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
+import json
 
 # Load environment variables
 load_dotenv()
@@ -31,6 +35,31 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger(__name__)
+
+# Health check handler for deployment
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/health':
+            self.send_response(200)
+            self.send_header('Content-type', 'application/json')
+            self.end_headers()
+            health_data = {
+                'status': 'healthy',
+                'service': 'Discord AI Image Bot',
+                'timestamp': 'healthy'
+            }
+            self.wfile.write(json.dumps(health_data).encode())
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+def start_health_server():
+    """Start health check server for deployment monitoring"""
+    try:
+        server = HTTPServer(('0.0.0.0', 8080), HealthHandler)
+        server.serve_forever()
+    except Exception as e:
+        REDACTED_SECRETf"Health server failed to start: {e}")
 
 class AIImageBot(commands.Bot):
     def __init__(self):
@@ -389,14 +418,33 @@ if __name__ == "__main__":
     # Verify required environment variables
     if not os.getenv("DISCORD_BOT_TOKEN"):
         logger.error("DISCORD_BOT_TOKEN environment variable is required!")
+        logger.error("Please configure DISCORD_BOT_TOKEN in your environment variables or secrets")
         exit(1)
     
     if not os.getenv("OPENAI_API_KEY"):
         logger.error("OPENAI_API_KEY environment variable is required!")
+        logger.error("Please configure OPENAI_API_KEY in your environment variables or secrets")
         exit(1)
+    
+    # Log deployment information
+    logger.info("Starting Discord AI Image Bot...")
+    logger.info(f"Python version: {sys.version}")
+    logger.info(f"Working directory: {os.getcwd()}")
+    
+    # Start health check server in background for deployment monitoring
+    health_thread = threading.Thread(target=start_health_server, daemon=True)
+    health_thread.start()
+    logger.info("Health check server started on port 8080")
     
     # Run the bot
     try:
-        bot.run(os.getenv("DISCORD_BOT_TOKEN"))
+        discord_token = os.getenv("DISCORD_BOT_TOKEN", "").strip()
+        if not discord_token:
+            logger.error("DISCORD_BOT_TOKEN is empty or not set")
+            exit(1)
+        bot.run(discord_token)
+    except KeyboardInterrupt:
+        logger.info("Bot shutdown requested")
     except Exception as e:
         logger.error(f"Failed to start bot: {e}")
+        exit(1)
