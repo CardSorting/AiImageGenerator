@@ -456,7 +456,10 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 if status == 'completed':
                     # Get result
                     result = await enhanced_queue.get_request_result(request_id)
-                    await self._handle_completion_result(interaction, request_id, product_name, result, polling_strategy)
+                    if result:
+                        await self._handle_completion_result(interaction, request_id, product_name, result, polling_strategy)
+                    else:
+                        await self._handle_failed_result(interaction, request_id, product_name, "No result data available")
                     break
                     
                 elif status == 'failed':
@@ -531,7 +534,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         polling_strategy.mark_progress_update_sent()
 
     async def _handle_completion_result(self, interaction: discord.Interaction, request_id: str,
-                                      product_name: str, result: dict, polling_strategy: 'AdaptivePollingStrategy'):
+                                      product_name: str, result: dict | None, polling_strategy: 'AdaptivePollingStrategy'):
         """Handle successful completion result"""
         elapsed_time = time.time() - polling_strategy.start_time
         
@@ -637,113 +640,6 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
             inline=True
         )
         await interaction.followup.send(embed=embed)
-
-
-class EnhancedWidescreenButtonView(EnhancedAspectRatioButtonView):
-                    # Get result
-                    result = await enhanced_queue.get_request_result(request_id)
-                    
-                    if result and result.get('success'):
-                        embed = discord.Embed(
-                            title=f"✅ {product_name} Complete!",
-                            description=f"Your {product_name.lower()} mockup has been successfully created.",
-                            color=0x00ff00
-                        )
-                        embed.add_field(
-                            name="Processing Time",
-                            value=f"Completed after {poll_count} status checks",
-                            inline=True
-                        )
-                        
-                        # Check if mockup image is available in the result
-                        mockup_image_bytes = result.get('image_bytes')
-                        if mockup_image_bytes:
-                            # Create Discord file from image bytes
-                            image_file = discord.File(
-                                BytesIO(mockup_image_bytes), 
-                                filename=f"{product_name.lower().replace(' ', '_')}_mockup.png"
-                            )
-                            embed.set_image(url=f"attachment://{product_name.lower().replace(' ', '_')}_mockup.png")
-                            await interaction.followup.send(embed=embed, file=image_file)
-                        else:
-                            await interaction.followup.send(embed=embed)
-                    else:
-                        embed = discord.Embed(
-                            title=f"❌ {product_name} Failed",
-                            description=f"Processing completed but {product_name.lower()} creation failed.",
-                            color=0xff0000
-                        )
-                        error_msg = result.get('error_message', 'Unknown error') if result else 'No result data'
-                        embed.add_field(
-                            name="Error Details",
-                            value=error_msg,
-                            inline=False
-                        )
-                        await interaction.followup.send(embed=embed)
-                    break
-                    
-                elif status == 'failed':
-                    error = status_info.get('error', 'Processing failed')
-                    embed = discord.Embed(
-                        title=f"❌ {product_name} Failed",
-                        description=f"Failed to create {product_name.lower()}: {error}",
-                        color=0xff0000
-                    )
-                    await interaction.followup.send(embed=embed)
-                    break
-                
-                # Log progress for long-running jobs
-                if poll_count % 5 == 0:  # Every 5 polls
-                    logger.info(f"Still polling {request_id} for {product_name} (poll {poll_count}/{max_polls}, status: {status})")
-                
-                # Status is still 'pending' or 'processing', continue polling
-                
-            else:
-                # Timeout reached after max_polls
-                REDACTED_SECRETf"Polling timeout for {request_id} after {max_polls} attempts")
-                embed = discord.Embed(
-                    title=f"⏳ {product_name} Still Processing",
-                    description=f"Your {product_name.lower()} is taking longer than expected. It may complete in the background.",
-                    color=0xffaa00
-                )
-                embed.add_field(
-                    name="Request ID",
-                    value=f"`{request_id}`",
-                    inline=True
-                )
-                embed.add_field(
-                    name="Note", 
-                    value="Long processing times can occur during high demand periods.",
-                    inline=False
-                )
-                await interaction.followup.send(embed=embed)
-                
-        except Exception as e:
-            logger.error(f"Error polling queue completion for {request_id}: {e}")
-            # Send error message for critical polling failures
-            try:
-                embed = discord.Embed(
-                    title=f"❌ {product_name} System Error",
-                    description="A system error occurred while checking your request status.",
-                    color=0xff0000
-                )
-                embed.add_field(
-                    name="Request ID",
-                    value=f"`{request_id}`",
-                    inline=True
-                )
-                await interaction.followup.send(embed=embed)
-            except:
-                # Don't fail if we can't send error message
-                pass
-
-    async def on_timeout(self):
-        """Handle view timeout"""
-        logger.info(f"Button view for aspect ratio {self.aspect_ratio} timed out")
-        # Disable all buttons
-        for item in self.children:
-            if isinstance(item, discord.ui.Button):
-                item.disabled = True
 
 
 class EnhancedWidescreenButtonView(EnhancedAspectRatioButtonView):
