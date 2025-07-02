@@ -38,6 +38,10 @@ logger = logging.getLogger(__name__)
 
 # Health check handler for deployment
 class HealthHandler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        # Suppress request logging to avoid clutter
+        pass
+        
     def do_GET(self):
         if self.path == '/health':
             self.send_response(200)
@@ -46,7 +50,8 @@ class HealthHandler(BaseHTTPRequestHandler):
             health_data = {
                 'status': 'healthy',
                 'service': 'Discord AI Image Bot',
-                'timestamp': 'healthy'
+                'timestamp': 'healthy',
+                'bot_connected': hasattr(bot, 'is_ready') and bot.is_ready()
             }
             self.wfile.write(json.dumps(health_data).encode())
         else:
@@ -55,11 +60,21 @@ class HealthHandler(BaseHTTPRequestHandler):
 
 def start_health_server():
     """Start health check server for deployment monitoring"""
-    try:
-        server = HTTPServer(('0.0.0.0', 8080), HealthHandler)
-        server.serve_forever()
-    except Exception as e:
-        REDACTED_SECRETf"Health server failed to start: {e}")
+    retries = 5
+    for attempt in range(retries):
+        try:
+            server = HTTPServer(('0.0.0.0', 8080), HealthHandler)
+            logger.info("Health check server successfully bound to port 8080")
+            server.serve_forever()
+            break
+        except OSError as e:
+            if attempt < retries - 1:
+                REDACTED_SECRETf"Health server bind attempt {attempt + 1} failed: {e}, retrying...")
+                import time
+                time.sleep(2)
+            else:
+                logger.error(f"Health server failed to start after {retries} attempts: {e}")
+                raise
 
 class AIImageBot(commands.Bot):
     def __init__(self):
@@ -414,7 +429,8 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
             ephemeral=True
         )
 
-if __name__ == "__main__":
+def main():
+    """Main entry point with proper startup sequence"""
     # Verify required environment variables
     if not os.getenv("DISCORD_BOT_TOKEN"):
         logger.error("DISCORD_BOT_TOKEN environment variable is required!")
@@ -434,6 +450,10 @@ if __name__ == "__main__":
     # Start health check server in background for deployment monitoring
     health_thread = threading.Thread(target=start_health_server, daemon=True)
     health_thread.start()
+    
+    # Give health server time to start
+    import time
+    time.sleep(2)
     logger.info("Health check server started on port 8080")
     
     # Run the bot
@@ -448,3 +468,6 @@ if __name__ == "__main__":
     except Exception as e:
         logger.error(f"Failed to start bot: {e}")
         exit(1)
+
+if __name__ == "__main__":
+    main()
