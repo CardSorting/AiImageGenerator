@@ -5,6 +5,7 @@ Implements immediate response pattern to prevent Discord timeout issues
 import logging
 import discord
 import asyncio
+import time
 from typing import List, Dict, Any, Optional
 from io import BytesIO
 
@@ -12,6 +13,133 @@ from services.image_orchestration_service import ImageOrchestrationService
 from services.woocommerce.extensible_product_factory import ExtensibleProductFactory
 
 logger = logging.getLogger(__name__)
+
+
+class AdaptivePollingStrategy:
+    """Intelligent polling strategy that adapts to queue conditions and reduces spam"""
+    
+    def __init__(self, product_type: str, request_id: str):
+        self.product_type = product_type
+        self.request_id = request_id
+        self.poll_count = 0
+        self.start_time = time.time()
+        self.last_progress_update = 0
+        
+        # Adaptive polling configuration
+        self.base_interval = 2.0  # Start with 2 seconds
+        self.max_interval = 30.0  # Cap at 30 seconds  
+        self.max_polls = 25  # Reduced from 30 for more efficient polling
+        
+        # Progress update intervals
+        self.progress_update_interval = 5  # Send progress every 5 polls for long jobs
+        
+        # Dynamic thresholds based on product type
+        self.expected_duration = self._get_expected_duration(product_type)
+        self.aggressive_phase_end = min(10, self.max_polls // 3)  # First 1/3 is aggressive
+        
+    def _get_expected_duration(self, product_type: str) -> float:
+        """Get expected processing duration in seconds for different product types"""
+        durations = {
+            'mug': 15.0,
+            'shirt': 18.0, 
+            'hoodie': 20.0,
+            'phone_case': 12.0,
+            'notebook': 14.0,
+            'pinback_button': 10.0,
+            'sticker': 8.0,
+            'business_card': 16.0,
+            'instant_film': 12.0,
+            'playmat': 25.0,  # Larger, more complex
+            'atc': 14.0,
+            'poster': 22.0,
+            'magnet': 10.0,
+            'tote_bag': 18.0,
+            'coasters': 15.0
+        }
+        return durations.get(product_type.lower(), 15.0)  # Default 15 seconds
+        
+    def get_next_interval(self, queue_load: int, status_stability: int, consecutive_failures: int) -> float:
+        """Calculate next polling interval based on multiple factors"""
+        
+        # Base interval calculation with intelligent phases
+        if self.poll_count <= self.aggressive_phase_end:
+            # Aggressive phase: Quick polls for early completion
+            interval = self.base_interval
+        else:
+            # Conservative phase: Exponential backoff
+            base_multiplier = min(1.5 ** (self.poll_count - self.aggressive_phase_end), 8.0)
+            interval = self.base_interval * base_multiplier
+        
+        # Adjust for queue load (higher load = longer intervals)
+        if queue_load > 10:
+            load_multiplier = min(1 + (queue_load - 10) * 0.1, 2.0)
+            interval *= load_multiplier
+        elif queue_load < 3:
+            # Light load, can poll more frequently
+            interval *= 0.8
+            
+        # Adjust for status stability (stable status = longer intervals)
+        if status_stability > 5:
+            stability_multiplier = min(1 + (status_stability - 5) * 0.2, 1.8)
+            interval *= stability_multiplier
+            
+        # Adjust for consecutive failures (more failures = longer intervals)
+        if consecutive_failures > 0:
+            failure_multiplier = 1 + (consecutive_failures * 0.5)
+            interval *= failure_multiplier
+            
+        # Time-based adjustments
+        elapsed_time = time.time() - self.start_time
+        if elapsed_time > self.expected_duration * 2:
+            # Job taking much longer than expected, reduce polling frequency
+            interval *= 1.5
+            
+        # Apply bounds
+        interval = max(self.base_interval, min(interval, self.max_interval))
+        
+        logger.debug(f"Adaptive interval for {self.request_id}: {interval:.1f}s "
+                    f"(poll {self.poll_count}, load {queue_load}, stability {status_stability})")
+        
+        return interval
+        
+    def get_status_timeout(self) -> float:
+        """Get adaptive timeout for status checks"""
+        # Longer timeout for later polls to handle system stress
+        base_timeout = 3.0
+        if self.poll_count > 15:
+            return min(base_timeout + (self.poll_count - 15) * 0.3, 8.0)
+        return base_timeout
+        
+    def should_stop(self) -> bool:
+        """Determine if polling should stop"""
+        if self.poll_count >= self.max_polls:
+            return True
+            
+        # Smart timeout based on expected duration
+        elapsed_time = time.time() - self.start_time
+        max_duration = self.expected_duration * 4  # Allow 4x expected duration
+        
+        return elapsed_time > max_duration
+        
+    def should_send_progress_update(self, status: str) -> bool:
+        """Determine if a progress update should be sent to the user"""
+        if status not in ['processing', 'pending']:
+            return False
+            
+        # Send update every N polls for long-running jobs
+        if self.poll_count - self.last_progress_update >= self.progress_update_interval:
+            if self.poll_count > 8:  # Only for jobs that are taking a while
+                return True
+                
+        return False
+        
+    def increment_poll(self):
+        """Increment poll counter"""
+        self.poll_count += 1
+        
+    def mark_progress_update_sent(self):
+        """Mark that a progress update was sent"""
+        self.last_progress_update = self.poll_count
 
 class EnhancedAspectRatioButtonView(discord.ui.View):
     """Enhanced aspect ratio button view with timeout resolution"""
@@ -229,33 +357,53 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
 
     async def _poll_queue_completion(self, interaction: discord.Interaction, 
                                    request_id: str, product_name: str):
-        """Poll the enhanced queue for completion status with smart timeout handling"""
+        """Enhanced smart polling with adaptive intervals and intelligent backoff"""
         try:
             from services.enhanced_mockup_queue import get_enhanced_queue
             
             # Get queue instance
             enhanced_queue = await get_enhanced_queue()
             
-            # Polling configuration with exponential backoff
-            max_polls = 30  # Reduced from 60 to prevent endless polling
-            poll_count = 0
-            consecutive_missing_polls = 0  # Track missing requests
-            max_missing_polls = 3  # Stop after 3 consecutive missing responses
+            # Enhanced polling configuration
+            polling_strategy = AdaptivePollingStrategy(
+                product_type=product_name,
+                request_id=request_id
+            )
             
-            while poll_count < max_polls:
-                # Smart sleep with exponential backoff (starts at 3s, caps at 10s)
-                sleep_time = min(3 + (poll_count * 0.2), 10)
-                await asyncio.sleep(sleep_time)
-                poll_count += 1
+            consecutive_missing_polls = 0
+            max_missing_polls = 3
+            status_change_count = 0
+            last_status = None
+            last_progress = 0
+            stale_status_count = 0  # Track how long status hasn't changed
+            
+            # Get initial queue stats for intelligent decisions
+            queue_stats = enhanced_queue.get_queue_stats()
+            total_pending = queue_stats.get('current_pending_requests', 0)
+            processing_batches = queue_stats.get('current_processing_batches', 0)
+            
+            logger.info(f"Starting adaptive polling for {request_id}: {total_pending} pending, {processing_batches} processing")
+            
+            while not polling_strategy.should_stop():
+                # Calculate adaptive sleep time based on queue state and history
+                sleep_time = polling_strategy.get_next_interval(
+                    queue_load=total_pending + processing_batches,
+                    status_stability=stale_status_count,
+                    consecutive_failures=consecutive_missing_polls
+                )
                 
-                # Check status with timeout protection
+                await asyncio.sleep(sleep_time)
+                polling_strategy.increment_poll()
+                
+                # Check status with adaptive timeout
+                status_timeout = polling_strategy.get_status_timeout()
                 try:
                     status_info = await asyncio.wait_for(
                         enhanced_queue.get_request_status(request_id), 
-                        timeout=5.0  # 5 second timeout for status check
+                        timeout=status_timeout
                     )
                 except asyncio.TimeoutError:
-                    REDACTED_SECRETf"Status check timeout for {request_id}, poll {poll_count}")
+                    REDACTED_SECRETf"Status check timeout ({status_timeout}s) for {request_id}, poll {polling_strategy.poll_count}")
                     consecutive_missing_polls += 1
                     if consecutive_missing_polls >= max_missing_polls:
                         logger.error(f"Too many consecutive timeouts for {request_id}, stopping polling")
@@ -266,30 +414,232 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     consecutive_missing_polls += 1
                     REDACTED_SECRETf"Request {request_id} not found in queue (attempt {consecutive_missing_polls})")
                     
-                    # Stop polling if request is missing too many times
+                    # Intelligent missing request handling
                     if consecutive_missing_polls >= max_missing_polls:
                         logger.error(f"Request {request_id} missing for {consecutive_missing_polls} consecutive polls, stopping")
-                        embed = discord.Embed(
-                            title=f"❌ {product_name} Lost",
-                            description=f"Your {product_name.lower()} request was lost in processing. Please try again.",
-                            color=0xff0000
-                        )
-                        embed.add_field(
-                            name="Request ID",
-                            value=f"`{request_id}`",
-                            inline=True
-                        )
-                        await interaction.followup.send(embed=embed)
+                        await self._send_lost_request_notification(interaction, request_id, product_name)
                         break
                     continue
                 else:
                     # Reset consecutive missing counter
                     consecutive_missing_polls = 0
                 
+                # Extract status and progress information
                 status = status_info.get('status')
-                logger.debug(f"Poll {poll_count}: Request {request_id} status = {status}")
+                progress = status_info.get('progress', 0)
                 
+                # Track status changes for adaptive polling
+                if status != last_status:
+                    status_change_count += 1
+                    stale_status_count = 0
+                    last_status = status
+                    logger.info(f"Poll {polling_strategy.poll_count}: Status change for {request_id}: {status}")
+                else:
+                    stale_status_count += 1
+                
+                # Track progress changes
+                if progress != last_progress:
+                    last_progress = progress
+                    logger.debug(f"Poll {polling_strategy.poll_count}: Progress update for {request_id}: {progress}%")
+                
+                # Send periodic progress updates for long-running jobs  
+                if status and polling_strategy.should_send_progress_update(status):
+                    await self._send_progress_update(interaction, request_id, product_name, status_info, polling_strategy)
+                
+                # Update queue stats periodically for adaptive decisions
+                if polling_strategy.poll_count % 5 == 0:
+                    queue_stats = enhanced_queue.get_queue_stats()
+                    total_pending = queue_stats.get('current_pending_requests', 0)
+                    processing_batches = queue_stats.get('current_processing_batches', 0)
+                
+                # Handle completion statuses
                 if status == 'completed':
+                    # Get result
+                    result = await enhanced_queue.get_request_result(request_id)
+                    await self._handle_completion_result(interaction, request_id, product_name, result, polling_strategy)
+                    break
+                    
+                elif status == 'failed':
+                    error = status_info.get('error', 'Processing failed')
+                    await self._handle_failed_result(interaction, request_id, product_name, error)
+                    break
+                
+                # Continue polling for pending/processing status
+                
+            else:
+                # Polling stopped due to timeout or max polls
+                await self._handle_polling_timeout(interaction, request_id, product_name, polling_strategy)
+                
+        except Exception as e:
+            logger.error(f"Error in adaptive polling for {request_id}: {e}")
+            await self._handle_polling_error(interaction, request_id, product_name, e)
+
+    async def _send_lost_request_notification(self, interaction: discord.Interaction, 
+                                            request_id: str, product_name: str):
+        """Send notification when request is lost"""
+        embed = discord.Embed(
+            title=f"❌ {product_name} Lost",
+            description=f"Your {product_name.lower()} request was lost in processing. Please try again.",
+            color=0xff0000
+        )
+        embed.add_field(
+            name="Request ID",
+            value=f"`{request_id}`",
+            inline=True
+        )
+        embed.add_field(
+            name="Recommendation",
+            value="Try submitting a new request. If this persists, contact support.",
+            inline=False
+        )
+        await interaction.followup.send(embed=embed)
+
+    async def _send_progress_update(self, interaction: discord.Interaction, request_id: str, 
+                                  product_name: str, status_info: dict, polling_strategy: 'AdaptivePollingStrategy'):
+        """Send periodic progress update to user"""
+        status = status_info.get('status', 'unknown')
+        progress = status_info.get('progress', 0)
+        elapsed_time = time.time() - polling_strategy.start_time
+        
+        embed = discord.Embed(
+            title=f"⏳ {product_name} Progress Update",
+            description=f"Your {product_name.lower()} is still being processed.",
+            color=0x00aaff
+        )
+        embed.add_field(
+            name="Status",
+            value=f"📊 {status.title()}" + (f" ({progress:.0f}%)" if progress > 0 else ""),
+            inline=True
+        )
+        embed.add_field(
+            name="Elapsed Time",
+            value=f"⏱️ {elapsed_time:.0f}s",
+            inline=True
+        )
+        embed.add_field(
+            name="Poll Count",
+            value=f"🔄 {polling_strategy.poll_count}",
+            inline=True
+        )
+        embed.add_field(
+            name="Adaptive Polling",
+            value="Smart intervals reduce system load while monitoring your request.",
+            inline=False
+        )
+        
+        await interaction.followup.send(embed=embed)
+        polling_strategy.mark_progress_update_sent()
+
+    async def _handle_completion_result(self, interaction: discord.Interaction, request_id: str,
+                                      product_name: str, result: dict, polling_strategy: 'AdaptivePollingStrategy'):
+        """Handle successful completion result"""
+        elapsed_time = time.time() - polling_strategy.start_time
+        
+        if result and result.get('success'):
+            embed = discord.Embed(
+                title=f"✅ {product_name} Complete!",
+                description=f"Your {product_name.lower()} mockup has been successfully created.",
+                color=0x00ff00
+            )
+            embed.add_field(
+                name="Processing Time",
+                value=f"⏱️ {elapsed_time:.1f}s ({polling_strategy.poll_count} polls)",
+                inline=True
+            )
+            embed.add_field(
+                name="Adaptive Efficiency",
+                value=f"🎯 Smart polling optimized for {product_name.lower()}",
+                inline=True
+            )
+            
+            # Check if mockup image is available in the result
+            mockup_image_bytes = result.get('image_bytes')
+            if mockup_image_bytes:
+                # Create Discord file from image bytes
+                image_file = discord.File(
+                    BytesIO(mockup_image_bytes), 
+                    filename=f"{product_name.lower().replace(' ', '_')}_mockup.png"
+                )
+                embed.set_image(url=f"attachment://{product_name.lower().replace(' ', '_')}_mockup.png")
+                await interaction.followup.send(embed=embed, file=image_file)
+            else:
+                await interaction.followup.send(embed=embed)
+        else:
+            await self._handle_failed_result(
+                interaction, request_id, product_name, 
+                result.get('error_message', 'Unknown error') if result else 'No result data'
+            )
+
+    async def _handle_failed_result(self, interaction: discord.Interaction, request_id: str,
+                                  product_name: str, error: str):
+        """Handle failed result"""
+        embed = discord.Embed(
+            title=f"❌ {product_name} Failed",
+            description=f"Failed to create {product_name.lower()}: {error}",
+            color=0xff0000
+        )
+        embed.add_field(
+            name="Request ID",
+            value=f"`{request_id}`",
+            inline=True
+        )
+        await interaction.followup.send(embed=embed)
+
+    async def _handle_polling_timeout(self, interaction: discord.Interaction, request_id: str,
+                                    product_name: str, polling_strategy: 'AdaptivePollingStrategy'):
+        """Handle polling timeout"""
+        elapsed_time = time.time() - polling_strategy.start_time
+        expected_time = polling_strategy.expected_duration
+        
+        embed = discord.Embed(
+            title=f"⏳ {product_name} Still Processing",
+            description=f"Your {product_name.lower()} is taking longer than expected but may complete in the background.",
+            color=0xffaa00
+        )
+        embed.add_field(
+            name="Request ID",
+            value=f"`{request_id}`",
+            inline=True
+        )
+        embed.add_field(
+            name="Processing Time",
+            value=f"⏱️ {elapsed_time:.0f}s (expected ~{expected_time:.0f}s)",
+            inline=True
+        )
+        embed.add_field(
+            name="Smart Polling Complete",
+            value=f"🎯 Adaptive system completed {polling_strategy.poll_count} optimized checks",
+            inline=False
+        )
+        embed.add_field(
+            name="Note", 
+            value="Complex mockups can take longer during high demand periods.",
+            inline=False
+        )
+        await interaction.followup.send(embed=embed)
+
+    async def _handle_polling_error(self, interaction: discord.Interaction, request_id: str,
+                                  product_name: str, error: Exception):
+        """Handle polling system error"""
+        embed = discord.Embed(
+            title=f"❌ {product_name} System Error",
+            description="A system error occurred during smart polling.",
+            color=0xff0000
+        )
+        embed.add_field(
+            name="Request ID",
+            value=f"`{request_id}`",
+            inline=True
+        )
+        embed.add_field(
+            name="Error Type",
+            value="Adaptive polling system error",
+            inline=True
+        )
+        await interaction.followup.send(embed=embed)
+
+
+class EnhancedWidescreenButtonView(EnhancedAspectRatioButtonView):
                     # Get result
                     result = await enhanced_queue.get_request_result(request_id)
                     
