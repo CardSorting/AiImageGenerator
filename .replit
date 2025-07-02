@@ -26,6 +26,7 @@ args = "python bot.py"
 
 [deployment]
 deploymentTarget = "gce"
+run = ["sh", "-c", "python bot.py"]
 
 [[ports]]
 localPort = 8080
