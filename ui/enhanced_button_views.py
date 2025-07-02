@@ -169,10 +169,10 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 await interaction.followup.send(embed=embed)
                 
                 # Start polling for completion
-                if request_id:
+                if request_id and isinstance(request_id, str):
                     asyncio.create_task(self._poll_queue_completion(interaction, request_id, product_name))
                 else:
-                    REDACTED_SECRETf"No request_id returned for {product_name}, skipping polling")
+                    REDACTED_SECRETf"Invalid or missing request_id returned for {product_name}: {request_id}, skipping polling")
                 
             else:
                 # Handle queue errors
