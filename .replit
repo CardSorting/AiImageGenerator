@@ -23,3 +23,6 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "uv add discord.py python-dotenv aiohttp && python bot.py"
+
+[deployment]
+deploymentTarget = "gce"
