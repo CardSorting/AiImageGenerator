@@ -66,10 +66,26 @@ The Discord bot is currently running successfully and all deployment prerequisit
 - ✅ Fixed workflow $file variable issue
 
 ## Deployment Instructions
-1. Ensure all required environment variables are configured in deployment settings
-2. Use `python bot.py` as the run command (already configured)
-3. The bot will automatically connect to Discord and sync commands
-4. Monitor logs for successful startup confirmation
+
+### For Replit Deployments:
+1. **Configure Secrets**: Add these required secrets in Replit deployment settings:
+   - `DISCORD_BOT_TOKEN` - Your Discord bot token
+   - `OPENAI_API_KEY` - Your OpenAI API key
+
+2. **Build Command**: The deployment will use this build command:
+   ```bash
+   pip install discord.py openai aiohttp flask sqlalchemy psycopg2-binary python-dotenv requests pillow google-genai fal-client woocommerce flask-sqlalchemy
+   ```
+
+3. **Run Command**: `python bot.py`
+
+4. **Files Created for Deployment**:
+   - `build.sh` - Simplified build script
+   - `setup.py` - Python package setup
+   - `replit_app.json` - Replit-specific deployment config
+   - `.replit-build` - Build command reference
+
+5. Monitor logs for successful startup confirmation
 
 ## Architecture Summary
 - **Framework**: Discord.py with async architecture

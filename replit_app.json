@@ -1,0 +1,16 @@
+{
+  "name": "Discord AI Image Bot",
+  "description": "AI-powered Discord bot for image generation and product creation",
+  "run": "python bot.py",
+  "build": "pip install discord.py openai aiohttp flask sqlalchemy psycopg2-binary python-dotenv requests pillow google-genai fal-client woocommerce flask-sqlalchemy",
+  "environment": {
+    "DISCORD_BOT_TOKEN": {
+      "description": "Discord bot token from Discord Developer Portal",
+      "required": true
+    },
+    "OPENAI_API_KEY": {
+      "description": "OpenAI API key for image generation",
+      "required": true
+    }
+  }
+}

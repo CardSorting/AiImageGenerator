@@ -1,0 +1,1 @@
+pip install discord.py openai aiohttp flask sqlalchemy psycopg2-binary python-dotenv requests pillow google-genai fal-client woocommerce flask-sqlalchemy
