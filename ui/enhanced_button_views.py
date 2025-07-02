@@ -169,7 +169,10 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 await interaction.followup.send(embed=embed)
                 
                 # Start polling for completion
-                asyncio.create_task(self._poll_queue_completion(interaction, request_id, product_name))
+                if request_id:
+                    asyncio.create_task(self._poll_queue_completion(interaction, request_id, product_name))
+                else:
+                    REDACTED_SECRETf"No request_id returned for {product_name}, skipping polling")
                 
             else:
                 # Handle queue errors
@@ -226,29 +229,65 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
 
     async def _poll_queue_completion(self, interaction: discord.Interaction, 
                                    request_id: str, product_name: str):
-        """Poll the enhanced queue for completion status"""
+        """Poll the enhanced queue for completion status with smart timeout handling"""
         try:
             from services.enhanced_mockup_queue import get_enhanced_queue
             
             # Get queue instance
             enhanced_queue = await get_enhanced_queue()
             
-            # Poll for completion (max 5 minutes)
-            max_polls = 60  # 5 minutes with 5-second intervals
+            # Polling configuration with exponential backoff
+            max_polls = 30  # Reduced from 60 to prevent endless polling
             poll_count = 0
+            consecutive_missing_polls = 0  # Track missing requests
+            max_missing_polls = 3  # Stop after 3 consecutive missing responses
             
             while poll_count < max_polls:
-                await asyncio.sleep(5)  # Wait 5 seconds between polls
+                # Smart sleep with exponential backoff (starts at 3s, caps at 10s)
+                sleep_time = min(3 + (poll_count * 0.2), 10)
+                await asyncio.sleep(sleep_time)
                 poll_count += 1
                 
-                # Check status
-                status_info = await enhanced_queue.get_request_status(request_id)
+                # Check status with timeout protection
+                try:
+                    status_info = await asyncio.wait_for(
+                        enhanced_queue.get_request_status(request_id), 
+                        timeout=5.0  # 5 second timeout for status check
+                    )
+                except asyncio.TimeoutError:
+                    REDACTED_SECRETf"Status check timeout for {request_id}, poll {poll_count}")
+                    consecutive_missing_polls += 1
+                    if consecutive_missing_polls >= max_missing_polls:
+                        logger.error(f"Too many consecutive timeouts for {request_id}, stopping polling")
+                        break
+                    continue
                 
                 if not status_info:
-                    REDACTED_SECRETf"Request {request_id} not found in queue")
-                    break
+                    consecutive_missing_polls += 1
+                    REDACTED_SECRETf"Request {request_id} not found in queue (attempt {consecutive_missing_polls})")
+                    
+                    # Stop polling if request is missing too many times
+                    if consecutive_missing_polls >= max_missing_polls:
+                        logger.error(f"Request {request_id} missing for {consecutive_missing_polls} consecutive polls, stopping")
+                        embed = discord.Embed(
+                            title=f"❌ {product_name} Lost",
+                            description=f"Your {product_name.lower()} request was lost in processing. Please try again.",
+                            color=0xff0000
+                        )
+                        embed.add_field(
+                            name="Request ID",
+                            value=f"`{request_id}`",
+                            inline=True
+                        )
+                        await interaction.followup.send(embed=embed)
+                        break
+                    continue
+                else:
+                    # Reset consecutive missing counter
+                    consecutive_missing_polls = 0
                 
                 status = status_info.get('status')
+                logger.debug(f"Poll {poll_count}: Request {request_id} status = {status}")
                 
                 if status == 'completed':
                     # Get result
@@ -262,7 +301,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                         )
                         embed.add_field(
                             name="Processing Time",
-                            value=f"Completed via enhanced queue system",
+                            value=f"Completed after {poll_count} status checks",
                             inline=True
                         )
                         
@@ -303,13 +342,18 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     await interaction.followup.send(embed=embed)
                     break
                 
+                # Log progress for long-running jobs
+                if poll_count % 5 == 0:  # Every 5 polls
+                    logger.info(f"Still polling {request_id} for {product_name} (poll {poll_count}/{max_polls}, status: {status})")
+                
                 # Status is still 'pending' or 'processing', continue polling
                 
             else:
-                # Timeout reached
+                # Timeout reached after max_polls
+                REDACTED_SECRETf"Polling timeout for {request_id} after {max_polls} attempts")
                 embed = discord.Embed(
                     title=f"⏳ {product_name} Still Processing",
-                    description=f"Your {product_name.lower()} is still being processed. Check back later for results.",
+                    description=f"Your {product_name.lower()} is taking longer than expected. It may complete in the background.",
                     color=0xffaa00
                 )
                 embed.add_field(
@@ -317,11 +361,31 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     value=f"`{request_id}`",
                     inline=True
                 )
+                embed.add_field(
+                    name="Note", 
+                    value="Long processing times can occur during high demand periods.",
+                    inline=False
+                )
                 await interaction.followup.send(embed=embed)
                 
         except Exception as e:
             logger.error(f"Error polling queue completion for {request_id}: {e}")
-            # Don't send error message as it's a background operation
+            # Send error message for critical polling failures
+            try:
+                embed = discord.Embed(
+                    title=f"❌ {product_name} System Error",
+                    description="A system error occurred while checking your request status.",
+                    color=0xff0000
+                )
+                embed.add_field(
+                    name="Request ID",
+                    value=f"`{request_id}`",
+                    inline=True
+                )
+                await interaction.followup.send(embed=embed)
+            except:
+                # Don't fail if we can't send error message
+                pass
 
     async def on_timeout(self):
         """Handle view timeout"""

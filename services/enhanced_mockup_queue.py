@@ -113,7 +113,12 @@ class EnhancedMockupQueue:
         # Worker management
         self._workers: List[asyncio.Task] = []
         self._batch_creator_task: Optional[asyncio.Task] = None
+        self._cleanup_task: Optional[asyncio.Task] = None
         self._running = False
+        
+        # Cleanup configuration
+        self.max_completed_batches = 50  # Keep max 50 completed batches in memory
+        self.completed_batch_ttl_hours = 2  # Remove completed batches after 2 hours
         
         # Statistics
         self._stats = {
@@ -142,12 +147,15 @@ class EnhancedMockupQueue:
         # Start batch creator
         self._batch_creator_task = asyncio.create_task(self._batch_creator_loop())
         
+        # Start cleanup task
+        self._cleanup_task = asyncio.create_task(self._cleanup_loop())
+        
         # Start worker tasks
         for i in range(self.max_concurrent_batches):
             worker = asyncio.create_task(self._worker_loop(f"worker_{i}"))
             self._workers.append(worker)
         
-        logger.info(f"Queue system started with {self.max_concurrent_batches} workers")
+        logger.info(f"Queue system started with {self.max_concurrent_batches} workers and cleanup task")
     
     async def stop_queue_system(self):
         """Stop the queue processing system"""
@@ -161,6 +169,14 @@ class EnhancedMockupQueue:
             self._batch_creator_task.cancel()
             try:
                 await self._batch_creator_task
+            except asyncio.CancelledError:
+                pass
+        
+        # Cancel cleanup task
+        if self._cleanup_task:
+            self._cleanup_task.cancel()
+            try:
+                await self._cleanup_task
             except asyncio.CancelledError:
                 pass
         
@@ -316,6 +332,73 @@ class EnhancedMockupQueue:
             logger.error(f"Fatal error in batch creator loop: {e}", exc_info=True)
         finally:
             logger.info("Batch creator loop ended")
+    
+    async def _cleanup_loop(self):
+        """Main loop for cleaning up old completed batches to prevent memory leaks"""
+        logger.info("Cleanup loop started")
+        
+        try:
+            while self._running:
+                try:
+                    await self._cleanup_old_batches()
+                    # Run cleanup every 10 minutes
+                    await asyncio.sleep(600)
+                    
+                except Exception as e:
+                    logger.error(f"Error in cleanup loop: {e}", exc_info=True)
+                    await asyncio.sleep(60)  # Wait 1 minute on error
+                    
+        except asyncio.CancelledError:
+            logger.info("Cleanup loop cancelled")
+            raise
+        except Exception as e:
+            logger.error(f"Fatal error in cleanup loop: {e}", exc_info=True)
+        finally:
+            logger.info("Cleanup loop ended")
+    
+    async def _cleanup_old_batches(self):
+        """Clean up old completed batches to prevent memory leaks"""
+        now = datetime.utcnow()
+        ttl_delta = timedelta(hours=self.completed_batch_ttl_hours)
+        
+        # Track initial state
+        initial_count = len(self._completed_batches)
+        
+        # Find batches to remove
+        batches_to_remove = []
+        
+        for batch_id, batch in self._completed_batches.items():
+            # Remove batches older than TTL
+            if batch.completed_at and (now - batch.completed_at) > ttl_delta:
+                batches_to_remove.append(batch_id)
+        
+        # If we're over the max limit, remove oldest batches regardless of TTL
+        if len(self._completed_batches) > self.max_completed_batches:
+            # Sort by completion time and remove oldest
+            sorted_batches = sorted(
+                self._completed_batches.items(),
+                key=lambda x: x[1].completed_at or datetime.min
+            )
+            
+            excess_count = len(self._completed_batches) - self.max_completed_batches
+            for i in range(excess_count):
+                batch_id = sorted_batches[i][0]
+                if batch_id not in batches_to_remove:
+                    batches_to_remove.append(batch_id)
+        
+        # Remove the batches
+        for batch_id in batches_to_remove:
+            del self._completed_batches[batch_id]
+        
+        # Log cleanup results
+        if batches_to_remove:
+            logger.info(f"Cleaned up {len(batches_to_remove)} old completed batches "
+                       f"(was {initial_count}, now {len(self._completed_batches)})")
+        
+        # Also clean up old API request timestamps for rate limiting
+        cutoff_time = time.time() - 300  # Keep 5 minutes of history
+        while self._api_request_times and self._api_request_times[0] < cutoff_time:
+            self._api_request_times.popleft()
     
     async def _create_batches_if_needed(self):
         """Create batches from pending requests when appropriate"""
