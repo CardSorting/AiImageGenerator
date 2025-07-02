@@ -1,7 +1,7 @@
 [project]
-name = "repl-nix-workspace"
-version = "0.1.0"
-description = "Add your description here"
+name = "discord-ai-image-bot"
+version = "2.0.0"
+description = "Discord AI Image Bot with WooCommerce integration"
 requires-python = ">=3.11"
 dependencies = [
     "aiohttp>=3.12.13",
@@ -18,3 +18,13 @@ dependencies = [
     "sqlalchemy>=2.0.41",
     "woocommerce>=3.0.0",
 ]
+
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["services", "utils", "ui", "button_system"]
+
+[project.scripts]
+discord-bot = "bot:main"
