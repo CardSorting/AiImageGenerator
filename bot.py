@@ -222,14 +222,14 @@ async def help_command(interaction: discord.Interaction):
     await interaction.response.send_message(embed=embed)
 
 
-@bot.tree.command(name="image-wide", description="Create a widescreen (16:9) image optimized for playmats, business cards, and banners")
+@bot.tree.command(name="image-wide", description="Create a widescreen (16:9) image optimized for playmats, business cards, coffee mugs, and banners")
 @app_commands.describe(prompt="Describe the widescreen image you want to create")
 async def image_wide_command(interaction: discord.Interaction, prompt: str):
     """Create a new widescreen image optimized for specific products"""
     await _create_aspect_ratio_image(interaction, prompt, "16:9", "widescreen")
 
 
-@bot.tree.command(name="image-square", description="Create a square (1:1) image optimized for shirts, mugs, and social media")
+@bot.tree.command(name="image-square", description="Create a square (1:1) image optimized for shirts, hoodies, and social media")
 @app_commands.describe(prompt="Describe the square image you want to create")
 async def image_square_command(interaction: discord.Interaction, prompt: str):
     """Create a new square image optimized for specific products"""
@@ -360,8 +360,8 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
 def _get_optimal_products_description(aspect_ratio: str) -> str:
     """Get description of optimal products for aspect ratio"""
     descriptions = {
-        "16:9": "Gaming Playmats, Business Cards, Stickers",
-        "1:1": "T-Shirts, Hoodies, Coffee Mugs, Button Pins",  
+        "16:9": "Gaming Playmats, Business Cards, Stickers, Coffee Mugs",
+        "1:1": "T-Shirts, Hoodies, Button Pins, Magnets",  
         "9:16": "Trading Cards, Phone Cases, Instant Film",
         "4:3": "Notebooks, Posters, Canvas Prints"
     }

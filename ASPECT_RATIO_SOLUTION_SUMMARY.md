@@ -18,10 +18,10 @@ The Discord bot had a critical UX issue where the default 9:16 aspect ratio wasn
 ```python
 # Enhanced aspect ratio to multiple products mapping
 self._aspect_ratio_product_groups = {
-    "16:9": ["playmat", "business_card", "sticker"],  # Widescreen products
-    "1:1": ["shirt", "hoodie", "sweatshirt", "mug", "pinback_button"],  # Square products
+    "16:9": ["playmat", "business_card", "sticker", "poster", "mug"],  # Widescreen products
+    "1:1": ["shirt", "hoodie", "sweatshirt", "pinback_button", "magnet", "coasters", "tote_bag"],  # Square products
     "9:16": ["atc", "phone_case", "instant_film"],  # Portrait products
-    "4:3": ["notebook"]  # Classic products
+    "4:3": ["notebook", "poster"]  # Classic products
 }
 ```
 
