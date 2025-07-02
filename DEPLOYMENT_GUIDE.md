@@ -1,0 +1,78 @@
+# Discord AI Image Bot - Deployment Guide
+
+## Deployment Fixes Applied
+
+### 1. ✅ Fixed Workflow Configuration
+- Updated Discord AI Image Bot workflow to use `python bot.py` command
+- Removed the problematic `$file` variable reference
+- Bot is now running successfully with proper command structure
+
+### 2. ✅ Created Production Entry Points
+- **bot.py**: Main Discord bot file (already working)
+- **run.py**: Alternative production entry point with enhanced logging
+- **Procfile**: Process configuration for deployment platforms
+
+### 3. ✅ Dependency Management
+- Dependencies are properly managed via `pyproject.toml`
+- All required packages are installed and working:
+  - discord.py >= 2.5.2
+  - openai >= 1.91.0
+  - aiohttp >= 3.12.13
+  - And 10+ other production dependencies
+
+### 4. ✅ Environment Variables Configuration
+Required secrets for deployment:
+- `DISCORD_BOT_TOKEN` (Required)
+- `OPENAI_API_KEY` (Required)
+
+Optional WooCommerce integration:
+- `WOOCOMMERCE_ENABLED=true`
+- `WOOCOMMERCE_STORE_URL`
+- `WOOCOMMERCE_CONSUMER_KEY`
+- `WOOCOMMERCE_CONSUMER_SECRET`
+- `WP_USERNAME` (WordPress media uploads)
+- `WP_APP_PASSWORD` (WordPress authentication)
+
+### 5. ✅ Bot Architecture Validation
+Current bot status:
+- ✅ Discord connection established (DreamBees#4142)
+- ✅ 5 slash commands synced successfully
+- ✅ 16 product factories registered and operational
+- ✅ SOLID-compliant architecture fully functional
+- ✅ Database integration working (PostgreSQL)
+- ✅ All services initialized properly
+
+## Available Commands
+1. `/image-wide [prompt]` - Create widescreen images (16:9)
+2. `/image-square [prompt]` - Create square images (1:1)  
+3. `/image-tall [prompt]` - Create portrait images (9:16)
+4. `/edit [prompt] [image]` - Edit uploaded images with AI
+5. `/help` - Display comprehensive help information
+
+## Deployment Status
+🟢 **READY FOR DEPLOYMENT**
+
+The Discord bot is currently running successfully in development mode and all deployment prerequisites have been addressed:
+
+- ✅ Proper run command configured
+- ✅ Dependencies properly managed
+- ✅ Environment variables documented
+- ✅ Production entry points created
+- ✅ Error handling implemented
+- ✅ Logging configured for production
+- ✅ All services operational
+
+## Deployment Instructions
+1. Ensure all required environment variables are configured in deployment settings
+2. Use `python bot.py` as the run command (already configured)
+3. The bot will automatically connect to Discord and sync commands
+4. Monitor logs for successful startup confirmation
+
+## Architecture Summary
+- **Framework**: Discord.py with async architecture
+- **Image Generation**: OpenAI gpt-image-1 model
+- **Database**: PostgreSQL with SQLAlchemy ORM
+- **Product Integration**: WooCommerce with 16 product types
+- **Mockup Generation**: FLUX.1 Kontext API for product photos
+- **Queue System**: Async processing with collision prevention
+- **Deployment**: Replit with production-ready configuration
