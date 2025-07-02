@@ -56,7 +56,6 @@ class DescriptionGenerator:
     
     <div class="artwork-details">
         <h4>Artwork Details</h4>
-        <p><strong>Inspiration:</strong> "{prompt}"</p>
         <p><strong>Style:</strong> {style.title() if style else 'Unique artistic'} design {color_desc}</p>
         <p><strong>Mood:</strong> {mood.title() if mood else 'Captivating'} atmosphere</p>
         <p><strong>Created by:</strong> {user_name}</p>
@@ -148,7 +147,6 @@ class DescriptionGenerator:
     
     <div class="artwork-details">
         <h4>Artwork Details</h4>
-        <p><strong>Inspiration:</strong> "{prompt}"</p>
         <p><strong>Style:</strong> {style.title() if style else 'Unique artistic'} design {color_desc}</p>
         <p><strong>Mood:</strong> {mood.title() if mood else 'Captivating'} atmosphere</p>
         <p><strong>Artist:</strong> {user_name}</p>
@@ -465,7 +463,7 @@ class DescriptionGenerator:
     
     <p style="font-size: 16px; margin-bottom: 20px;">
         Showcase your unique style with this exclusive custom {details['name'].lower()} featuring 
-        stunning artwork inspired by "<em>{prompt}</em>". This {style.lower()} design{color_desc} 
+        stunning artwork inspired. This {style.lower()} design{color_desc} 
         brings a {mood.lower()} aesthetic that's perfect for expressing your personality.
     </p>
     
@@ -491,7 +489,7 @@ class DescriptionGenerator:
     
     <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;">
         <h4 style="color: #2c5aa0; margin-bottom: 10px;">About This Design</h4>
-        <p>Created by {user_name}, this original artwork captures the essence of "{prompt}" 
+        <p>Created by {user_name}, this original artwork
         in a {style.lower()} style. Each {details['name'].lower()} is carefully crafted to ensure 
         the highest quality and attention to detail.</p>
     </div>
