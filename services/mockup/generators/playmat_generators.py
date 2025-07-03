@@ -32,7 +32,7 @@ class PlaymatProductShowcaseGenerator(BaseMockupGenerator):
         prompt = self._create_enhanced_prompt(
             "Transform this artwork into a professional gaming playmat product photo. "
             "Show it as a high-quality gaming mat laid flat on a wooden gaming table "
-            "with subtle studio lighting. Include gaming dice, cards, or miniatures "
+            "with subtle studio lighting. "
             "around the edges to show scale and context. Clean background, "
             "professional product photography style.",
             context
