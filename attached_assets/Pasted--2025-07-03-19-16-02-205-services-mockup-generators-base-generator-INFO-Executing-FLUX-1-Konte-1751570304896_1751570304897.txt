@@ -1,0 +1,42 @@
+
+2025-07-03 19:16:02,205 - services.mockup.generators.base_generator - INFO - Executing FLUX.1 Kontext with generator playmat_product_showcase
+2025-07-03 13:16:02.20
+1c6bb857
+User
+2025-07-03 19:16:02,206 - services.image_editing_service - INFO - Editing image with FLUX.1 Kontext: Transform this artwork into a professional gaming playmat product photo. Show it as a high-quality g
+2025-07-03 13:16:02.28
+1c6bb857
+User
+2025-07-03 19:16:02,281 - httpx - INFO - HTTP Request: POST https://rest.alpha.fal.ai/storage/auth/token?storage_type=fal-cdn-v3 "HTTP/1.1 200 OK"
+2025-07-03 13:16:02.99
+1c6bb857
+User
+2025-07-03 19:16:02,992 - httpx - INFO - HTTP Request: POST https://v3.fal.media/files/upload "HTTP/1.1 200 OK"
+2025-07-03 13:16:02.99
+1c6bb857
+User
+2025-07-03 19:16:02,994 - services.image_editing_service - INFO - Successfully uploaded image to FAL: https://v3.fal.media/files/zebra/jPRSaDM1Ay5NmNICmjYlC_tmp525nkdr2.png
+2025-07-03 13:16:02.99
+1c6bb857
+User
+2025-07-03 19:16:02,994 - services.image_editing_service - INFO - Calling FLUX.1 Kontext API with prompt: Transform this artwork into a professional gaming playmat product photo. Show it as a high-quality g
+2025-07-03 13:16:03.04
+1c6bb857
+User
+2025-07-03 19:16:03,040 - httpx - INFO - HTTP Request: POST https://queue.fal.run/fal-ai/flux-pro/kontext "HTTP/1.1 200 OK"
+2025-07-03 13:16:03.04
+1c6bb857
+User
+2025-07-03 19:16:03,048 - httpx - INFO - HTTP Request: GET https://queue.fal.run/fal-ai/flux-pro/requests/51331362-6ace-4552-bb57-c4e1459681fe/status?logs=false "HTTP/1.1 202 Accepted"
+2025-07-03 13:16:03.15
+1c6bb857
+User
+2025-07-03 19:16:03,156 - httpx - INFO - HTTP Request: GET https://queue.fal.run/fal-ai/flux-pro/requests/51331362-6ace-4552-bb57-c4e1459681fe/status?logs=false "HTTP/1.1 202 Accepted"
+2025-07-03 13:16:03.26
+1c6bb857
+User
+2025-07-03 19:16:03,265 - httpx - INFO - HTTP Request: GET https://queue.fal.run/fal-ai/flux-pro/requests/51331362-6ace-4552-bb57-c4e1459681fe/status?logs=false "HTTP/1.1 202 Accepted"
+2025-07-03 13:16:03.37
+1c6bb857
+User
+2025-07-03 19:16:03,372 - httpx - INFO - HTTP Request: GET https://queue.fal.run/fal-ai/flux-pro/requests/51331362-6ace-4552-bb57-c4e1459681fe/status?logs=false "HTTP/1.1 202 Accepted"
