@@ -14,12 +14,14 @@ services/button_queue.py
 services/database_service.py
 services/discord_service.py
 services/enhanced_mockup_queue.py
+services/image_editing_adapter.py
 services/image_editing_service.py
 services/image_generation_service.py
 services/image_orchestration_service.py
 services/metadata_service.py
 services/mockup_system_v2.py
 services/persistent_session_service.py
+services/runware_image_editing_service.py
 services/seo_optimization_service.py
 services/seo_queue.py
 services/seo_queue_manager.py

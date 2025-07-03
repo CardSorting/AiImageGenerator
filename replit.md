@@ -41,11 +41,11 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Default Limits**: 3 uses per 10-minute window
 - **Features**: Automatic cleanup of old entries
 
-### 4. Image Generator (`utils/openai_image_generator.py`)
-- **Purpose**: Handle AI image generation via OpenAI API
-- **Model**: OpenAI gpt-image-1 with advanced image generation capabilities
-- **Settings**: Multiple aspect ratios (16:9, 1:1, 9:16), high-quality generation
-- **Features**: Prompt validation, cleaning, base64 image handling, and pixel dimension mapping
+### 4. Image Generator (`utils/seedream_image_generator.py`)
+- **Purpose**: Handle AI image generation via Replicate's Seedream 3 API
+- **Model**: Bytedance Seedream 3 with high-quality image generation capabilities
+- **Settings**: Multiple aspect ratios (16:9, 1:1, 9:16, 4:3, 3:4), configurable quality settings
+- **Features**: Async image generation, automatic image downloading, flexible output handling
 
 ### 5. Responses Client (`utils/responses_client.py`)
 - **Purpose**: Handle multi-turn image generation using OpenAI's Responses API
@@ -184,7 +184,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### Third-Party Services
 - **Discord API**: Bot hosting and user interaction
-- **OpenAI API**: AI image generation via gpt-image-1
+- **Replicate API**: AI image generation via Seedream 3
 - **Replit**: Development and hosting environment
 
 ## Deployment Strategy
@@ -197,7 +197,7 @@ The bot follows a modular Python architecture with clear separation of concerns:
 
 ### Configuration Requirements
 - Discord bot token (required)
-- Gemini API key (required)
+- Replicate API token (required)
 - Optional WooCommerce integration settings:
   - WOOCOMMERCE_ENABLED=true
   - WOOCOMMERCE_STORE_URL=https://yourstore.com
@@ -323,6 +323,7 @@ Changelog:
 - July 2, 2025. Resolved deployment configuration issues - fixed workflow configuration by removing $file variable reference and setting proper run command to "python bot.py", created production entry points (run.py, Procfile) with enhanced error handling and logging, validated all deployment prerequisites including proper dependency management via pyproject.toml, verified Discord bot successfully running with 5 synced commands and 16 operational product factories, created comprehensive deployment guide documenting all fixes and production-ready configuration
 - July 2, 2025. Applied comprehensive deployment fixes - addressed all deployment failure issues by creating proper run command (python bot.py), added build script (build.sh) with dependency validation, implemented health check endpoint on port 8080 for deployment monitoring, created Docker configuration (Dockerfile) for containerized deployment, enhanced bot startup with proper environment variable validation and logging, added deployment configuration files (deployment.json) with complete service specifications, resolved workflow $file variable reference issue, validated all 16 product factories and 19 mockup generators operational, Discord bot now fully deployment-ready with proper error handling and monitoring capabilitiesration
 - July 3, 2025. Resolved critical authentication pipeline inefficiency - investigated and fixed upload pipeline that required multiple failure checks before successful upload, identified root cause where system repeatedly tried failed authentication methods (WordPress Application Password and WooCommerce Consumer Key) causing 37+ second delays, implemented smart authentication cache system with persistent success/failure tracking, created intelligent method ordering to prioritize cached successful methods and avoid recently failed ones, reduced timeouts from 30s to 20s, added authentication result recording for continuous learning, achieved significant performance improvement with faster uploads and reduced log noise while maintaining graceful fallback to base64 embedding
+- July 3, 2025. Complete migration from OpenAI to Seedream 3 image generation - replaced OpenAI gpt-image-1 with Replicate's Seedream 3 model after hitting OpenAI billing limit, created new SeedreamImageGenerator with async image download and flexible output handling, updated configuration system to use REPLICATE_API_TOKEN instead of OPENAI_API_KEY, maintained backward compatibility with existing service interfaces, supports all aspect ratios (16:9, 1:1, 9:16, 4:3, 3:4) with high-quality output, Discord bot now fully operational with Seedream 3 powering all image generation across 16 product categories
 ```
 
 ## User Preferences

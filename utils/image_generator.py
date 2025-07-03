@@ -1,35 +1,35 @@
 import asyncio
 import logging
 from typing import Optional, Dict
-from utils.openai_image_generator import OpenAIImageGenerator
+from utils.seedream_image_generator import SeedreamImageGenerator
 
 logger = logging.getLogger(__name__)
 
 class ImageGenerator:
-    """Handles AI image generation using OpenAI's gpt-image-1 model"""
+    """Handles AI image generation using Replicate's Seedream 3 model"""
     
     def __init__(self, api_key: str):
         """
         Initialize the image generator
         
         Args:
-            api_key: OpenAI API key (now using OpenAI instead of Gemini)
+            api_key: Replicate API key for Seedream 3
         """
         if not api_key:
-            raise ValueError("OpenAI API key is required")
+            raise ValueError("Replicate API key is required")
             
-        # Use OpenAI gpt-image-1 instead of Gemini
-        self.openai_generator = OpenAIImageGenerator(api_key)
+        # Use Seedream 3 instead of OpenAI
+        self.seedream_generator = SeedreamImageGenerator(api_key)
         
         # Image generation settings (for backward compatibility)
-        self.model = "gpt-image-1"  # Using OpenAI gpt-image-1
+        self.model = "bytedance/seedream-3"  # Using Seedream 3
         self.aspect_ratio = "16:9"  # 1:1, 3:4, 4:3, 9:16, 16:9
         self.number_of_images = 1
         self.person_generation = "allow_adult"  # Kept for compatibility
         
     async def generate_image(self, prompt: str, aspect_ratio: str = None) -> Optional[Dict]:
         """
-        Generate an image using OpenAI gpt-image-1
+        Generate an image using Seedream 3
         
         Args:
             prompt: Text prompt describing the desired image
@@ -42,10 +42,10 @@ class ImageGenerator:
             # Use provided aspect ratio or default
             current_aspect_ratio = aspect_ratio or self.aspect_ratio
             
-            logger.info(f"Generating image with OpenAI gpt-image-1, aspect ratio: {current_aspect_ratio}")
+            logger.info(f"Generating image with Seedream 3, aspect ratio: {current_aspect_ratio}")
             
-            # Delegate to OpenAI generator
-            result = await self.openai_generator.generate_image(prompt, current_aspect_ratio)
+            # Delegate to Seedream generator
+            result = await self.seedream_generator.generate_image(prompt, current_aspect_ratio)
             
             if result:
                 # Ensure backward compatibility with existing code
@@ -58,26 +58,26 @@ class ImageGenerator:
                     'quality': result.get('quality', 'high')
                 }
                 
-                logger.info(f"Image generated successfully with OpenAI gpt-image-1")
+                logger.info(f"Image generated successfully with Seedream 3")
                 return image_data
             else:
-                logger.error("No image data returned from OpenAI gpt-image-1")
+                logger.error("No image data returned from Seedream 3")
                 return None
                 
         except Exception as e:
-            logger.error(f"Error generating image with OpenAI: {e}")
+            logger.error(f"Error generating image with Seedream: {e}")
             return None
     
     async def test_connection(self) -> bool:
         """
-        Test the OpenAI API connection
+        Test the Replicate API connection
         
         Returns:
             True if connection successful, False otherwise
         """
         try:
-            # Delegate to OpenAI generator
-            return await self.openai_generator.test_connection()
+            # Delegate to Seedream generator
+            return await self.seedream_generator.test_connection()
             
         except Exception as e:
             logger.error(f"Connection test failed: {e}")
@@ -85,7 +85,7 @@ class ImageGenerator:
     
     def update_settings(self, aspect_ratio: str = None, quality: str = None, output_format: str = None):
         """
-        Update image generation settings for OpenAI gpt-image-1
+        Update image generation settings for Seedream 3
         
         Args:
             aspect_ratio: Image aspect ratio (1:1, 3:4, 4:3, 9:16, 16:9)
@@ -96,9 +96,9 @@ class ImageGenerator:
             self.aspect_ratio = aspect_ratio
             logger.info(f"Updated aspect ratio to {aspect_ratio}")
             
-        # Delegate to OpenAI generator for quality and format settings
+        # Delegate to Seedream generator for quality and format settings
         if quality or output_format:
-            self.openai_generator.update_settings(quality=quality, output_format=output_format)
+            self.seedream_generator.update_settings(quality=quality, output_format=output_format)
     
     def get_supported_aspect_ratios(self) -> list:
         """
@@ -107,13 +107,13 @@ class ImageGenerator:
         Returns:
             List of supported aspect ratio strings
         """
-        return self.openai_generator.get_supported_aspect_ratios()
+        return self.seedream_generator.get_supported_aspect_ratios()
     
     def get_available_sizes(self) -> list:
         """
-        Get list of available pixel sizes for gpt-image-1
+        Get list of available pixel sizes for Seedream 3
         
         Returns:
             List of available size strings
         """
-        return self.openai_generator.get_available_sizes()
+        return self.seedream_generator.get_available_sizes()

@@ -10,8 +10,8 @@ class Config:
         # Discord configuration
         self.discord_bot_token = os.getenv("DISCORD_BOT_TOKEN")
         
-        # OpenAI configuration (switched from Gemini to gpt-image-1)
-        self.openai_api_key = os.getenv("OPENAI_API_KEY")
+        # Replicate configuration (switched from OpenAI to Seedream 3)
+        self.replicate_api_key = os.getenv("REPLICATE_API_TOKEN")
         
         # Runware configuration for flux kontext image editing
         self.runware_api_key = os.getenv("RUNWARE_API_KEY")
@@ -37,8 +37,8 @@ class Config:
         self.rate_limit_max_uses = int(os.getenv("RATE_LIMIT_MAX_USES", "3"))
         self.rate_limit_window = int(os.getenv("RATE_LIMIT_WINDOW", "600"))  # 10 minutes
         
-        # Image generation configuration (switched to OpenAI gpt-image-1)
-        self.openai_model = os.getenv("OPENAI_MODEL", "gpt-image-1")
+        # Image generation configuration (switched to Seedream 3)
+        self.seedream_model = os.getenv("SEEDREAM_MODEL", "bytedance/seedream-3")
         self.image_aspect_ratio = os.getenv("IMAGE_ASPECT_RATIO", "16:9")
         self.image_quality = os.getenv("IMAGE_QUALITY", "high")  # high, medium, low, auto
         self.image_output_format = os.getenv("IMAGE_OUTPUT_FORMAT", "png")  # png, jpeg, webp
@@ -53,8 +53,8 @@ class Config:
         if not self.discord_bot_token:
             errors.append("DISCORD_BOT_TOKEN is required")
             
-        if not self.openai_api_key:
-            errors.append("OPENAI_API_KEY is required")
+        if not self.replicate_api_key:
+            errors.append("REPLICATE_API_TOKEN is required")
             
         # WooCommerce validation - only if enabled
         if self.woocommerce_enabled:
