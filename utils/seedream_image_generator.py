@@ -82,22 +82,41 @@ class SeedreamImageGenerator:
             
             if output:
                 # Handle different output formats from Replicate
+                image_bytes = None
                 image_url = None
-                if isinstance(output, list) and len(output) > 0:
-                    # Output is a list of URLs
-                    image_url = output[0]
+                
+                # Check if output is already binary data
+                if isinstance(output, bytes):
+                    # Direct binary data
+                    logger.info("Received direct binary image data from Seedream")
+                    image_bytes = output
+                elif isinstance(output, list) and len(output) > 0:
+                    item = output[0]
+                    if isinstance(item, bytes):
+                        # Binary data in list
+                        logger.info("Received binary image data in list from Seedream")
+                        image_bytes = item
+                    elif isinstance(item, str):
+                        # URL in list
+                        image_url = item
                 elif isinstance(output, str):
-                    # Output is a single URL
+                    # Single URL
                     image_url = output
                 elif hasattr(output, '__iter__'):
-                    # Output is an iterator
+                    # Iterator - try to get first item
                     try:
-                        image_url = next(iter(output))
+                        item = next(iter(output))
+                        if isinstance(item, bytes):
+                            logger.info("Received binary image data from iterator")
+                            image_bytes = item
+                        elif isinstance(item, str):
+                            image_url = item
                     except (StopIteration, TypeError):
                         pass
                 
+                # If we got a URL, download the image
                 if image_url:
-                    # Download the image
+                    logger.info(f"Downloading image from URL: {image_url}")
                     image_bytes = await self._download_image(image_url)
                     
                     if image_bytes:
@@ -184,8 +203,13 @@ class SeedreamImageGenerator:
                 
         except Exception as e:
             logger.error(f"Error downloading image: {e}")
-            logger.error(f"Image URL: {image_url}")
+            # Handle binary data safely in logging
+            if isinstance(image_url, bytes):
+                logger.error(f"Image URL is binary data (length: {len(image_url)} bytes)")
+            else:
+                logger.error(f"Image URL: {image_url}")
             logger.error(f"Error type: {type(e).__name__}")
+            logger.error("Failed to download image from Seedream")
             return None
     
     async def test_connection(self) -> bool:

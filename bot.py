@@ -291,6 +291,9 @@ async def image_tall_command(interaction: discord.Interaction, prompt: str):
 async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: str, aspect_ratio: str, format_name: str):
     """Helper function to create aspect ratio-specific images"""
     
+    # Defer response immediately to prevent Discord timeout
+    await interaction.response.defer()
+    
     user_id = interaction.user.id
     channel_id = interaction.channel_id
     
@@ -301,7 +304,7 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
             f"Please wait {cooldown_time:.0f} seconds before creating another image.",
             is_user_error=True
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await interaction.followup.send(embed=embed, ephemeral=True)
         return
     
     # Validate prompt
@@ -310,7 +313,7 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
             "Your description is too long! Please keep it under 1000 characters.",
             is_user_error=True
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await interaction.followup.send(embed=embed, ephemeral=True)
         return
     
     if len(prompt.strip()) < 3:
@@ -318,11 +321,8 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
             "Please provide a more detailed description (at least 3 characters).",
             is_user_error=True
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        await interaction.followup.send(embed=embed, ephemeral=True)
         return
-    
-    # Defer response immediately since image generation takes time
-    await interaction.response.defer()
     
     try:
         # Create image with specific aspect ratio
