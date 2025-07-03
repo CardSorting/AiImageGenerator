@@ -1,0 +1,149 @@
+2025-07-03 12:25:01.74
+e93d7f56
+User
+The above exception was the direct cause of the following exception:
+2025-07-03 12:25:01.74
+e93d7f56
+User
+2025-07-03 12:25:01.74
+e93d7f56
+User
+Traceback (most recent call last):
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/app_commands/tree.py", line 1310, in _call
+2025-07-03 12:25:01.74
+e93d7f56
+User
+await command._invoke_with_namespace(interaction, namespace)
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/app_commands/commands.py", line 883, in _invoke_with_namespace
+2025-07-03 12:25:01.74
+e93d7f56
+User
+return await self._do_call(interaction, transformed_values)
+2025-07-03 12:25:01.74
+e93d7f56
+User
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/app_commands/commands.py", line 876, in _do_call
+2025-07-03 12:25:01.74
+e93d7f56
+User
+raise CommandInvokeError(self, e) from e
+2025-07-03 12:25:01.74
+e93d7f56
+User
+discord.app_commands.errors.CommandInvokeError: Command 'image-wide' raised an exception: NotFound: 404 Not Found (error code: 10062): Unknown interaction
+2025-07-03 12:25:01.74
+e93d7f56
+User
+2025-07-03 18:25:01,733 - discord.app_commands.tree - ERROR - Ignoring exception in command 'image-wide'
+2025-07-03 12:25:01.74
+e93d7f56
+User
+Traceback (most recent call last):
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/app_commands/commands.py", line 858, in _do_call
+2025-07-03 12:25:01.74
+e93d7f56
+User
+return await self._callback(interaction, **params) # type: ignore
+2025-07-03 12:25:01.74
+e93d7f56
+User
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/bot.py", line 274, in image_wide_command
+2025-07-03 12:25:01.74
+e93d7f56
+User
+await _create_aspect_ratio_image(interaction, prompt, "16:9", "widescreen")
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/bot.py", line 325, in _create_aspect_ratio_image
+2025-07-03 12:25:01.74
+e93d7f56
+User
+await interaction.response.defer()
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/interactions.py", line 844, in defer
+2025-07-03 12:25:01.74
+e93d7f56
+User
+response = await adapter.create_interaction_response(
+2025-07-03 12:25:01.74
+e93d7f56
+User
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/webhook/async_.py", line 224, in request
+2025-07-03 12:25:01.74
+e93d7f56
+User
+raise NotFound(response, data)
+2025-07-03 12:25:01.74
+e93d7f56
+User
+discord.errors.NotFound: 404 Not Found (error code: 10062): Unknown interaction
+2025-07-03 12:25:01.74
+e93d7f56
+User
+2025-07-03 12:25:01.74
+e93d7f56
+User
+The above exception was the direct cause of the following exception:
+2025-07-03 12:25:01.74
+e93d7f56
+User
+2025-07-03 12:25:01.74
+e93d7f56
+User
+Traceback (most recent call last):
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/app_commands/tree.py", line 1310, in _call
+2025-07-03 12:25:01.74
+e93d7f56
+User
+await command._invoke_with_namespace(interaction, namespace)
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/app_commands/commands.py", line 883, in _invoke_with_namespace
+2025-07-03 12:25:01.74
+e93d7f56
+User
+return await self._do_call(interaction, transformed_values)
+2025-07-03 12:25:01.74
+e93d7f56
+User
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2025-07-03 12:25:01.74
+e93d7f56
+User
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/discord/app_commands/commands.py", line 876, in _do_call
+2025-07-03 12:25:01.74
+e93d7f56
+User
+raise CommandInvokeError(self, e) from e
+2025-07-03 12:25:01.74
+e93d7f56
+User
+discord.app_commands.errors.CommandInvokeError: Command 'image-wide' raised an exception: NotFound: 404 Not Found (error code: 10062): Unknown interaction

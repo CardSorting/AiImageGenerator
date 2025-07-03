@@ -4,6 +4,7 @@ import replicate
 from typing import Optional, Dict
 import io
 import requests
+import os
 
 logger = logging.getLogger(__name__)
 
@@ -20,9 +21,15 @@ class SeedreamImageGenerator:
         if not api_key:
             raise ValueError("Replicate API key is required")
             
-        # Set up Replicate client
-        import os
-        os.environ['REPLICATE_API_TOKEN'] = api_key
+        # Set up Replicate with explicit token
+        # Handle case where API key might contain export command
+        if api_key.startswith('export'):
+            # Extract actual token from "export REPLICATE_API_TOKEN=r8_..."
+            self.api_key = api_key.split('=')[-1].strip()
+        else:
+            self.api_key = api_key
+            
+        os.environ['REPLICATE_API_TOKEN'] = self.api_key
         self.client = replicate
         self.model = "bytedance/seedream-3"
         
@@ -62,12 +69,11 @@ class SeedreamImageGenerator:
                 "height": height,
                 "num_inference_steps": 28,  # Good balance of quality and speed
                 "guidance_scale": 7.5,      # Standard guidance scale
-                "seed": None,               # Random seed for variety
                 "output_format": "jpg",     # JPEG for smaller file sizes
                 "output_quality": 95        # High quality
             }
             
-            # Run the model asynchronously
+            # Run the model asynchronously 
             loop = asyncio.get_event_loop()
             output = await loop.run_in_executor(
                 None,

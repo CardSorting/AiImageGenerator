@@ -11,7 +11,7 @@ class Config:
         self.discord_bot_token = os.getenv("DISCORD_BOT_TOKEN")
         
         # Replicate configuration (switched from OpenAI to Seedream 3)
-        self.replicate_api_key = os.getenv("REPLICATE_API_TOKEN")
+        self.replicate_api_token = os.getenv("REPLICATE_API_TOKEN")
         
         # Runware configuration for flux kontext image editing
         self.runware_api_key = os.getenv("RUNWARE_API_KEY")
@@ -53,7 +53,7 @@ class Config:
         if not self.discord_bot_token:
             errors.append("DISCORD_BOT_TOKEN is required")
             
-        if not self.replicate_api_key:
+        if not self.replicate_api_token:
             errors.append("REPLICATE_API_TOKEN is required")
             
         # WooCommerce validation - only if enabled
