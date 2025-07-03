@@ -85,8 +85,12 @@ class SeedreamImageGenerator:
                 image_bytes = None
                 image_url = None
                 
-                # Check if output is already binary data
-                if isinstance(output, bytes):
+                # Check if output is Replicate FileOutput object
+                if hasattr(output, '__str__') and 'replicate.helpers.FileOutput' in str(type(output)):
+                    # Replicate FileOutput - convert to string URL
+                    image_url = str(output)
+                    logger.info(f"Received Replicate FileOutput: {image_url}")
+                elif isinstance(output, bytes):
                     # Direct binary data
                     logger.info("Received direct binary image data from Seedream")
                     image_bytes = output
@@ -99,8 +103,12 @@ class SeedreamImageGenerator:
                     elif isinstance(item, str):
                         # URL in list
                         image_url = item
+                    elif hasattr(item, '__str__') and 'replicate.helpers.FileOutput' in str(type(item)):
+                        # FileOutput in list
+                        image_url = str(item)
+                        logger.info(f"Received Replicate FileOutput in list: {image_url}")
                 elif isinstance(output, str):
-                    # Single URL
+                    # Single URL string
                     image_url = output
                 elif hasattr(output, '__iter__'):
                     # Iterator - try to get first item
@@ -111,6 +119,9 @@ class SeedreamImageGenerator:
                             image_bytes = item
                         elif isinstance(item, str):
                             image_url = item
+                        elif hasattr(item, '__str__') and 'replicate.helpers.FileOutput' in str(type(item)):
+                            image_url = str(item)
+                            logger.info(f"Received Replicate FileOutput from iterator: {image_url}")
                     except (StopIteration, TypeError):
                         pass
                 
