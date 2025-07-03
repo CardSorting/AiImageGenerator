@@ -82,6 +82,18 @@ class ImageOrchestrationService:
         
         # Generate new image
         image_result = await self.generation_service.generate_new_image(prompt, aspect_ratio)
+        
+        # Check if image_result contains an error instead of image data
+        if image_result and 'error' in image_result:
+            # Return error information for Discord bot to display
+            error_metadata = {
+                'error': image_result.get('error'),
+                'message': image_result.get('message', 'Image generation failed'),
+                'retry_suggested': image_result.get('retry_suggested', True),
+                'session_id': session_id
+            }
+            return None, error_metadata, False
+        
         image_bytes = image_result['image_bytes'] if image_result else None
         
         if image_bytes:

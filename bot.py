@@ -331,9 +331,41 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         )
         
         if not image_bytes:
-            embed = bot.discord_service.create_error_embed(
-                f"Failed to create your {format_name} image. Please try again in a moment."
-            )
+            # Check if metadata contains error information
+            if metadata and 'error' in metadata:
+                error_type = metadata.get('error')
+                error_message = metadata.get('message', f"Failed to create your {format_name} image.")
+                retry_suggested = metadata.get('retry_suggested', True)
+                
+                if error_type == 'service_unavailable':
+                    embed = bot.discord_service.create_error_embed(
+                        "🔧 The image generation service is temporarily busy.\n\n"
+                        "This usually resolves quickly - please try again in a few moments.",
+                        is_user_error=True
+                    )
+                elif error_type == 'rate_limited':
+                    embed = bot.discord_service.create_error_embed(
+                        "⏱️ Image generation is temporarily rate limited.\n\n"
+                        "Please wait a moment before trying again.",
+                        is_user_error=True
+                    )
+                elif error_type == 'auth_failed':
+                    embed = bot.discord_service.create_error_embed(
+                        "❌ Image generation service authentication failed.\n\n"
+                        "Please contact support if this persists.",
+                        is_user_error=False
+                    )
+                else:
+                    embed = bot.discord_service.create_error_embed(
+                        f"❌ {error_message}\n\n"
+                        f"{'Please try again in a moment.' if retry_suggested else 'Please contact support if this persists.'}",
+                        is_user_error=retry_suggested
+                    )
+            else:
+                # Generic fallback error
+                embed = bot.discord_service.create_error_embed(
+                    f"Failed to create your {format_name} image. Please try again in a moment."
+                )
             await interaction.followup.send(embed=embed)
             return
         

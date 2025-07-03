@@ -153,7 +153,40 @@ class SeedreamImageGenerator:
                 return None
                 
         except Exception as e:
+            error_msg = str(e)
             logger.error(f"Error generating image with Seedream: {e}")
+            
+            # Check for specific service unavailability errors
+            if "503" in error_msg or "Service Unavailable" in error_msg:
+                REDACTED_SECRET"Seedream service is temporarily unavailable (503)")
+                # Return a more informative error for 503 errors
+                return {
+                    'error': 'service_unavailable',
+                    'message': 'The AI image generation service is temporarily busy. Please try again in a few moments.',
+                    'retry_suggested': True
+                }
+            elif "429" in error_msg or "rate limit" in error_msg.lower():
+                REDACTED_SECRET"Seedream API rate limit exceeded")
+                return {
+                    'error': 'rate_limited',
+                    'message': 'Image generation is temporarily rate limited. Please wait a moment and try again.',
+                    'retry_suggested': True
+                }
+            elif "401" in error_msg or "unauthorized" in error_msg.lower():
+                logger.error("Seedream API authentication failed")
+                return {
+                    'error': 'auth_failed',
+                    'message': 'Image generation authentication failed. Please contact support.',
+                    'retry_suggested': False
+                }
+            else:
+                # Generic error
+                return {
+                    'error': 'generation_failed',
+                    'message': 'Image generation failed due to an unexpected error. Please try again.',
+                    'retry_suggested': True
+                }
+            
             return None
     
     async def _download_image(self, image_url: str) -> Optional[bytes]:

@@ -48,18 +48,27 @@ class ImageGenerator:
             result = await self.seedream_generator.generate_image(prompt, current_aspect_ratio)
             
             if result:
-                # Ensure backward compatibility with existing code
-                image_data = {
-                    'image_bytes': result['image_bytes'],
-                    'revised_prompt': result.get('revised_prompt', prompt),
-                    'aspect_ratio': current_aspect_ratio,
-                    'model': self.model,
-                    'size': result.get('size', '1024x1024'),
-                    'quality': result.get('quality', 'high')
-                }
-                
-                logger.info(f"Image generated successfully with Seedream 3")
-                return image_data
+                # Check if result contains an error instead of image data
+                if isinstance(result, dict) and 'error' in result:
+                    REDACTED_SECRETf"Seedream generation error: {result.get('error')}")
+                    # Return the error info for handling upstream
+                    return result
+                elif isinstance(result, dict) and 'image_bytes' in result:
+                    # Ensure backward compatibility with existing code
+                    image_data = {
+                        'image_bytes': result['image_bytes'],
+                        'revised_prompt': result.get('revised_prompt', prompt),
+                        'aspect_ratio': current_aspect_ratio,
+                        'model': self.model,
+                        'size': result.get('size', '1024x1024'),
+                        'quality': result.get('quality', 'high')
+                    }
+                    
+                    logger.info(f"Image generated successfully with Seedream 3")
+                    return image_data
+                else:
+                    logger.error("Invalid result format from Seedream 3")
+                    return None
             else:
                 logger.error("No image data returned from Seedream 3")
                 return None

@@ -34,6 +34,16 @@ class ImageGenerationService:
                 REDACTED_SECRET"Image generation failed - no data returned")
                 return None
             
+            # Check if image_data contains an error instead of image bytes
+            if isinstance(image_data, dict) and 'error' in image_data:
+                REDACTED_SECRETf"Image generation failed with error: {image_data.get('error')}")
+                # Return error information for upstream handling
+                return {
+                    'error': image_data.get('error'),
+                    'message': image_data.get('message', 'Image generation failed'),
+                    'retry_suggested': image_data.get('retry_suggested', True)
+                }
+            
             return {
                 'image_bytes': image_data['image_bytes'],
                 'prompt': prompt,
