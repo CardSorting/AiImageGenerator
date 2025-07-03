@@ -2,6 +2,7 @@
 Image Upload Service - Handles WooCommerce/WordPress image uploads
 Follows Single Responsibility Principle for image upload operations
 Now with WordPress upload queue integration for collision prevention
+Enhanced with authentication optimization to reduce pipeline failures
 """
 import logging
 import base64
@@ -12,6 +13,7 @@ from typing import Optional, Dict, Any, List, Tuple
 from datetime import datetime
 from ..wordpress_media_service import WordPressMediaService
 from ..wordpress_upload_queue import WordPressUploadQueue
+from .authentication_cache import AuthenticationCache
 
 logger = logging.getLogger(__name__)
 
@@ -77,10 +79,13 @@ class ImageUploadService:
             max_concurrent_uploads=2  # Limit concurrent uploads to prevent collisions
         )
         
+        # Initialize authentication cache
+        self.auth_cache = AuthenticationCache()
+        
         # Start the upload queue
         self._queue_started = False
         
-        logger.info("Image upload service initialized with collision prevention")
+        logger.info("Image upload service initialized with collision prevention and authentication optimization")
     
     async def start_upload_queue(self):
         """Start the WordPress upload queue if not already started"""
@@ -238,8 +243,13 @@ class ImageUploadService:
                 'description': f"Uploaded on {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
             }
             
-            # Try authentication methods in order of preference with enhanced logging
-            auth_methods = self._get_auth_methods()
+            # Get authentication methods with smart ordering
+            auth_methods = self._get_smart_auth_methods()
+            
+            if not auth_methods:
+                REDACTED_SECRET"No authentication methods available")
+                return None
+            
             logger.info(f"Attempting WordPress upload with {len(auth_methods)} authentication methods")
             
             # Use aiohttp for async requests to prevent Discord heartbeat blocking
@@ -257,7 +267,7 @@ class ImageUploadService:
                             params=params,
                             data=image_bytes,
                             auth=auth,
-                            timeout=aiohttp.ClientTimeout(total=30)
+                            timeout=aiohttp.ClientTimeout(total=20)  # Reduced timeout
                         ) as response:
                             
                             logger.info(f"{auth_name} response: {response.status}")
@@ -265,6 +275,10 @@ class ImageUploadService:
                             if response.status == 201:
                                 media_info = await response.json()
                                 logger.info(f"✅ Successfully uploaded image using {auth_name}")
+                                
+                                # Cache successful method
+                                self.auth_cache.record_success(auth_name)
+                                
                                 return {
                                     'id': media_info['id'],
                                     'url': media_info['source_url'],
@@ -273,23 +287,20 @@ class ImageUploadService:
                                     'filename': unique_filename,
                                     'mime_type': media_info['mime_type']
                                 }
-                            elif response.status == 401:
-                                response_text = await response.text()
-                                REDACTED_SECRETf"❌ {auth_name} authentication failed: 401 Unauthorized")
-                                REDACTED_SECRETf"   Response: {response_text[:200]}...")
-                            elif response.status == 403:
-                                response_text = await response.text()
-                                REDACTED_SECRETf"❌ {auth_name} permission denied: 403 Forbidden")
-                                REDACTED_SECRETf"   Response: {response_text[:200]}...")
                             else:
                                 response_text = await response.text()
                                 REDACTED_SECRETf"❌ {auth_name} failed: {response.status}")
                                 REDACTED_SECRETf"   Response: {response_text[:200]}...")
-                        
+                                
+                                # Cache failed method
+                                self.auth_cache.record_failure(auth_name)
+                    
                     except aiohttp.ClientError as req_error:
                         REDACTED_SECRETf"❌ {auth_name} request failed: {req_error}")
+                        self.auth_cache.record_failure(auth_name)
                     except Exception as auth_error:
                         REDACTED_SECRETf"❌ {auth_name} unexpected error: {auth_error}")
+                        self.auth_cache.record_failure(auth_name)
             
             REDACTED_SECRET"All WordPress authentication methods failed")
             return None
@@ -298,41 +309,67 @@ class ImageUploadService:
             logger.error(f"WordPress media upload error: {e}")
             return None
     
-    def _get_auth_methods(self) -> List[Tuple[str, Tuple[str, str]]]:
+    def _get_smart_auth_methods(self) -> List[Tuple[str, Tuple[str, str]]]:
         """
-        Get available authentication methods in order of preference
+        Get authentication methods ordered by success probability using cache
         
         Returns:
-            List of (auth_name, auth_credentials) tuples
+            List of (auth_name, auth_credentials) tuples ordered by success probability
         """
-        auth_methods = []
+        all_methods = []
         
-        # WordPress application password (preferred)
+        # WordPress application password
         if self.media_service and self.media_service.username and self.media_service.password:
-            auth_methods.append((
+            all_methods.append((
                 'WordPress Application Password',
                 (self.media_service.username, self.media_service.password)
             ))
-            logger.debug(f"WordPress Application Password available: {self.media_service.username[:10]}...")
-        else:
-            REDACTED_SECRET"WordPress Application Password not available")
-            logger.debug(f"Media service: {self.media_service is not None}")
-            if self.media_service:
-                logger.debug(f"Username: {bool(self.media_service.username)}")
-                logger.debug(f"Password: {bool(self.media_service.password)}")
         
-        # WooCommerce consumer credentials (fallback)
+        # WooCommerce consumer credentials
         if self.consumer_key and self.consumer_secret:
-            auth_methods.append((
+            all_methods.append((
                 'WooCommerce Consumer Key',
                 (self.consumer_key, self.consumer_secret)
             ))
-            logger.debug(f"WooCommerce Consumer Key available: {self.consumer_key[:10]}...")
-        else:
-            REDACTED_SECRET"WooCommerce Consumer Key not available")
         
-        logger.info(f"Available authentication methods: {len(auth_methods)}")
-        return auth_methods
+        if not all_methods:
+            REDACTED_SECRET"No authentication methods available")
+            return []
+        
+        # Get preferred method from cache
+        preferred_method = self.auth_cache.get_preferred_method()
+        
+        # Reorder methods to put preferred method first
+        ordered_methods = []
+        
+        # Add preferred method first (if available and not failed)
+        if preferred_method:
+            for method_name, method_creds in all_methods:
+                if method_name == preferred_method and not self.auth_cache.is_method_failed(method_name):
+                    ordered_methods.append((method_name, method_creds))
+                    logger.info(f"Using cached preferred method: {method_name}")
+                    break
+        
+        # Add remaining methods (excluding failed ones first)
+        for method_name, method_creds in all_methods:
+            if (method_name, method_creds) not in ordered_methods:
+                if not self.auth_cache.is_method_failed(method_name):
+                    ordered_methods.append((method_name, method_creds))
+        
+        # Add failed methods last (as last resort)
+        for method_name, method_creds in all_methods:
+            if (method_name, method_creds) not in ordered_methods:
+                ordered_methods.append((method_name, method_creds))
+                logger.debug(f"Adding previously failed method as fallback: {method_name}")
+        
+        logger.info(f"Authentication methods ordered by success probability: {len(ordered_methods)}")
+        return ordered_methods
+    
+    def _get_auth_methods(self) -> List[Tuple[str, Tuple[str, str]]]:
+        """
+        Legacy method - kept for backward compatibility
+        """
+        return self._get_smart_auth_methods()
     
     def validate_image_data(self, image_bytes: bytes) -> Tuple[bool, REDACTED_SECRET]:
         """
