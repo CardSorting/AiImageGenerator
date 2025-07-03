@@ -13,7 +13,10 @@ class Config:
         # OpenAI configuration (switched from Gemini to gpt-image-1)
         self.openai_api_key = os.getenv("OPENAI_API_KEY")
         
-        # FAL AI configuration for FLUX.1 Kontext image editing
+        # Runware configuration for flux kontext image editing
+        self.runware_api_key = os.getenv("RUNWARE_API_KEY")
+        
+        # FAL AI configuration for FLUX.1 Kontext image editing (deprecated, keeping for backward compatibility)
         self.fal_api_key = os.getenv("FAL_KEY")
         
         # WooCommerce configuration - use Replit secrets

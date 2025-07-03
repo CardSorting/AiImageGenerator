@@ -13,8 +13,9 @@ Requires-Dist: google-genai>=1.21.1
 Requires-Dist: openai>=1.91.0
 Requires-Dist: pillow>=11.2.1
 Requires-Dist: psycopg2-binary>=2.9.10
-Requires-Dist: python-dotenv>=1.1.1
+Requires-Dist: python-dotenv==1.0.1
 Requires-Dist: requests>=2.32.4
+Requires-Dist: runware>=0.4.13
 Requires-Dist: setuptools>=80.9.0
 Requires-Dist: sqlalchemy>=2.0.41
 Requires-Dist: wheel>=0.45.1

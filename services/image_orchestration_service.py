@@ -3,7 +3,8 @@ from typing import Optional, Dict, Tuple, List
 from .image_generation_service import ImageGenerationService
 from .session_management_service import SessionManagementService
 from .metadata_service import MetadataService
-from .image_editing_service import ImageEditingService
+from .runware_image_editing_service import RunwareImageEditingService
+from .image_editing_adapter import ImageEditingAdapter
 from .mockup_system_v2 import MockupSystemV2
 from .sync_queue import SyncQueue
 from .woocommerce_service_v2 import WooCommerceService
@@ -16,13 +17,14 @@ class ImageOrchestrationService:
     Fully migrated to SOLID-compliant mockup system
     """
     
-    def __init__(self, openai_api_key: str, fal_api_key: REDACTED_SECRET = None, woocommerce_service=None):
+    def __init__(self, openai_api_key: str, runware_api_key: REDACTED_SECRET = None, fal_api_key: REDACTED_SECRET = None, woocommerce_service=None):
         """
         Initialize the image orchestration service with SOLID-compliant architecture
         
         Args:
             openai_api_key: OpenAI API key for gpt-image-1 image generation
-            fal_api_key: FAL AI API key for FLUX.1 Kontext image editing (optional)
+            runware_api_key: Runware API key for flux kontext image editing (preferred)
+            fal_api_key: FAL AI API key for FLUX.1 Kontext image editing (deprecated)
             woocommerce_service: Optional WooCommerce service for product syncing
         """
         # Initialize specialized services
@@ -30,17 +32,27 @@ class ImageOrchestrationService:
         self.session_service = SessionManagementService()
         self.metadata_service = MetadataService()
         
-        # Only initialize editing service if FAL key is provided
-        if fal_api_key:
-            self.editing_service = ImageEditingService(fal_api_key)
+        # Use Runware if available, otherwise fall back to FAL
+        if runware_api_key:
+            runware_service = RunwareImageEditingService(runware_api_key)
+            self.editing_service = ImageEditingAdapter(runware_service)
             from .simple_mockup_service import SimpleMockupService
             self.mockup_system = SimpleMockupService(self.editing_service)
-            logger.info("FLUX.1 Kontext image editing service initialized")
+            logger.info("Runware flux kontext image editing service initialized")
+            logger.info("Simplified mockup system initialized using existing SOLID architecture")
+        elif fal_api_key:
+            # Fallback to FAL for backward compatibility
+            from .image_editing_service import ImageEditingService
+            fal_service = ImageEditingService(fal_api_key)
+            self.editing_service = ImageEditingAdapter(fal_service)
+            from .simple_mockup_service import SimpleMockupService
+            self.mockup_system = SimpleMockupService(self.editing_service)
+            logger.info("FAL AI FLUX.1 Kontext image editing service initialized (fallback)")
             logger.info("Simplified mockup system initialized using existing SOLID architecture")
         else:
             self.editing_service = None
             self.mockup_system = None
-            logger.info("Image editing and mockup services disabled - FAL_KEY not provided")
+            logger.info("Image editing and mockup services disabled - no API key provided")
         
         # Initialize sync queue for WooCommerce operations
         self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None

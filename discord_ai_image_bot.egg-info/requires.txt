@@ -7,8 +7,9 @@ google-genai>=1.21.1
 openai>=1.91.0
 pillow>=11.2.1
 psycopg2-binary>=2.9.10
-python-dotenv>=1.1.1
+python-dotenv==1.0.1
 requests>=2.32.4
+runware>=0.4.13
 setuptools>=80.9.0
 sqlalchemy>=2.0.41
 wheel>=0.45.1
