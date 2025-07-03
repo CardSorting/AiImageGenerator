@@ -26,7 +26,7 @@ class PlaymatFactory(BaseProductFactory):
             description_template="Premium custom gaming playmat with high-quality rubber base and smooth cloth surface",
             short_description_template="Professional gaming playmat designed for tabletop games with durable materials",
             max_name_length=60,
-            stock_quantity=1,
+            stock_quantity=100,
             shipping_class="standard"
         )
     
