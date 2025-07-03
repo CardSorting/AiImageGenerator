@@ -1,0 +1,72 @@
+2025-07-03 10:06:51.73
+75989c0b
+User
+2025-07-03 16:06:51,730 - services.woocommerce.woocommerce_orchestrator - INFO - Adding gallery image to product 4033
+2025-07-03 10:06:51.73
+75989c0b
+User
+2025-07-03 16:06:51,730 - services.woocommerce.image_upload_service - INFO - Available authentication methods: 2
+2025-07-03 10:06:51.73
+75989c0b
+User
+2025-07-03 16:06:51,730 - services.woocommerce.image_upload_service - INFO - Attempting WordPress upload with 2 authentication methods
+2025-07-03 10:06:51.73
+75989c0b
+User
+2025-07-03 16:06:51,730 - services.woocommerce.image_upload_service - INFO - Trying WordPress Application Password (method 1/2)
+2025-07-03 10:07:21.98
+75989c0b
+User
+2025-07-03 16:07:21,984 - services.woocommerce.image_upload_service - WARNING - ❌ WordPress Application Password unexpected error:
+2025-07-03 10:07:21.98
+75989c0b
+User
+2025-07-03 16:07:21,984 - services.woocommerce.image_upload_service - INFO - Trying WooCommerce Consumer Key (method 2/2)
+2025-07-03 10:07:23.19
+75989c0b
+User
+2025-07-03 16:07:23,191 - services.woocommerce.image_upload_service - INFO - WooCommerce Consumer Key response: 401
+2025-07-03 10:07:23.19
+75989c0b
+User
+2025-07-03 16:07:23,191 - services.woocommerce.image_upload_service - WARNING - ❌ WooCommerce Consumer Key authentication failed: 401 Unauthorized
+2025-07-03 10:07:23.19
+75989c0b
+User
+2025-07-03 16:07:23,191 - services.woocommerce.image_upload_service - WARNING - Response: {"code":"invalid_username","message":"Error:<\/strong> Unknown username. Check again or try your email address.","data":{"status":401}}...
+2025-07-03 10:07:23.19
+75989c0b
+User
+2025-07-03 16:07:23,192 - services.woocommerce.image_upload_service - WARNING - All WordPress authentication methods failed
+2025-07-03 10:07:23.19
+75989c0b
+User
+2025-07-03 16:07:23,193 - services.woocommerce.image_upload_service - INFO - WordPress upload failed, using base64 fallback
+2025-07-03 10:07:24.07
+75989c0b
+User
+2025-07-03 16:07:24,073 - services.woocommerce.api_client - INFO - Retrieved product: Premium Gaming Playmat - Magician of Black Chaos in dramatic spellcasting pose, black... (ID: 4033)
+2025-07-03 10:07:24.07
+75989c0b
+User
+2025-07-03 16:07:24,074 - services.woocommerce.woocommerce_orchestrator - INFO - WordPress media upload failed, creating accessible image URL...
+2025-07-03 10:07:25.26
+75989c0b
+User
+2025-07-03 16:07:25,266 - services.woocommerce.image_url_service - WARNING - All image URL creation strategies failed
+2025-07-03 10:07:25.26
+75989c0b
+User
+2025-07-03 16:07:25,266 - services.woocommerce.woocommerce_orchestrator - INFO - URL creation failed, attempting fallback strategies...
+2025-07-03 10:07:28.55
+75989c0b
+User
+2025-07-03 16:07:28,553 - services.woocommerce.gallery_image_fallback_service - INFO - Successfully added gallery image to product description: 4033
+2025-07-03 10:07:28.55
+75989c0b
+User
+2025-07-03 16:07:28,556 - services.woocommerce.woocommerce_orchestrator - INFO - Gallery image added using fallback method: enhanced_description
+2025-07-03 10:07:28.55
+75989c0b
+User
+2025-07-03 16:07:28,556 - services.enhanced_mockup_queue - INFO - Successfully added original image to product 4033 gallery
