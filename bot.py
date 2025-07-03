@@ -321,7 +321,7 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         await interaction.response.send_message(embed=embed, ephemeral=True)
         return
     
-    # Defer response since image generation takes time
+    # Defer response immediately since image generation takes time
     await interaction.response.defer()
     
     try:

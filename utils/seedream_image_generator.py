@@ -128,7 +128,7 @@ class SeedreamImageGenerator:
     
     async def _download_image(self, image_url: str) -> Optional[bytes]:
         """
-        Download image from URL
+        Download image from URL with robust error handling
         
         Args:
             image_url: URL of the generated image
@@ -137,20 +137,55 @@ class SeedreamImageGenerator:
             Image bytes or None if failed
         """
         try:
+            import requests
+            from requests.adapters import HTTPAdapter
+            from urllib3.util.retry import Retry
+            
+            # Create session with retry strategy
+            session = requests.Session()
+            retry_strategy = Retry(
+                total=3,
+                backoff_factor=1,
+                status_forcelist=[429, 500, 502, 503, 504],
+            )
+            adapter = HTTPAdapter(max_retries=retry_strategy)
+            session.mount("http://", adapter)
+            session.mount("https://", adapter)
+            
+            logger.info(f"Downloading image from: {image_url}")
+            
             loop = asyncio.get_event_loop()
             response = await loop.run_in_executor(
                 None,
-                lambda: requests.get(image_url, timeout=30)
+                lambda: session.get(image_url, timeout=30, stream=True)
             )
             
             if response.status_code == 200:
-                return response.content
+                # Read content in chunks to handle large images
+                image_data = b''
+                for chunk in response.iter_content(chunk_size=8192):
+                    image_data += chunk
+                
+                logger.info(f"Successfully downloaded {len(image_data)} bytes")
+                
+                # Validate it's a valid image format
+                if image_data.startswith(b'\xff\xd8'):  # JPEG
+                    logger.info("✅ Valid JPEG format detected")
+                elif image_data.startswith(b'\x89PNG'):  # PNG
+                    logger.info("✅ Valid PNG format detected")
+                else:
+                    REDACTED_SECRET"⚠️ Unknown image format, proceeding anyway")
+                
+                return image_data
             else:
                 logger.error(f"Failed to download image, status code: {response.status_code}")
+                logger.error(f"Response headers: {dict(response.headers)}")
                 return None
                 
         except Exception as e:
             logger.error(f"Error downloading image: {e}")
+            logger.error(f"Image URL: {image_url}")
+            logger.error(f"Error type: {type(e).__name__}")
             return None
     
     async def test_connection(self) -> bool:
