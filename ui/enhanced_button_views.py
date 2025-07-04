@@ -258,10 +258,25 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         try:
             logger.info(f"Background processing {product_name} mockup for aspect ratio {self.aspect_ratio}")
             
+            # Retrieve current session data instead of using cached values
+            channel_id = getattr(interaction, 'channel_id', 0) or 0  # Handle potential None
+            session_info = await self.image_service.get_current_image_for_mockup(interaction.user.id, channel_id)
+            
+            if session_info and session_info.get('current_image_bytes'):
+                # Use current session data
+                current_image_bytes = session_info['current_image_bytes']
+                current_prompt = session_info.get('original_prompt', self.original_prompt)
+                logger.info(f"Using current session data for {product_name} mockup (user {interaction.user.id})")
+            else:
+                # Fallback to cached values if session not found
+                current_image_bytes = self.image_bytes
+                current_prompt = self.original_prompt
+                REDACTED_SECRETf"Session not found, using cached data for {product_name} mockup (user {interaction.user.id})")
+            
             # Submit to enhanced queue system
             result = await self.image_service.generate_single_product_mockup(
-                base_image_bytes=self.image_bytes,
-                original_prompt=self.original_prompt,
+                base_image_bytes=current_image_bytes,
+                original_prompt=current_prompt,
                 user_name=interaction.user.display_name,
                 user_id=interaction.user.id,
                 product_category=product_type
