@@ -1,0 +1,44 @@
+2025-07-04 15:39:44.22
+09ca3567
+User
+2025-07-04 21:39:44,228 - services.mockup.core - INFO - Executing job 8a4ab9d2-5ef7-4cc3-b62a-42ae2e92afdb with generator playmat_product_showcase
+2025-07-04 15:39:44.22
+09ca3567
+User
+2025-07-04 21:39:44,228 - services.mockup.generators.base_generator - INFO - Executing FLUX.1 Kontext with generator playmat_product_showcase
+2025-07-04 15:39:44.23
+09ca3567
+User
+2025-07-04 21:39:44,230 - services.runware_image_editing_service - INFO - Editing image with Runware flux kontext: Transform this artwork into a professional gaming playmat product photo. Show it as a high-quality g
+2025-07-04 15:39:44.98
+09ca3567
+User
+2025-07-04 21:39:44,982 - services.runware_image_editing_service - INFO - Successfully connected to Runware
+2025-07-04 15:39:44.98
+09ca3567
+User
+2025-07-04 21:39:44,983 - services.runware_image_editing_service - INFO - Calling Runware flux kontext API for image editing with prompt: Transform this artwork into a professional gaming playmat product photo. Show it as a high-quality g
+2025-07-04 15:39:44.98
+09ca3567
+User
+2025-07-04 21:39:44,984 - services.runware_image_editing_service - INFO - Base image URL: data:image/png;base64,/9j/4QBjRXhpZgAATU0AKgAAAAgAAQE7AAIAAABBAAAAGgAAAABiNTA3MTE5NzUxMDBiODcyMWNkOT
+2025-07-04 15:39:45.57
+09ca3567
+User
+2025-07-04 21:39:45,577 - ui.enhanced_button_views - INFO - Poll 3: Status change for 530285329047879681_playmat_1751665179150: processing
+2025-07-04 15:39:45.59
+09ca3567
+User
+2025-07-04 21:39:45,599 - services.runware_image_editing_service - ERROR - Error calling Runware flux kontext API: Runware Error: {'errors': [{'code': 'unsupportedArchitectureSteps', 'message': 'Parameter steps is not supported for the selected model configuration. Please remove this parameter from your request.', 'parameter': 'steps', 'type': 'integer', 'documentation': 'https://runware.ai/docs/en/image-inference/api-reference#request-steps', 'taskUUID': 'b38a4a47-7220-406f-82e8-51ab7f6af43f'}]}
+2025-07-04 15:39:45.60
+09ca3567
+User
+2025-07-04 21:39:45,600 - services.runware_image_editing_service - WARNING - Runware flux kontext editing failed - no data returned
+2025-07-04 15:39:45.60
+09ca3567
+User
+2025-07-04 21:39:45,600 - services.mockup.core - INFO - Job 8a4ab9d2-5ef7-4cc3-b62a-42ae2e92afdb completed in 1.37s
+2025-07-04 15:39:45.60
+09ca3567
+User
+2025-07-04 21:39:45,601 - services.enhanced_mockup_queue - INFO - Worker worker_0 completed batch batch_530285329047879681_1751665184163 in 1.42s
