@@ -34,6 +34,12 @@ class ImageOrchestrationService:
         
         # Use Runware if available, otherwise fall back to FAL
         if runware_api_key:
+            # Clear FAL environment variable to ensure it's not used
+            import os
+            if 'FAL_KEY' in os.environ:
+                del os.environ['FAL_KEY']
+                logger.info("Cleared FAL_KEY environment variable to prevent conflicts")
+            
             runware_service = RunwareImageEditingService(runware_api_key)
             self.editing_service = ImageEditingAdapter(runware_service)
             from .simple_mockup_service import SimpleMockupService
