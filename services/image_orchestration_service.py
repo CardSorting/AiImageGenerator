@@ -176,15 +176,15 @@ class ImageOrchestrationService:
             return None, None, False
         
         try:
-            # Use the first reference image as base
-            base_image = reference_images[0]
-            
-            # Edit the image
-            edited_bytes = await self.editing_service.edit_image_with_reference(
-                base_image['bytes'], prompt
+            # Edit the image with proper parameters
+            result = await self.editing_service.edit_image_with_reference(
+                prompt, reference_images, mask_file_id
             )
             
-            if edited_bytes:
+            if result and result.get('image_bytes'):
+                # Extract image bytes from result
+                edited_bytes = result.get('image_bytes')
+                
                 # Create metadata
                 metadata = self.metadata_service.create_image_metadata(
                     prompt=prompt,
