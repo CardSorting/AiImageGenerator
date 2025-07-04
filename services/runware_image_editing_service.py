@@ -254,7 +254,7 @@ class RunwareImageEditingService:
                 # This is the critical parameter - the base image to edit via referenceImages
                 referenceImages=[image_url],  # Pass the image URL as reference for editing (List[str])
                 steps=30,  # Recommended steps for flux kontext
-                CFGScale=4.0,  # Recommended CFG scale for flux kontext
+                # Note: CFGScale not supported by flux kontext model
             )
             
             # Call the API
