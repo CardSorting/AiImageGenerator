@@ -8,7 +8,6 @@ from .image_editing_adapter import ImageEditingAdapter
 from .mockup_system_v2 import MockupSystemV2
 from .sync_queue import SyncQueue
 from .woocommerce_service_v2 import WooCommerceService
-from .persistent_session_service import PersistentSessionService
 
 logger = logging.getLogger(__name__)
 
@@ -32,16 +31,9 @@ class ImageOrchestrationService:
         self.generation_service = ImageGenerationService(openai_api_key)
         self.session_service = SessionManagementService()
         self.metadata_service = MetadataService()
-        self.persistent_session_service = PersistentSessionService()
         
         # Use Runware if available, otherwise fall back to FAL
         if runware_api_key:
-            # Clear FAL environment variable to ensure it's not used
-            import os
-            if 'FAL_KEY' in os.environ:
-                del os.environ['FAL_KEY']
-                logger.info("Cleared FAL_KEY environment variable to prevent conflicts")
-            
             runware_service = RunwareImageEditingService(runware_api_key)
             self.editing_service = ImageEditingAdapter(runware_service)
             from .simple_mockup_service import SimpleMockupService
@@ -184,15 +176,15 @@ class ImageOrchestrationService:
             return None, None, False
         
         try:
-            # Edit the image with proper parameters
-            result = await self.editing_service.edit_image_with_reference(
-                prompt, reference_images, mask_file_id
+            # Use the first reference image as base
+            base_image = reference_images[0]
+            
+            # Edit the image
+            edited_bytes = await self.editing_service.edit_image_with_reference(
+                base_image['bytes'], prompt
             )
             
-            if result and result.get('image_bytes'):
-                # Extract image bytes from result
-                edited_bytes = result.get('image_bytes')
-                
+            if edited_bytes:
                 # Create metadata
                 metadata = self.metadata_service.create_image_metadata(
                     prompt=prompt,
@@ -392,34 +384,6 @@ class ImageOrchestrationService:
     def get_session_info(self, user_id: int, channel_id: int) -> Optional[Dict]:
         """Get information about user's active session"""
         return self.session_service.get_session_info(user_id, channel_id)
-    
-    async def get_current_image_for_mockup(self, user_id: int, channel_id: int) -> Optional[Dict]:
-        """
-        Get current image data for button mockup generation
-        
-        Args:
-            user_id: Discord user ID
-            channel_id: Discord channel ID
-            
-        Returns:
-            Dictionary with current image data or None if not found
-        """
-        try:
-            image_data = await self.persistent_session_service.get_current_image_for_mockup(user_id, channel_id)
-            
-            if image_data:
-                image_id, image_bytes, original_prompt = image_data
-                return {
-                    'current_image_bytes': image_bytes,
-                    'original_prompt': original_prompt,
-                    'image_id': image_id
-                }
-            
-            return None
-            
-        except Exception as e:
-            logger.error(f"Error retrieving current image for mockup: {e}")
-            return None
     
     def end_session(self, user_id: int, channel_id: int) -> Tuple[bool, Optional[Dict]]:
         """End user's editing session"""

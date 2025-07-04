@@ -508,26 +508,11 @@ class EnhancedMockupQueue:
             # Import the simple mockup service to avoid circular imports
             from .simple_mockup_service import SimpleMockupService
             from .image_editing_service import ImageEditingService
-            from .runware_image_editing_service import RunwareImageEditingService
-            from .image_editing_adapter import ImageEditingAdapter
             from config import Config
             
-            # Get editing service for mockup system - use Runware if available
+            # Get editing service for mockup system
             config = Config()
-            
-            # Clear FAL environment variable to prevent conflicts
-            import os
-            if 'FAL_KEY' in os.environ:
-                del os.environ['FAL_KEY']
-            
-            # Use Runware if available, otherwise fall back to FAL
-            if config.runware_api_key:
-                runware_service = RunwareImageEditingService(config.runware_api_key)
-                editing_service = ImageEditingAdapter(runware_service)
-            elif config.fal_api_key:
-                editing_service = ImageEditingService(config.fal_api_key)
-            else:
-                raise ValueError("No image editing service configured - need either Runware or FAL API key")
+            editing_service = ImageEditingService(config.fal_api_key)
             
             # Get mockup system - using SimpleMockupService which integrates with existing SOLID architecture
             mockup_system = SimpleMockupService(editing_service)

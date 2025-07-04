@@ -60,32 +60,21 @@ class HealthHandler(BaseHTTPRequestHandler):
 
 def start_health_server():
     """Start health check server for deployment monitoring"""
-    def run_server():
-        retries = 5
-        for attempt in range(retries):
-            try:
-                server = HTTPServer(('0.0.0.0', 8080), HealthHandler)
-                logger.info("Health check server successfully bound to port 8080")
-                server.serve_forever()
-                break
-            except OSError as e:
-                if attempt < retries - 1:
-                    REDACTED_SECRETf"Health server bind attempt {attempt + 1} failed: {e}, retrying...")
-                    import time
-                    time.sleep(2)
-                else:
-                    logger.error(f"Health server failed to start after {retries} attempts: {e}")
-                    raise
-    
-    # Run server in a separate daemon thread
-    import threading
-    health_thread = threading.Thread(target=run_server, daemon=True)
-    health_thread.start()
-    
-    # Give server time to start
-    import time
-    time.sleep(2)
-    logger.info("Health check server started on port 8080")
+    retries = 5
+    for attempt in range(retries):
+        try:
+            server = HTTPServer(('0.0.0.0', 8080), HealthHandler)
+            logger.info("Health check server successfully bound to port 8080")
+            server.serve_forever()
+            break
+        except OSError as e:
+            if attempt < retries - 1:
+                REDACTED_SECRETf"Health server bind attempt {attempt + 1} failed: {e}, retrying...")
+                import time
+                time.sleep(2)
+            else:
+                logger.error(f"Health server failed to start after {retries} attempts: {e}")
+                raise
 
 class AIImageBot(commands.Bot):
     def __init__(self):
@@ -132,9 +121,9 @@ class AIImageBot(commands.Bot):
             logger.info("WooCommerce integration disabled - missing credentials")
         
         self.image_service = ImageOrchestrationService(
-            openai_api_key=REDACTED_SECRET,  # Actually used for Seedream 3
+            openai_api_key=REDACTED_SECRET,
             runware_api_key=self.config.runware_api_key,
-            fal_api_key=None,  # Explicitly disable FAL to force Runware usage
+            fal_api_key=self.config.fal_api_key,
             woocommerce_service=woocommerce_service
         )
         self.discord_service = DiscordService()

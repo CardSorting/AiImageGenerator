@@ -13,39 +13,13 @@ from models import db, User, Session, Image, ProductMockup, UserQuery, RateLimit
 
 logger = logging.getLogger(__name__)
 
-# Import Flask app for context management
-try:
-    from main import app
-except ImportError:
-    # Fallback for testing environments
-    app = None
-    REDACTED_SECRET"Flask app not available for database service")
-
 class DatabaseService:
     """Service for managing persistent database operations"""
     
     def __init__(self):
         """Initialize database service"""
         self.session_timeout_minutes = 30
-        self.flask_app = app
         logger.info("Database service initialized")
-    
-    def _with_app_context(self, func):
-        """
-        Decorator to ensure database operations run within Flask app context
-        
-        Args:
-            func: Function to execute within app context
-            
-        Returns:
-            Function result or None if app context not available
-        """
-        if self.flask_app:
-            with self.flask_app.app_context():
-                return func()
-        else:
-            REDACTED_SECRET"Flask app context not available for database operation")
-            return None
     
     # ==================== USER MANAGEMENT ====================
     
@@ -173,33 +147,30 @@ class DatabaseService:
         Returns:
             Session object if active session exists
         """
-        def _get_session_inner():
-            try:
-                user = User.query.filter_by(discord_id=discord_id).first()
-                if not user:
-                    return None
-                
-                session = Session.query.filter(
-                    and_(
-                        Session.user_id == user.id,
-                        Session.channel_id == channel_id,
-                        Session.is_active == True,
-                        Session.expires_at > datetime.now(timezone.utc)
-                    )
-                ).first()
-                
-                if session:
-                    # Update last activity
-                    session.last_activity = datetime.now(timezone.utc)
-                    db.session.commit()
-                
-                return session
-                
-            except Exception as e:
-                logger.error(f"Error getting session: {e}")
+        try:
+            user = User.query.filter_by(discord_id=discord_id).first()
+            if not user:
                 return None
-        
-        return self._with_app_context(_get_session_inner)
+            
+            session = Session.query.filter(
+                and_(
+                    Session.user_id == user.id,
+                    Session.channel_id == channel_id,
+                    Session.is_active == True,
+                    Session.expires_at > datetime.now(timezone.utc)
+                )
+            ).first()
+            
+            if session:
+                # Update last activity
+                session.last_activity = datetime.now(timezone.utc)
+                db.session.commit()
+            
+            return session
+            
+        except Exception as e:
+            logger.error(f"Error getting session: {e}")
+            return None
     
     def update_session(self, session_key: str, **kwargs) -> bool:
         """

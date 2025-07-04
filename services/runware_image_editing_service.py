@@ -240,21 +240,35 @@ class RunwareImageEditingService:
             API response dictionary or None if failed
         """
         try:
-            logger.info(f"Calling Runware flux kontext API for image editing with prompt: {prompt[:100]}")
-            logger.info(f"Base image URL: {image_url[:100] if image_url else 'None'}")
+            logger.info(f"Calling Runware flux kontext API with prompt: {prompt[:100]}")
             
-            # For flux kontext model, we need to use referenceImages parameter instead of seedImage
-            # The flux kontext architecture requires referenceImages for image-to-image editing
-            # According to Runware API docs, referenceImages should be a List[str] or List[File]
+            # Prepare the request for flux kontext model
             request = IImageInference(
                 positivePrompt=prompt,
-                model="bfl:4@1",  # flux kontext model for image editing
+                model="bfl:4@1",  # Using the specific model you requested
                 width=1024,
-                height=1024,
-                # This is the critical parameter - the base image to edit via referenceImages
-                referenceImages=image_url,  # Pass the image URL as reference for editing
-                # Note: CFGScale and steps parameters are not supported by flux kontext model
+                height=1024
             )
+            
+            # For image editing context, we'll include the image URL in the prompt
+            if image_url and not image_url.startswith('data:'):
+                # For HTTP URLs, we can reference them in the prompt
+                enhanced_prompt = f"Edit this image ({image_url}): {prompt}"
+                request = IImageInference(
+                    positivePrompt=enhanced_prompt,
+                    model="bfl:4@1",
+                    width=1024,
+                    height=1024
+                )
+            elif image_url.startswith('data:'):
+                # For data URLs, we include the editing instruction only
+                logger.info("Using data URL for image editing context")
+                request = IImageInference(
+                    positivePrompt=prompt,
+                    model="bfl:4@1",
+                    width=1024,
+                    height=1024
+                )
             
             # Call the API
             if self.runware:
@@ -273,7 +287,7 @@ class RunwareImageEditingService:
                 'seed': getattr(images[0], 'seed', None)
             }
             
-            logger.info("Runware flux kontext image editing API call completed successfully")
+            logger.info("Runware flux kontext API call completed successfully")
             return result
             
         except Exception as e:
