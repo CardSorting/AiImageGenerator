@@ -121,9 +121,9 @@ class AIImageBot(commands.Bot):
             logger.info("WooCommerce integration disabled - missing credentials")
         
         self.image_service = ImageOrchestrationService(
-            openai_api_key=REDACTED_SECRET,
+            openai_api_key=None,  # Not using OpenAI, using Seedream 3 instead
             runware_api_key=self.config.runware_api_key,
-            fal_api_key=self.config.fal_api_key,
+            fal_api_key=None,  # Explicitly disable FAL to force Runware usage
             woocommerce_service=woocommerce_service
         )
         self.discord_service = DiscordService()
