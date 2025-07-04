@@ -243,15 +243,16 @@ class RunwareImageEditingService:
             logger.info(f"Calling Runware flux kontext API for image editing with prompt: {prompt[:100]}")
             logger.info(f"Base image URL: {image_url[:100] if image_url else 'None'}")
             
-            # For flux kontext model, we need to use the image editing parameters
-            # The key is to include the image URL as the base image for editing
+            # For flux kontext model, we need to use referenceImages parameter instead of seedImage
+            # The flux kontext architecture requires referenceImages for image-to-image editing
+            # According to Runware API docs, referenceImages should be a List[str] or List[File]
             request = IImageInference(
                 positivePrompt=prompt,
                 model="bfl:4@1",  # flux kontext model for image editing
                 width=1024,
                 height=1024,
-                # This is the critical parameter - the base image to edit
-                seedImage=image_url,  # Pass the image URL as the base for editing
+                # This is the critical parameter - the base image to edit via referenceImages
+                referenceImages=[image_url],  # Pass the image URL as reference for editing (List[str])
                 steps=30,  # Recommended steps for flux kontext
                 CFGScale=4.0,  # Recommended CFG scale for flux kontext
             )

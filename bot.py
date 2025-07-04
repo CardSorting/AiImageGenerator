@@ -60,21 +60,32 @@ class HealthHandler(BaseHTTPRequestHandler):
 
 def start_health_server():
     """Start health check server for deployment monitoring"""
-    retries = 5
-    for attempt in range(retries):
-        try:
-            server = HTTPServer(('0.0.0.0', 8080), HealthHandler)
-            logger.info("Health check server successfully bound to port 8080")
-            server.serve_forever()
-            break
-        except OSError as e:
-            if attempt < retries - 1:
-                REDACTED_SECRETf"Health server bind attempt {attempt + 1} failed: {e}, retrying...")
-                import time
-                time.sleep(2)
-            else:
-                logger.error(f"Health server failed to start after {retries} attempts: {e}")
-                raise
+    def run_server():
+        retries = 5
+        for attempt in range(retries):
+            try:
+                server = HTTPServer(('0.0.0.0', 8080), HealthHandler)
+                logger.info("Health check server successfully bound to port 8080")
+                server.serve_forever()
+                break
+            except OSError as e:
+                if attempt < retries - 1:
+                    REDACTED_SECRETf"Health server bind attempt {attempt + 1} failed: {e}, retrying...")
+                    import time
+                    time.sleep(2)
+                else:
+                    logger.error(f"Health server failed to start after {retries} attempts: {e}")
+                    raise
+    
+    # Run server in a separate daemon thread
+    import threading
+    health_thread = threading.Thread(target=run_server, daemon=True)
+    health_thread.start()
+    
+    # Give server time to start
+    import time
+    time.sleep(2)
+    logger.info("Health check server started on port 8080")
 
 class AIImageBot(commands.Bot):
     def __init__(self):
