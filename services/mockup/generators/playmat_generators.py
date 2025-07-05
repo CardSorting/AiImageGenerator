@@ -30,11 +30,11 @@ class PlaymatProductShowcaseGenerator(BaseMockupGenerator):
             )
         
         prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a professional product photo showcasing the table mat. "
-            "Display it flat on a clean surface with perfect studio lighting. "
-            "Focus entirely on the mat itself with minimal shadows and clean edges. "
+            "Transform this artwork into a professional product photo of a flexible gaming mat. "
+            "Show it as a flat, flexible rubber mat with rounded corners laid on a clean surface. "
+            "The mat should appear soft and pliable, not rigid like a frame. "
             "Pure white background, professional e-commerce product photography style. "
-            "Highlight the artwork quality and mat texture without any distracting elements.",
+            "Highlight the flexible mat material and smooth surface texture.",
             context
         )
         
@@ -70,11 +70,11 @@ class PlaymatLifestyleGenerator(BaseMockupGenerator):
             )
         
         prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a lifestyle product photo focusing on the table mat. "
-            "Show it elegantly placed on a clean wooden surface with soft natural lighting. "
-            "Keep the focus on the mat's design and quality with minimal background elements. "
-            "Clean, minimalist composition that highlights the product as the main subject. "
-            "Professional lifestyle photography with the mat clearly visible and well-lit.",
+            "Transform this artwork into a lifestyle photo of a flexible gaming mat. "
+            "Show it as a soft, pliable rubber mat with rounded corners on a wooden surface. "
+            "The mat should appear flexible and bendable, like a mouse pad or gaming mat. "
+            "Clean, minimalist composition with soft natural lighting. "
+            "Focus on the mat's flexible material and smooth surface texture.",
             context
         )
         

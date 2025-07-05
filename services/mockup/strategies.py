@@ -166,15 +166,15 @@ class PlaymatMockupStrategy(BaseProductMockupStrategy):
         """Execute playmat mockup strategy"""
         if context.aspect_ratio == AspectRatio.RATIO_16_9:
             prompt = (
-                f"Transform this artwork into a professional table mat product photo "
-                f"showcasing it on a clean surface with perfect studio lighting. "
-                f"Focus entirely on the mat itself with minimal distracting elements."
+                f"Transform this artwork into a professional gaming mat product photo "
+                f"showing it as a flexible rubber mat with rounded corners on a clean surface. "
+                f"The mat should appear soft and pliable, not rigid like a frame."
             )
         else:
             prompt = (
-                f"Transform this artwork into a clean product photo showing this table mat "
-                f"elegantly displayed with soft natural lighting. "
-                f"Minimalist composition highlighting the mat's design and quality."
+                f"Transform this artwork into a product photo of a flexible gaming mat "
+                f"displayed on a surface with soft lighting. "
+                f"Show it as a bendable mouse pad or gaming mat with flexible material."
             )
         
         return await self._execute_with_flux_kontext(prompt, context)
