@@ -33,8 +33,17 @@ class SeedreamImageGenerator:
         self.client = replicate
         self.model = "bytedance/seedream-3"
         
+        # Aspect ratio to size mapping for Seedream 3 API
+        self.aspect_ratio_sizes = {
+            "1:1": {"width": 2048, "height": 2048},
+            "16:9": {"width": 2048, "height": 1152}, 
+            "9:16": {"width": 1152, "height": 2048},
+            "4:3": {"width": 2048, "height": 1536},
+            "3:4": {"width": 1536, "height": 2048}
+        }
+        
         # Valid aspect ratios for Seedream 3 API
-        self.valid_aspect_ratios = ["1:1", "16:9", "9:16", "4:3", "3:4"]
+        self.valid_aspect_ratios = list(self.aspect_ratio_sizes.keys())
         
         logger.info("Seedream image generator initialized with model: %s", self.model)
     
@@ -55,16 +64,21 @@ class SeedreamImageGenerator:
                 REDACTED_SECRETf"Invalid aspect ratio {aspect_ratio}, using 16:9")
                 aspect_ratio = "16:9"
             
-            logger.info(f"Generating image with Seedream 3, aspect ratio: {aspect_ratio}")
+            # Get size parameters for aspect ratio
+            size_params = self.aspect_ratio_sizes[aspect_ratio]
+            width = size_params["width"]
+            height = size_params["height"]
             
-            # Prepare input for Seedream using aspect_ratio parameter
+            logger.info(f"Generating image with Seedream 3, aspect ratio: {aspect_ratio}, size: {width}x{height}")
+            
+            # Prepare input for Seedream matching exact API specification
             input_data = {
+                "size": "big",
+                "width": width,
+                "height": height,
                 "prompt": prompt,
                 "aspect_ratio": aspect_ratio,
-                "guidance_scale": 4.5,      # Standard guidance scale
-                "output_format": "jpg",     # JPEG for smaller file sizes
-                "output_quality": 95,       # High quality
-                "num_inference_steps": 28   # Good balance of quality and speed
+                "guidance_scale": 2.5
             }
             
             # Run the model asynchronously 
@@ -313,9 +327,9 @@ class SeedreamImageGenerator:
     
     def get_available_sizes(self) -> list:
         """
-        Get list of available aspect ratios (sizes not applicable with aspect_ratio parameter)
+        Get list of available size strings for each aspect ratio
         
         Returns:
-            List of available aspect ratio strings
+            List of available size strings
         """
-        return self.valid_aspect_ratios.copy()
+        return [f"{params['width']}x{params['height']}" for params in self.aspect_ratio_sizes.values()]
