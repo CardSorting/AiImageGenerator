@@ -38,8 +38,9 @@ The bot follows a modular Python architecture with clear separation of concerns:
 ### 3. Rate Limiter (`utils/rate_limiter.py`)
 - **Purpose**: Prevent spam and manage API costs
 - **Implementation**: Time-window based rate limiting per user
-- **Default Limits**: 3 uses per 10-minute window
-- **Features**: Automatic cleanup of old entries
+- **Default Limits**: 5 uses per 5-minute window (configurable via environment variables)
+- **Configuration**: RATE_LIMIT_MAX_USES and RATE_LIMIT_WINDOW environment variables
+- **Features**: Automatic cleanup of old entries, configurable limits
 
 ### 4. Image Generator (`utils/seedream_image_generator.py`)
 - **Purpose**: Handle AI image generation via Replicate's Seedream 3 API
@@ -333,6 +334,7 @@ Changelog:
 - July 5, 2025. Enhanced AI title system with comprehensive sales power words integration - implemented strategic sales-dense power words (Premium, Ultimate, Professional, Elite, Quality, Amazing, Stunning, Epic, Lifelike) across all title generation methods for maximum SEO optimization and conversion enhancement, created contextual power word selection based on product type, complexity, and mood psychology, enhanced fallback title generation with power word integration ensuring all titles include conversion-optimized keywords, implemented intelligent power word placement avoiding duplication while maximizing sales impact, added strategic enhancement of existing style/mood/color variations with power words, achieved complete consistency across all 16 product categories with sales-optimized titles that combine AI intelligence with conversion-focused keywords for improved search rankings and customer appeal
 - July 5, 2025. Fixed AI title generation relevancy issues - resolved problem where system generated inappropriate seasonal titles like "Solar Ultimate Artistry" for heroic fantasy prompts, fixed Gemini AI configuration to properly access GEMINI_API_KEY environment variable, improved AI prompt rewriting instructions to focus on visual themes and atmosphere rather than character names, enhanced AI prompts with better examples emphasizing descriptive titles over literal character extraction, achieved accurate contextual title generation like "Premium Gaming Playmat - Ultimate Divine Warrior Fantasy" instead of irrelevant seasonal fallbacks, eliminated Discord interaction timeout errors with improved error handling
 - July 5, 2025. Fixed AI title duplication issues - resolved critical problem where AI generated titles like "Premium Gaming Playmat – Ultimate Primal Wilderness Playmat" with product type appearing twice, enhanced AI prompt instructions to explicitly avoid repeating product types in descriptions, strengthened validation function to detect and reject product type duplications, added comprehensive examples showing correct non-duplicated titles, achieved clean titles like "Premium Gaming Playmat - Stunning Primal Wilderness Fantasy" that complement rather than duplicate the base product name, validated fix with comprehensive test suite confirming elimination of all product type duplications
+- July 5, 2025. Fixed aggressive rate limiting issue - resolved problem where bot used hardcoded defaults (3 images/10 minutes) instead of configured values, updated bot initialization to use configuration variables (RATE_LIMIT_MAX_USES, RATE_LIMIT_WINDOW), improved default limits to 5 images per 5-minute window for better user experience, eliminated excessively long wait times like "277 seconds" by making rate limiting more reasonable while still preventing spam
 ```
 
 ## User Preferences

@@ -34,8 +34,8 @@ class Config:
                                       self.woocommerce_consumer_secret)
         
         # Rate limiting configuration
-        self.rate_limit_max_uses = int(os.getenv("RATE_LIMIT_MAX_USES", "3"))
-        self.rate_limit_window = int(os.getenv("RATE_LIMIT_WINDOW", "600"))  # 10 minutes
+        self.rate_limit_max_uses = int(os.getenv("RATE_LIMIT_MAX_USES", "5"))
+        self.rate_limit_window = int(os.getenv("RATE_LIMIT_WINDOW", "300"))  # 5 minutes
         
         # Image generation configuration (switched to Seedream 3)
         self.seedream_model = os.getenv("SEEDREAM_MODEL", "bytedance/seedream-3")

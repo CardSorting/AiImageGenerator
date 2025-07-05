@@ -88,7 +88,10 @@ class AIImageBot(commands.Bot):
         )
         
         self.config = Config()
-        self.rate_limiter = RateLimiter()
+        self.rate_limiter = RateLimiter(
+            max_uses=self.config.rate_limit_max_uses,
+            window_seconds=self.config.rate_limit_window
+        )
         
         # Initialize persistent session service
         self.persistent_session = PersistentSessionService()
