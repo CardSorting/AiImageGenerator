@@ -140,12 +140,16 @@ class AIImageBot(commands.Bot):
         try:
             from services.enhanced_mockup_queue import get_enhanced_queue
             from services.image_editing_service import ImageEditingService
+            from services.image_editing_adapter import ImageEditingAdapter
+            from services.simple_mockup_service import SimpleMockupService
             
             # Create editing service for the queue using FAL AI
             editing_service = ImageEditingService(self.config.fal_api_key)
+            editing_adapter = ImageEditingAdapter(editing_service)
+            mockup_service = SimpleMockupService(editing_adapter)
             
-            # Initialize and start the enhanced mockup queue
-            enhanced_queue = await get_enhanced_queue(editing_service)
+            # Initialize and start the enhanced mockup queue with the mockup service
+            enhanced_queue = await get_enhanced_queue(mockup_service)
             logger.info("Enhanced mockup queue initialized and started")
             
         except Exception as e:
