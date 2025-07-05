@@ -9,6 +9,7 @@ from abc import ABC, abstractmethod
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 from dataclasses import dataclass
+from ..intelligent_title_service import IntelligentTitleService
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ class BaseProductFactory(ABC):
         """Initialize base product factory"""
         self.sku_counters = {}  # Track SKU counters per user
         self._seo_service = None  # Lazy initialization for SEO service
+        self._intelligent_title_service = None  # Lazy initialization for intelligent title service
     
     @property
     @abstractmethod
@@ -59,6 +61,17 @@ class BaseProductFactory(ABC):
                 REDACTED_SECRETf"Failed to initialize SEO service: {e}")
                 self._seo_service = False  # Mark as failed to avoid retries
         return self._seo_service if self._seo_service is not False else None
+    
+    def _get_intelligent_title_service(self):
+        """Lazy initialization of intelligent title service"""
+        if self._intelligent_title_service is None:
+            try:
+                self._intelligent_title_service = IntelligentTitleService()
+                logger.info("Intelligent title service initialized")
+            except Exception as e:
+                REDACTED_SECRETf"Failed to initialize intelligent title service: {e}")
+                self._intelligent_title_service = False  # Mark as failed to avoid retries
+        return self._intelligent_title_service if self._intelligent_title_service is not False else None
     
     def create_product_data(self, 
                            prompt: str,
@@ -188,18 +201,33 @@ class BaseProductFactory(ABC):
         
         return merged_tags
     
-    def generate_product_name(self, prompt: str, enhanced_metadata: Optional[Dict[str, Any]] = None) -> str:
-        """Generate elegant product name using enhanced metadata instead of raw prompt"""
+    def generate_product_name(self, prompt: str, enhanced_metadata: Optional[Dict[str, Any]] = None, user_context: Optional[Dict[str, Any]] = None) -> str:
+        """Generate sophisticated AI-powered product name using intelligent title service"""
         config = self.product_configuration
         
-        # Use enhanced metadata to create style-based titles
+        # Use intelligent title service for sophisticated title generation
+        intelligent_service = self._get_intelligent_title_service()
+        if intelligent_service:
+            try:
+                sophisticated_title = intelligent_service.generate_sophisticated_title(
+                    product_type=self.get_product_type_key(),
+                    base_name=config.name,
+                    enhanced_metadata=enhanced_metadata,
+                    user_context=user_context
+                )
+                logger.info(f"Generated sophisticated title: {sophisticated_title}")
+                return sophisticated_title
+            except Exception as e:
+                logger.error(f"Error generating sophisticated title: {e}")
+        
+        # Enhanced fallback using metadata analysis
         if enhanced_metadata:
             style_title = self._generate_style_based_title(enhanced_metadata)
             if style_title:
                 return f"{config.name} - {style_title}"
         
-        # Fallback to clean, simple title without prompt
-        return f"{config.name} - Custom Design"
+        # Final fallback to clean, simple title
+        return f"{config.name} - Designer Collection"
     
     def _generate_style_based_title(self, enhanced_metadata: Dict[str, Any]) -> REDACTED_SECRET:
         """Generate elegant title based on enhanced metadata"""
