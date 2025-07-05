@@ -215,6 +215,7 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
             is_user_error=True
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
         return
     
     if len(prompt.strip()) < 3:
@@ -223,6 +224,7 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
             is_user_error=True
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
         return
     
     # Defer response since image processing takes time
@@ -239,6 +241,7 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
         if error:
             embed = bot.discord_service.create_error_embed(error)
             await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
             return
         
         # Separate primary image and mask
@@ -255,6 +258,7 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
                 "Failed to edit your image. Please try again in a moment."
             )
             await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
             return
         
         # Create Discord file and embed with remix button
@@ -344,6 +348,7 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
             is_user_error=True
         )
         await interaction.followup.send(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
         return
     
     if len(prompt.strip()) < 3:
@@ -352,6 +357,7 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
             is_user_error=True
         )
         await interaction.followup.send(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
         return
     
     try:
@@ -397,6 +403,7 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
                     f"Failed to create your {format_name} image. Please try again in a moment."
                 )
             await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
             return
         
         # Use Flask app context for database operations
