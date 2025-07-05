@@ -39,6 +39,7 @@ class IntelligentTitleService:
         self.context_variations = {}  # Context-based variations
         self.seasonal_themes = self._load_seasonal_themes()
         self.trend_keywords = self._load_trend_keywords()
+        self.sales_power_words = self._load_sales_power_words()
         self.model = None
         
         # Configure Gemini AI for title generation if available
@@ -136,9 +137,12 @@ class IntelligentTitleService:
             current_season = self._get_current_season()
             trending_keywords = self.trend_keywords.get(product_type, [])
             
-            # Create sophisticated prompt for AI
+            # Select strategic sales power words for maximum impact
+            power_words = self._select_contextual_power_words(product_type, complexity, mood)
+            
+            # Create sophisticated prompt for AI with sales focus
             prompt = f"""
-            Create a sophisticated, marketable product title for a {product_type} with these characteristics:
+            Create a powerful, sales-optimized product title for a {product_type} with these characteristics:
             
             Product Base: {base_name}
             Art Style: {style}
@@ -148,17 +152,25 @@ class IntelligentTitleService:
             Complexity: {complexity:.1f}/1.0
             Season: {current_season}
             Trending: {', '.join(trending_keywords[:2]) if trending_keywords else 'classic'}
+            Power Words to Use: {', '.join(power_words)}
             
             Requirements:
-            - Professional, customer-friendly title
-            - Maximum 60 characters
-            - Include artistic style or mood
+            - Professional, customer-friendly title optimized for sales conversion
+            - Maximum 65 characters
+            - Include powerful sales keywords (Premium, Ultimate, Stunning, etc.)
+            - Include artistic style or mood for SEO
             - Avoid user prompt language
-            - Use elegant, sophisticated language
+            - Use compelling, sophisticated language that drives purchases
             - Consider seasonal relevance
             - Include "Collection" or "Series" for brand consistency
+            - Focus on sales appeal and search optimization
             
-            Generate 3 title options, then select the best one.
+            Examples with Power Words:
+            - "Ultimate Gaming Collection - Fantasy Art"
+            - "Premium Designer Series - Abstract Masterpiece"
+            - "Exclusive Limited Edition - Anime Art Collection"
+            
+            Generate 3 sales-optimized title options, then select the most compelling one.
             Return only the selected title, nothing else.
             """
             
@@ -191,9 +203,12 @@ class IntelligentTitleService:
             mood = enhanced_metadata.get('mood', '') if enhanced_metadata else ''
             complexity = enhanced_metadata.get('complexity_score', 0.5) if enhanced_metadata else 0.5
             
-            # Create AI prompt for rewriting
+            # Select strategic sales power words based on context
+            power_words = self._select_contextual_power_words(product_type, complexity, mood)
+            
+            # Create AI prompt for rewriting with sales focus
             rewrite_prompt = f"""
-            Analyze this user's image generation prompt and rewrite it as a clean, professional product title:
+            Analyze this user's image generation prompt and rewrite it as a powerful, sales-focused product title:
             
             Original User Prompt: "{original_prompt}"
             Product Type: {product_type}
@@ -201,24 +216,31 @@ class IntelligentTitleService:
             Detected Style: {style}
             Detected Mood: {mood}
             Complexity Level: {complexity:.1f}/1.0
+            Sales Power Words to Use: {', '.join(power_words)}
             
             Your task:
             1. Identify the key visual elements and artistic intent
             2. Extract the main subject, style, and atmosphere
-            3. Rewrite as a concise, marketable product description
-            4. Keep it under 30 characters for the descriptive part
-            5. Make it customer-friendly and professional
-            6. Avoid technical art terms or complex descriptions
+            3. Incorporate powerful sales keywords for SEO and conversion
+            4. Create compelling, customer-focused language
+            5. Keep it under 35 characters for the descriptive part
+            6. Use power words strategically (Premium, Ultimate, Stunning, etc.)
+            7. Make it irresistible to potential customers
             
-            Examples:
-            - "A dragon breathing fire in a magical realm" → "Medieval Dragon Fantasy"
-            - "minimalist geometric shapes with clean lines" → "Modern Geometric Design"
-            - "cute anime girl with pink hair and sparkles" → "Kawaii Anime Character"
-            - "abstract swirling colors and vibrant energy" → "Dynamic Abstract Art"
-            - "retro 80s synthwave neon city with palm trees" → "Retro Synthwave Scene"
+            Enhanced Examples with Power Words:
+            - "A dragon breathing fire in a magical realm" → "Ultimate Medieval Dragon Fantasy"
+            - "minimalist geometric shapes with clean lines" → "Premium Modern Geometric Design"
+            - "cute anime girl with pink hair and sparkles" → "Stunning Kawaii Anime Character"
+            - "abstract swirling colors and vibrant energy" → "Amazing Dynamic Abstract Art"
+            - "retro 80s synthwave neon city with palm trees" → "Exclusive Retro Synthwave Scene"
+            
+            REQUIREMENTS:
+            - Start with a powerful qualifier (Premium, Ultimate, Stunning, etc.)
+            - Use emotional triggers where appropriate
+            - Focus on sales conversion and SEO value
+            - Be compelling and professional
             
             Return only the rewritten descriptive title part (not the full product name).
-            Be concise, clear, and marketable.
             """
             
             response = self.model.generate_content(rewrite_prompt)
@@ -261,10 +283,11 @@ class IntelligentTitleService:
                                           base_name: str,
                                           enhanced_metadata: Optional[Dict[str, Any]] = None,
                                           user_context: Optional[Dict[str, Any]] = None) -> str:
-        """Generate enhanced contextual title with sophisticated analysis"""
+        """Generate enhanced contextual title with sophisticated analysis and sales power words"""
         
         if not enhanced_metadata:
-            return f"{base_name} - Designer Collection"
+            # Even basic titles get power words for SEO
+            return f"{base_name} - Premium Designer Collection"
         
         # Extract and analyze metadata
         style = enhanced_metadata.get('style', '').lower()
@@ -272,6 +295,9 @@ class IntelligentTitleService:
         colors = enhanced_metadata.get('dominant_colors', [])
         themes = enhanced_metadata.get('detected_themes', [])
         complexity = enhanced_metadata.get('complexity_score', 0.5)
+        
+        # Select strategic power words for maximum sales impact
+        power_words = self._select_contextual_power_words(product_type, complexity, mood)
         
         # Advanced style mappings with contextual variations
         sophisticated_styles = {
@@ -292,13 +318,15 @@ class IntelligentTitleService:
             'pop art': self._get_pop_art_variations(colors, complexity)
         }
         
-        # Try sophisticated style matching
+        # Try sophisticated style matching with power words
         for style_key, variations in sophisticated_styles.items():
             if style_key in style:
                 selected_variation = self._select_contextual_variation(
                     variations, product_type, complexity
                 )
-                return f"{base_name} - {selected_variation}"
+                # Enhance with power words for sales optimization
+                enhanced_variation = self._enhance_with_power_words(selected_variation, power_words[0])
+                return f"{base_name} - {enhanced_variation}"
         
         # Advanced mood analysis
         sophisticated_moods = {
@@ -314,26 +342,30 @@ class IntelligentTitleService:
             'contemporary': self._get_contemporary_variations(style, colors)
         }
         
-        # Try sophisticated mood matching
+        # Try sophisticated mood matching with power words
         for mood_key, variations in sophisticated_moods.items():
             if mood_key in mood:
                 selected_variation = self._select_contextual_variation(
                     variations, product_type, complexity
                 )
-                return f"{base_name} - {selected_variation}"
+                # Enhance with power words for sales optimization
+                enhanced_variation = self._enhance_with_power_words(selected_variation, power_words[1] if len(power_words) > 1 else power_words[0])
+                return f"{base_name} - {enhanced_variation}"
         
-        # Advanced color analysis
+        # Advanced color analysis with power words
         if colors:
             color_variation = self._generate_color_sophisticated_title(
                 colors, complexity, product_type
             )
-            return f"{base_name} - {color_variation}"
+            enhanced_color = self._enhance_with_power_words(color_variation, power_words[2] if len(power_words) > 2 else power_words[0])
+            return f"{base_name} - {enhanced_color}"
         
-        # Seasonal and trend-aware fallback
+        # Seasonal and trend-aware fallback with power words
         seasonal_title = self._generate_seasonal_sophisticated_title(
             product_type, complexity
         )
-        return f"{base_name} - {seasonal_title}"
+        enhanced_seasonal = self._enhance_with_power_words(seasonal_title, power_words[0])
+        return f"{base_name} - {enhanced_seasonal}"
     
     def _get_fantasy_variations(self, mood: str, complexity: float) -> List[str]:
         """Get sophisticated fantasy variations based on mood and complexity"""
@@ -575,6 +607,99 @@ class IntelligentTitleService:
             'poster': ['gallery', 'wall art', 'statement', 'decor'],
             'phone_case': ['protection', 'style', 'tech', 'modern']
         }
+    
+    def _load_sales_power_words(self) -> Dict[str, List[str]]:
+        """Load sales-dense power words for SEO optimization and conversion"""
+        return {
+            'premium_qualifiers': [
+                'Premium', 'Ultimate', 'Professional', 'Elite', 'Exclusive',
+                'Luxury', 'Designer', 'Artisan', 'Superior', 'High-Quality'
+            ],
+            'emotional_triggers': [
+                'Amazing', 'Stunning', 'Breathtaking', 'Magnificent', 'Gorgeous',
+                'Beautiful', 'Spectacular', 'Incredible', 'Outstanding', 'Exceptional'
+            ],
+            'exclusivity_words': [
+                'Limited Edition', 'Collector\'s', 'Signature', 'Original', 'Unique',
+                'One-of-a-Kind', 'Custom', 'Handcrafted', 'Bespoke', 'Personalized'
+            ],
+            'performance_words': [
+                'Best-Selling', 'Top-Rated', 'Award-Winning', 'Perfect', 'Flawless',
+                'Superior', 'Advanced', 'Professional-Grade', 'Commercial-Quality', 'Industrial-Strength'
+            ],
+            'urgency_words': [
+                'New', 'Latest', 'Fresh', 'Modern', 'Contemporary', 'Trending',
+                'Popular', 'In-Demand', 'Hot', 'Must-Have'
+            ],
+            'value_words': [
+                'Value', 'Quality', 'Durable', 'Long-Lasting', 'Reliable',
+                'Trusted', 'Proven', 'Tested', 'Guaranteed', 'Certified'
+            ]
+        }
+    
+    def _select_contextual_power_words(self, product_type: str, complexity: float, mood: str) -> List[str]:
+        """Select strategic power words based on product context for maximum sales impact"""
+        selected_words = []
+        
+        # Always include a premium qualifier for SEO
+        if complexity > 0.7:
+            selected_words.extend(['Ultimate', 'Professional', 'Elite'])
+        elif complexity > 0.4:
+            selected_words.extend(['Premium', 'Superior', 'Advanced'])
+        else:
+            selected_words.extend(['Quality', 'Designer', 'Modern'])
+        
+        # Add emotional triggers based on mood
+        mood_mapping = {
+            'dramatic': ['Stunning', 'Breathtaking', 'Spectacular'],
+            'energetic': ['Amazing', 'Dynamic', 'Vibrant'],
+            'peaceful': ['Beautiful', 'Serene', 'Elegant'],
+            'mysterious': ['Incredible', 'Unique', 'Extraordinary'],
+            'bright': ['Gorgeous', 'Brilliant', 'Outstanding'],
+            'nostalgic': ['Classic', 'Timeless', 'Vintage']
+        }
+        
+        if mood in mood_mapping:
+            selected_words.extend(mood_mapping[mood][:2])
+        else:
+            selected_words.extend(['Amazing', 'Beautiful'])
+        
+        # Add product-specific power words
+        product_specific = {
+            'playmat': ['Professional-Grade', 'Gaming', 'Tactical'],
+            'mug': ['Artisan', 'Handcrafted', 'Custom'],
+            'shirt': ['Trendy', 'Statement', 'Streetwear'],
+            'hoodie': ['Comfort', 'Urban', 'Cozy'],
+            'poster': ['Gallery', 'Wall Art', 'Decor'],
+            'phone_case': ['Protection', 'Tech', 'Stylish']
+        }
+        
+        if product_type in product_specific:
+            selected_words.extend(product_specific[product_type][:1])
+        
+        # Add urgency/exclusivity for higher conversion
+        selected_words.extend(['Limited Edition', 'Exclusive'])
+        
+        # Return top 6 most relevant power words
+        return selected_words[:6]
+    
+    def _enhance_with_power_words(self, base_variation: str, primary_power_word: str) -> str:
+        """Enhance existing variation with strategic power words for maximum sales impact"""
+        # If variation already contains a power word, don't duplicate
+        existing_power_words = ['Premium', 'Ultimate', 'Professional', 'Elite', 'Amazing', 'Stunning']
+        if any(word in base_variation for word in existing_power_words):
+            return base_variation
+        
+        # Strategically place power word for maximum impact
+        if "Collection" in base_variation:
+            return base_variation.replace("Collection", f"{primary_power_word} Collection")
+        elif "Series" in base_variation:
+            return base_variation.replace("Series", f"{primary_power_word} Series")
+        elif "Art" in base_variation:
+            return base_variation.replace("Art", f"{primary_power_word} Art")
+        else:
+            # Prepend power word for emphasis
+            return f"{primary_power_word} {base_variation}"
     
     def _validate_ai_title(self, title: str, base_name: str) -> bool:
         """Validate AI-generated title meets requirements"""

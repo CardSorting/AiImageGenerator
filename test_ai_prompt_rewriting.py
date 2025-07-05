@@ -14,8 +14,8 @@ from services.woocommerce.product_types.shirt_factory import ShirtFactory
 from services.woocommerce.product_types.hoodie_factory import HoodieFactory
 
 def test_ai_prompt_rewriting():
-    """Test the new AI prompt rewriting capabilities"""
-    print("=== AI PROMPT REWRITING TITLE SYSTEM ===\n")
+    """Test the new AI prompt rewriting capabilities with sales power words"""
+    print("=== AI PROMPT REWRITING WITH SALES POWER WORDS ===\n")
     
     # Complex real-world prompts that users might enter
     ai_rewriting_test_cases = [
@@ -128,15 +128,22 @@ def test_ai_prompt_rewriting():
             
         print("\n" + "─" * 80 + "\n")
     
-    print("=== AI PROMPT REWRITING BENEFITS ===")
+    print("=== SALES POWER WORDS ENHANCEMENT ===")
+    print("💰 PREMIUM qualifiers for higher perceived value")
+    print("💰 EMOTIONAL triggers for increased customer engagement")
+    print("💰 EXCLUSIVITY words to create urgency and demand")
+    print("💰 PERFORMANCE words for quality assurance")
+    print("💰 URGENCY words to drive immediate action")
+    print("💰 VALUE words for trust and reliability")
+    print("\n=== AI PROMPT REWRITING BENEFITS ===")
     print("✨ Extracts key visual elements from user prompts")
     print("✨ Converts complex descriptions into marketable titles")
     print("✨ Maintains user intent while improving readability")
-    print("✨ Creates descriptive yet professional product names")
-    print("✨ Combines AI intelligence with brand consistency")
+    print("✨ Creates sales-optimized, customer-friendly product names")
+    print("✨ Combines AI intelligence with conversion-focused keywords")
     print("✨ Eliminates awkward prompt fragments in titles")
     print("✨ Provides contextual understanding of artistic intent")
-    print("✨ Scales across all product categories intelligently")
+    print("✨ Scales across all product categories with SEO optimization")
 
 def analyze_title_improvement(basic: str, style: str, ai_rewrite: str, original_prompt: str) -> str:
     """Analyze the improvement provided by AI rewriting"""
