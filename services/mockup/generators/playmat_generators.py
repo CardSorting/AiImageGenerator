@@ -30,11 +30,11 @@ class PlaymatProductShowcaseGenerator(BaseMockupGenerator):
             )
         
         prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a professional table mat product photo. "
-            "Show it as a high-quality decorative mat displayed flat on a clean wooden table "
-            "with professional studio lighting. Include subtle shadows and reflections "
-            "around the edges to show scale and texture. Clean white background, "
-            "professional product photography style with excellent color accuracy.",
+            "Transform this artwork into a professional product photo showcasing the table mat. "
+            "Display it flat on a clean surface with perfect studio lighting. "
+            "Focus entirely on the mat itself with minimal shadows and clean edges. "
+            "Pure white background, professional e-commerce product photography style. "
+            "Highlight the artwork quality and mat texture without any distracting elements.",
             context
         )
         
@@ -70,10 +70,11 @@ class PlaymatLifestyleGenerator(BaseMockupGenerator):
             )
         
         prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a lifestyle photo showing the decorative table mat in use. "
-            "Show it placed on a cozy home table with board game components, tokens, "
-            "and colorful game pieces nearby. Warm ambient home lighting, "
-            "family-friendly environment, shows the mat being actively enjoyed during leisure time.",
+            "Transform this artwork into a lifestyle product photo focusing on the table mat. "
+            "Show it elegantly placed on a clean wooden surface with soft natural lighting. "
+            "Keep the focus on the mat's design and quality with minimal background elements. "
+            "Clean, minimalist composition that highlights the product as the main subject. "
+            "Professional lifestyle photography with the mat clearly visible and well-lit.",
             context
         )
         
