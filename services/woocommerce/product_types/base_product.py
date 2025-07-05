@@ -87,7 +87,7 @@ class BaseProductFactory(ABC):
         try:
             logger.info(f"Generating product components for {self.get_product_type_key()}: seo_content type={type(seo_content)}")
             
-            product_name = seo_content.get("title", self.generate_product_name(prompt))
+            product_name = seo_content.get("title", self.generate_product_name(prompt, enhanced_metadata))
             logger.info(f"Product name generated: {product_name}")
             
             product_sku = self.generate_sku(user_name)
@@ -188,16 +188,90 @@ class BaseProductFactory(ABC):
         
         return merged_tags
     
-    def generate_product_name(self, prompt: str) -> str:
-        """Generate product name - can be overridden by subclasses"""
+    def generate_product_name(self, prompt: str, enhanced_metadata: Optional[Dict[str, Any]] = None) -> str:
+        """Generate elegant product name using enhanced metadata instead of raw prompt"""
         config = self.product_configuration
-        max_length = config.max_name_length
         
-        truncated_prompt = prompt[:max_length]
-        if len(prompt) > max_length:
-            truncated_prompt += "..."
+        # Use enhanced metadata to create style-based titles
+        if enhanced_metadata:
+            style_title = self._generate_style_based_title(enhanced_metadata)
+            if style_title:
+                return f"{config.name} - {style_title}"
         
-        return f"{config.name} - {truncated_prompt}"
+        # Fallback to clean, simple title without prompt
+        return f"{config.name} - Custom Design"
+    
+    def _generate_style_based_title(self, enhanced_metadata: Dict[str, Any]) -> REDACTED_SECRET:
+        """Generate elegant title based on enhanced metadata"""
+        try:
+            # Extract style and mood information
+            style = enhanced_metadata.get('style', '').strip()
+            mood = enhanced_metadata.get('mood', '').strip()
+            colors = enhanced_metadata.get('dominant_colors', [])
+            
+            # Define style mappings for elegant titles
+            style_mappings = {
+                'fantasy': 'Fantasy Art Collection',
+                'abstract': 'Abstract Art Design',
+                'realistic': 'Realistic Art Series',
+                'cartoon': 'Cartoon Style Design',
+                'anime': 'Anime Art Collection',
+                'vintage': 'Vintage Style Design',
+                'modern': 'Modern Art Series',
+                'minimalist': 'Minimalist Design',
+                'geometric': 'Geometric Art Pattern',
+                'landscape': 'Landscape Art Series',
+                'portrait': 'Portrait Art Collection',
+                'nature': 'Nature-Inspired Design',
+                'urban': 'Urban Art Style',
+                'retro': 'Retro Design Collection',
+                'digital': 'Digital Art Series',
+                'watercolor': 'Watercolor Style',
+                'oil painting': 'Oil Painting Style',
+                'pop art': 'Pop Art Collection'
+            }
+            
+            # Try to match style first
+            if style and style.lower() in style_mappings:
+                return style_mappings[style.lower()]
+            
+            # Try partial matches for style
+            for key, value in style_mappings.items():
+                if key in style.lower():
+                    return value
+            
+            # Try mood-based titles
+            mood_mappings = {
+                'dramatic': 'Dramatic Art Series',
+                'peaceful': 'Peaceful Design Collection',
+                'energetic': 'Dynamic Art Design',
+                'mysterious': 'Mysterious Art Collection',
+                'bright': 'Vibrant Art Series',
+                'dark': 'Dark Art Collection',
+                'colorful': 'Colorful Design Series',
+                'elegant': 'Elegant Art Collection',
+                'bold': 'Bold Design Series',
+                'serene': 'Serene Art Collection'
+            }
+            
+            if mood and mood.lower() in mood_mappings:
+                return mood_mappings[mood.lower()]
+            
+            # Try partial matches for mood
+            for key, value in mood_mappings.items():
+                if key in mood.lower():
+                    return value
+            
+            # Color-based titles as last resort
+            if colors:
+                primary_color = colors[0] if isinstance(colors, list) else str(colors)
+                return f"{primary_color.title()} Art Collection"
+            
+            return None
+            
+        except Exception as e:
+            REDACTED_SECRETf"Error generating style-based title: {e}")
+            return None
     
     def generate_sku(self, user_name: str) -> str:
         """Generate unique SKU for user with timestamp-based uniqueness"""
