@@ -44,3 +44,4 @@ utils/metadata_enhancer.py
 utils/openai_image_generator.py
 utils/rate_limiter.py
 utils/responses_client.py
+utils/seedream_image_generator.py

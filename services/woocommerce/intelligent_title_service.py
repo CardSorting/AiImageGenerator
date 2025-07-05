@@ -46,8 +46,17 @@ class IntelligentTitleService:
         if GENAI_AVAILABLE and CONFIG_AVAILABLE:
             try:
                 self.config = Config()
+                # Check multiple possible sources for Gemini API key
+                gemini_key = None
                 if hasattr(self.config, 'gemini_api_key') and REDACTED_SECRET:
-                    genai.configure(api_key=REDACTED_SECRET)
+                    gemini_key = REDACTED_SECRET
+                else:
+                    # Check environment variable directly
+                    import os
+                    gemini_key = os.getenv('GEMINI_API_KEY')
+                
+                if gemini_key:
+                    genai.configure(api_key=gemini_key)
                     self.model = genai.GenerativeModel('gemini-1.5-flash')
                     logger.info("Gemini AI initialized for intelligent title generation")
                 else:
@@ -219,16 +228,19 @@ class IntelligentTitleService:
             Sales Power Words to Use: {', '.join(power_words)}
             
             Your task:
-            1. Identify the key visual elements and artistic intent
-            2. Extract the main subject, style, and atmosphere
-            3. Incorporate powerful sales keywords for SEO and conversion
-            4. Create compelling, customer-focused language
-            5. Keep it under 35 characters for the descriptive part
-            6. Use power words strategically (Premium, Ultimate, Stunning, etc.)
-            7. Make it irresistible to potential customers
+            1. Focus on VISUAL THEMES and ATMOSPHERE, not specific character names
+            2. Extract the artistic style, mood, and setting (fantasy, heroic, mystical, etc.)
+            3. Describe what customers will see: warriors, temples, magic, landscapes, etc.
+            4. Incorporate powerful sales keywords for SEO and conversion
+            5. Create compelling, customer-focused language
+            6. Keep it under 35 characters for the descriptive part
+            7. Use power words strategically (Premium, Ultimate, Stunning, Epic, Divine, Majestic)
+            8. Make it irresistible and descriptive for potential customers
             
-            Enhanced Examples with Power Words:
+            Enhanced Examples with Power Words (Focus on Visual Themes, Not Names):
             - "A dragon breathing fire in a magical realm" → "Ultimate Medieval Dragon Fantasy"
+            - "heroic warrior in golden armor at ancient temple" → "Epic Divine Warrior Fantasy"
+            - "muscular guardian with glowing magic protective aura" → "Majestic Guardian Fantasy Art"
             - "minimalist geometric shapes with clean lines" → "Premium Modern Geometric Design"
             - "cute anime girl with pink hair and sparkles" → "Stunning Kawaii Anime Character"
             - "abstract swirling colors and vibrant energy" → "Amazing Dynamic Abstract Art"

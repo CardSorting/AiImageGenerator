@@ -292,7 +292,11 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
     """Helper function to create aspect ratio-specific images"""
     
     # Defer response immediately to prevent Discord timeout
-    await interaction.response.defer()
+    try:
+        await interaction.response.defer()
+    except discord.errors.NotFound:
+        # Interaction already acknowledged or expired
+        return
     
     user_id = interaction.user.id
     channel_id = interaction.channel_id
