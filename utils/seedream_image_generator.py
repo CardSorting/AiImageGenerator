@@ -33,14 +33,8 @@ class SeedreamImageGenerator:
         self.client = replicate
         self.model = "bytedance/seedream-3"
         
-        # Aspect ratio to size mapping for Seedream
-        self.aspect_ratio_sizes = {
-            "1:1": "1024x1024",
-            "16:9": "1536x864",
-            "9:16": "864x1536",
-            "4:3": "1152x896",
-            "3:4": "896x1152"
-        }
+        # Valid aspect ratios for Seedream 3 API
+        self.valid_aspect_ratios = ["1:1", "16:9", "9:16", "4:3", "3:4"]
         
         logger.info("Seedream image generator initialized with model: %s", self.model)
     
@@ -56,21 +50,21 @@ class SeedreamImageGenerator:
             Dictionary with image data (bytes) and metadata, or None if failed
         """
         try:
-            # Get appropriate size for aspect ratio
-            size = self.aspect_ratio_sizes.get(aspect_ratio, "1024x1024")
-            width, height = map(int, size.split('x'))
+            # Validate aspect ratio
+            if aspect_ratio not in self.valid_aspect_ratios:
+                REDACTED_SECRETf"Invalid aspect ratio {aspect_ratio}, using 16:9")
+                aspect_ratio = "16:9"
             
-            logger.info(f"Generating image with Seedream 3, size: {size}, aspect ratio: {aspect_ratio}")
+            logger.info(f"Generating image with Seedream 3, aspect ratio: {aspect_ratio}")
             
-            # Prepare input for Seedream
+            # Prepare input for Seedream using aspect_ratio parameter
             input_data = {
                 "prompt": prompt,
-                "width": width,
-                "height": height,
-                "num_inference_steps": 28,  # Good balance of quality and speed
+                "aspect_ratio": aspect_ratio,
                 "guidance_scale": 7.5,      # Standard guidance scale
                 "output_format": "jpg",     # JPEG for smaller file sizes
-                "output_quality": 95        # High quality
+                "output_quality": 95,       # High quality
+                "num_inference_steps": 28   # Good balance of quality and speed
             }
             
             # Run the model asynchronously 
@@ -136,7 +130,6 @@ class SeedreamImageGenerator:
                             'revised_prompt': prompt,  # Seedream doesn't revise prompts
                             'aspect_ratio': aspect_ratio,
                             'model': self.model,
-                            'size': size,
                             'quality': 'high'
                         }
                         
@@ -295,7 +288,7 @@ class SeedreamImageGenerator:
             logger.error(f"Seedream API connection test failed: {e}")
             return False
     
-    def update_settings(self, quality: str = None, output_format: str = None):
+    def update_settings(self, quality: REDACTED_SECRET = None, output_format: REDACTED_SECRET = None):
         """
         Update image generation settings
         
@@ -316,13 +309,13 @@ class SeedreamImageGenerator:
         Returns:
             List of supported aspect ratio strings
         """
-        return list(self.aspect_ratio_sizes.keys())
+        return self.valid_aspect_ratios.copy()
     
     def get_available_sizes(self) -> list:
         """
-        Get list of available pixel sizes
+        Get list of available aspect ratios (sizes not applicable with aspect_ratio parameter)
         
         Returns:
-            List of available size strings
+            List of available aspect ratio strings
         """
-        return list(self.aspect_ratio_sizes.values())
+        return self.valid_aspect_ratios.copy()
