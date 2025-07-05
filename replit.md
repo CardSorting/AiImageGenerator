@@ -79,12 +79,12 @@ The bot follows a modular Python architecture with clear separation of concerns:
 - **Features**: Type-specific metadata, validation, accessibility support
 - **Benefits**: Consistent metadata structure, easy enhancement
 
-#### 7d. Image Editing Service (`services/runware_image_editing_service.py`)
-- **Purpose**: Image editing operations using Runware flux kontext model (bfl:4@1)
-- **Single Responsibility**: Context-aware image editing with natural language instructions
-- **Features**: Advanced AI editing, Runware API integration, intelligent context understanding
-- **Benefits**: Natural language editing commands, superior image quality, improved reliability
-- **Backward Compatibility**: ImageEditingAdapter provides unified interface for both Runware and FAL services
+#### 7d. Image Editing Service (`services/image_editing_service.py`)
+- **Purpose**: Image editing operations using FAL AI FLUX.1 Kontext model
+- **Single Responsibility**: Context-aware image editing with natural language instructions  
+- **Features**: Advanced AI editing, FAL AI API integration, intelligent context understanding
+- **Benefits**: Natural language editing commands, reliable performance, proven stability
+- **Adapter Integration**: ImageEditingAdapter provides unified interface for editing services
 
 #### 7e. Image Orchestration Service (`services/image_orchestration_service.py`)
 - **Purpose**: Coordinate all specialized image services
@@ -262,6 +262,7 @@ Changelog:
 - June 26, 2025. Created comprehensive extensible architecture with Template Method pattern - new product types can be added by creating factory classes that inherit from BaseProductFactory, automatically integrating with existing WooCommerce workflow and maintaining full backward compatibility
 - June 26, 2025. Migrated from OpenAI-based to FLUX.1 Kontext image editing - replaced OpenAI Responses API with FAL AI's FLUX.1 Kontext for superior context-aware image editing using natural language instructions like "add sunset background" or "change outfit to medieval armor"
 - July 3, 2025. Migrated from FAL AI to Runware for flux kontext image editing - replaced FAL AI implementation with Runware's flux kontext model (bfl:4@1) for improved reliability and performance, maintained backward compatibility through ImageEditingAdapter, all 15+ product mockup generators now use Runware for professional product photography generation
+- July 5, 2025. Migrated back to FAL AI for image editing - replaced Runware implementation with FAL AI FLUX.1 Kontext model due to Runware reliability issues, removed all Runware references from codebase, updated enhanced mockup queue to use FAL AI, maintained full compatibility with existing ImageEditingAdapter interface
 - June 26, 2025. Enhanced /image command with automatic product mockup generation - widescreen playmat images now automatically create 2 additional product photos using FLUX.1 Kontext: professional product showcase on gaming table and lifestyle photo with players, providing variety for WooCommerce products
 - June 26, 2025. Implemented dedicated ProductMockupService with separation of concerns - refactored product mockup generation into specialized service using Strategy Pattern with category-specific generators (PlaymatProductShowcaseMockup, PlaymatLifestyleMockup, ATCProductShowcaseMockup, ATCCollectionMockup) for better maintainability and extensibility
 - June 26, 2025. Created dedicated MockupQueue with complete separation from sync operations - implemented priority-based asynchronous queue with concurrency control to prevent pipeline collisions, enabling main image sync to proceed immediately while mockup generation runs in background without blocking Discord responses

@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 class ImageEditingAdapter:
     """
     Adapter that provides a unified interface for different image editing services
-    This allows the mockup system to work with both RunwareImageEditingService and ImageEditingService
+    This allows the mockup system to work with various image editing backends
     """
     
     def __init__(self, editing_service):
@@ -19,7 +19,7 @@ class ImageEditingAdapter:
         Initialize the adapter with an editing service
         
         Args:
-            editing_service: Either RunwareImageEditingService or ImageEditingService
+            editing_service: Image editing service instance (e.g., ImageEditingService)
         """
         self.editing_service = editing_service
         self.service_type = type(editing_service).__name__

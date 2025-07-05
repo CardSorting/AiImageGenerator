@@ -122,7 +122,6 @@ class AIImageBot(commands.Bot):
         
         self.image_service = ImageOrchestrationService(
             openai_api_key=REDACTED_SECRET,
-            runware_api_key=self.config.runware_api_key,
             fal_api_key=self.config.fal_api_key,
             woocommerce_service=woocommerce_service
         )
@@ -140,10 +139,10 @@ class AIImageBot(commands.Bot):
         # Initialize enhanced mockup queue to ensure background workers are running
         try:
             from services.enhanced_mockup_queue import get_enhanced_queue
-            from services.runware_image_editing_service import RunwareImageEditingService
+            from services.image_editing_service import ImageEditingService
             
-            # Create editing service for the queue
-            editing_service = RunwareImageEditingService(self.config.runware_api_key)
+            # Create editing service for the queue using FAL AI
+            editing_service = ImageEditingService(self.config.fal_api_key)
             
             # Initialize and start the enhanced mockup queue
             enhanced_queue = await get_enhanced_queue(editing_service)
