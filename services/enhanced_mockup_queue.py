@@ -114,7 +114,15 @@ class EnhancedMockupQueue:
         self._workers: List[asyncio.Task] = []
         self._batch_creator_task: Optional[asyncio.Task] = None
         self._cleanup_task: Optional[asyncio.Task] = None
+        self._health_monitor_task: Optional[asyncio.Task] = None
         self._running = False
+        
+        # Enhanced worker coordination
+        self._worker_states: Dict[str, Dict[str, Any]] = {}  # worker_id -> state info
+        self._job_assignment_lock = asyncio.Lock()  # Atomic job assignment
+        self._worker_heartbeats: Dict[str, datetime] = {}  # Track worker health
+        self._failed_workers: Set[str] = set()  # Track failed workers
+        self._job_progress: Dict[str, Dict[str, Any]] = {}  # Track job progress
         
         # Cleanup configuration
         self.max_completed_batches = 50  # Keep max 50 completed batches in memory
@@ -150,12 +158,27 @@ class EnhancedMockupQueue:
         # Start cleanup task
         self._cleanup_task = asyncio.create_task(self._cleanup_loop())
         
-        # Start worker tasks
-        for i in range(self.max_concurrent_batches):
-            worker = asyncio.create_task(self._worker_loop(f"worker_{i}"))
-            self._workers.append(worker)
+        # Start health monitor
+        self._health_monitor_task = asyncio.create_task(self._health_monitor_loop())
         
-        logger.info(f"Queue system started with {self.max_concurrent_batches} workers and cleanup task")
+        # Start worker tasks with enhanced coordination
+        for i in range(self.max_concurrent_batches):
+            worker_id = f"worker_{i}"
+            worker = asyncio.create_task(self._enhanced_worker_loop(worker_id))
+            self._workers.append(worker)
+            
+            # Initialize worker state
+            self._worker_states[worker_id] = {
+                'status': 'idle',
+                'current_job': None,
+                'jobs_completed': 0,
+                'jobs_failed': 0,
+                'last_activity': datetime.utcnow(),
+                'avg_processing_time': 0.0
+            }
+            self._worker_heartbeats[worker_id] = datetime.utcnow()
+        
+        logger.info(f"Enhanced queue system started with {self.max_concurrent_batches} workers, health monitor, and cleanup task")
     
     async def stop_queue_system(self):
         """Stop the queue processing system"""
@@ -177,6 +200,14 @@ class EnhancedMockupQueue:
             self._cleanup_task.cancel()
             try:
                 await self._cleanup_task
+            except asyncio.CancelledError:
+                pass
+        
+        # Cancel health monitor task
+        if self._health_monitor_task:
+            self._health_monitor_task.cancel()
+            try:
+                await self._health_monitor_task
             except asyncio.CancelledError:
                 pass
         
@@ -290,7 +321,7 @@ class EnhancedMockupQueue:
         return None
     
     def get_queue_stats(self) -> Dict[str, Any]:
-        """Get comprehensive queue statistics"""
+        """Get comprehensive queue statistics with enhanced worker coordination metrics"""
         total_pending = sum(len(reqs) for reqs in self._pending_requests.values())
         
         # Calculate average batch size
@@ -298,6 +329,54 @@ class EnhancedMockupQueue:
             self._stats['average_batch_size'] = (
                 self._stats['total_requests_completed'] / self._stats['total_batches_created']
             )
+        
+        # Enhanced worker coordination metrics
+        worker_stats = {}
+        total_jobs_completed = 0
+        total_jobs_failed = 0
+        active_workers = 0
+        idle_workers = 0
+        processing_workers = 0
+        
+        for worker_id, state in self._worker_states.items():
+            worker_stats[worker_id] = {
+                'status': state.get('status', 'unknown'),
+                'current_job': state.get('current_job'),
+                'jobs_completed': state.get('jobs_completed', 0),
+                'jobs_failed': state.get('jobs_failed', 0),
+                'avg_processing_time': state.get('avg_processing_time', 0.0),
+                'last_activity': state.get('last_activity')
+            }
+            
+            total_jobs_completed += state.get('jobs_completed', 0)
+            total_jobs_failed += state.get('jobs_failed', 0)
+            
+            status = state.get('status', 'unknown')
+            if status == 'idle':
+                idle_workers += 1
+                active_workers += 1
+            elif status == 'processing':
+                processing_workers += 1
+                active_workers += 1
+            elif status in ['error', 'recovering']:
+                # Not counting as active
+                pass
+        
+        # Health monitoring metrics
+        now = datetime.utcnow()
+        heartbeat_stats = {}
+        unresponsive_workers = 0
+        
+        for worker_id, last_heartbeat in self._worker_heartbeats.items():
+            time_since_heartbeat = (now - last_heartbeat).total_seconds()
+            heartbeat_stats[worker_id] = {
+                'last_heartbeat': last_heartbeat,
+                'seconds_since_heartbeat': time_since_heartbeat,
+                'responsive': time_since_heartbeat < 60
+            }
+            
+            if time_since_heartbeat >= 60:
+                unresponsive_workers += 1
         
         return {
             **self._stats,
@@ -308,7 +387,23 @@ class EnhancedMockupQueue:
             'active_request_hashes': len(self._active_request_hashes),
             'users_with_pending_requests': len(self._pending_requests),
             'system_running': self._running,
-            'api_requests_last_minute': self._count_recent_api_requests()
+            'api_requests_last_minute': self._count_recent_api_requests(),
+            
+            # Enhanced worker coordination metrics
+            'worker_coordination': {
+                'total_workers': len(self._worker_states),
+                'active_workers': active_workers,
+                'idle_workers': idle_workers,
+                'processing_workers': processing_workers,
+                'failed_workers': len(self._failed_workers),
+                'unresponsive_workers': unresponsive_workers,
+                'total_jobs_completed_by_workers': total_jobs_completed,
+                'total_jobs_failed_by_workers': total_jobs_failed,
+                'worker_details': worker_stats,
+                'heartbeat_status': heartbeat_stats,
+                'active_job_progress': dict(self._job_progress),
+                'health_monitor_running': self._health_monitor_task is not None and not self._health_monitor_task.done()
+            }
         }
     
     async def _batch_creator_loop(self):
@@ -486,8 +581,244 @@ class EnhancedMockupQueue:
         finally:
             logger.info(f"Worker {worker_id} ended")
     
+    async def _enhanced_worker_loop(self, worker_id: str):
+        """Enhanced worker loop with better coordination and health tracking"""
+        logger.info(f"Enhanced worker {worker_id} started")
+        
+        try:
+            while self._running:
+                try:
+                    # Update heartbeat
+                    self._worker_heartbeats[worker_id] = datetime.utcnow()
+                    
+                    # Get next batch with atomic coordination
+                    batch = await self._get_next_batch_with_coordination(worker_id)
+                    
+                    if batch:
+                        # Update worker state
+                        self._worker_states[worker_id]['status'] = 'processing'
+                        self._worker_states[worker_id]['current_job'] = batch.batch_id
+                        self._worker_states[worker_id]['last_activity'] = datetime.utcnow()
+                        
+                        # Process batch with enhanced error handling
+                        await self._process_batch_with_coordination(batch, worker_id)
+                        
+                        # Update worker stats
+                        self._worker_states[worker_id]['jobs_completed'] += 1
+                        self._worker_states[worker_id]['status'] = 'idle'
+                        self._worker_states[worker_id]['current_job'] = None
+                        
+                    else:
+                        # No work available, wait briefly
+                        self._worker_states[worker_id]['status'] = 'idle'
+                        await asyncio.sleep(0.1)
+                        
+                except Exception as e:
+                    # Enhanced error handling with recovery
+                    self._worker_states[worker_id]['jobs_failed'] += 1
+                    self._worker_states[worker_id]['status'] = 'error'
+                    logger.error(f"Error in enhanced worker {worker_id}: {e}", exc_info=True)
+                    
+                    # Attempt recovery
+                    await self._handle_worker_error(worker_id, e)
+                    await asyncio.sleep(1)
+                    
+        except asyncio.CancelledError:
+            logger.info(f"Enhanced worker {worker_id} cancelled")
+            raise
+        except Exception as e:
+            logger.error(f"Fatal error in enhanced worker {worker_id}: {e}", exc_info=True)
+            self._failed_workers.add(worker_id)
+        finally:
+            self._worker_states[worker_id]['status'] = 'stopped'
+            logger.info(f"Enhanced worker {worker_id} ended")
+    
+    async def _health_monitor_loop(self):
+        """Monitor worker health and handle recovery"""
+        logger.info("Health monitor started")
+        
+        try:
+            while self._running:
+                now = datetime.utcnow()
+                
+                # Check worker heartbeats
+                for worker_id, last_heartbeat in list(self._worker_heartbeats.items()):
+                    time_since_heartbeat = (now - last_heartbeat).total_seconds()
+                    
+                    if time_since_heartbeat > 60:  # Worker unresponsive for 1 minute
+                        REDACTED_SECRETf"Worker {worker_id} appears unresponsive (last heartbeat: {time_since_heartbeat:.1f}s ago)")
+                        await self._handle_unresponsive_worker(worker_id)
+                
+                # Check for stuck jobs
+                for batch_id, batch in list(self._processing_batches.items()):
+                    if batch.started_at:
+                        processing_time = (now - batch.started_at).total_seconds()
+                        if processing_time > 300:  # Job running for more than 5 minutes
+                            REDACTED_SECRETf"Batch {batch_id} has been processing for {processing_time:.1f}s - checking for issues")
+                            await self._handle_stuck_job(batch)
+                
+                # Health check interval
+                await asyncio.sleep(30)
+                
+        except asyncio.CancelledError:
+            logger.info("Health monitor cancelled")
+            raise
+        except Exception as e:
+            logger.error(f"Error in health monitor: {e}", exc_info=True)
+        finally:
+            logger.info("Health monitor ended")
+    
+    async def _get_next_batch_with_coordination(self, worker_id: str) -> Optional[BatchJob]:
+        """Get next batch with atomic coordination and load balancing"""
+        async with self._job_assignment_lock:
+            if not self._batch_queue or len(self._processing_batches) >= self.max_concurrent_batches:
+                return None
+            
+            # Get highest priority batch
+            batch = self._batch_queue.popleft()
+            batch.status = BatchJobStatus.PROCESSING
+            batch.started_at = datetime.utcnow()
+            
+            # Assign to this worker
+            self._processing_batches[batch.batch_id] = batch
+            
+            # Track job assignment
+            self._job_progress[batch.batch_id] = {
+                'worker_id': worker_id,
+                'started_at': datetime.utcnow(),
+                'requests_total': len(batch.requests),
+                'requests_completed': 0,
+                'requests_failed': 0
+            }
+            
+            logger.info(f"Assigned batch {batch.batch_id} to worker {worker_id}")
+            return batch
+    
+    async def _process_batch_with_coordination(self, batch: BatchJob, worker_id: str):
+        """Process batch with enhanced coordination and progress tracking"""
+        start_time = time.time()
+        
+        try:
+            # Update job progress
+            if batch.batch_id in self._job_progress:
+                self._job_progress[batch.batch_id]['status'] = 'processing'
+            
+            # Process each request in the batch
+            for i, request in enumerate(batch.requests):
+                try:
+                    # Process individual mockup request
+                    result = await self._process_single_mockup_request(request)
+                    batch.results[request.request_id] = result
+                    
+                    # Update progress
+                    if batch.batch_id in self._job_progress:
+                        self._job_progress[batch.batch_id]['requests_completed'] += 1
+                    
+                    logger.debug(f"Worker {worker_id} completed request {i+1}/{len(batch.requests)} in batch {batch.batch_id}")
+                    
+                except Exception as e:
+                    logger.error(f"Failed to process request {request.request_id} in batch {batch.batch_id}: {e}")
+                    batch.errors[request.request_id] = str(e)
+                    
+                    # Update progress
+                    if batch.batch_id in self._job_progress:
+                        self._job_progress[batch.batch_id]['requests_failed'] += 1
+            
+            # Mark batch as completed
+            batch.status = BatchJobStatus.COMPLETED
+            batch.completed_at = datetime.utcnow()
+            
+            # Update statistics
+            processing_time = time.time() - start_time
+            self._stats['total_batches_processed'] += 1
+            self._stats['total_requests_completed'] += len([r for r in batch.results.values() if r.get('success', False)])
+            self._stats['total_requests_failed'] += len(batch.errors)
+            
+            # Update worker average processing time
+            worker_state = self._worker_states[worker_id]
+            jobs_completed = worker_state['jobs_completed']
+            current_avg = worker_state['avg_processing_time']
+            worker_state['avg_processing_time'] = ((current_avg * jobs_completed) + processing_time) / (jobs_completed + 1)
+            
+            logger.info(f"Worker {worker_id} completed batch {batch.batch_id} in {processing_time:.2f}s")
+            
+        except Exception as e:
+            batch.status = BatchJobStatus.FAILED
+            batch.completed_at = datetime.utcnow()
+            logger.error(f"Worker {worker_id} failed to process batch {batch.batch_id}: {e}", exc_info=True)
+            raise
+        
+        finally:
+            # Clean up processing state
+            if batch.batch_id in self._processing_batches:
+                del self._processing_batches[batch.batch_id]
+            
+            # Move to completed batches
+            self._completed_batches[batch.batch_id] = batch
+            
+            # Clean up job progress
+            if batch.batch_id in self._job_progress:
+                del self._job_progress[batch.batch_id]
+    
+    async def _handle_worker_error(self, worker_id: str, error: Exception):
+        """Handle worker errors with recovery strategies"""
+        REDACTED_SECRETf"Handling error for worker {worker_id}: {error}")
+        
+        # Reset worker state
+        if worker_id in self._worker_states:
+            current_job = self._worker_states[worker_id].get('current_job')
+            self._worker_states[worker_id]['status'] = 'recovering'
+            
+            # If worker was processing a job, retry it
+            if current_job and current_job in self._processing_batches:
+                batch = self._processing_batches[current_job]
+                
+                if batch.is_retryable():
+                    logger.info(f"Retrying batch {current_job} after worker {worker_id} error")
+                    batch.retry_count += 1
+                    batch.status = BatchJobStatus.PENDING
+                    batch.started_at = None
+                    
+                    # Put batch back in queue
+                    self._batch_queue.appendleft(batch)
+                    del self._processing_batches[current_job]
+                else:
+                    logger.error(f"Batch {current_job} exceeded retry limit, marking as failed")
+                    batch.status = BatchJobStatus.FAILED
+                    batch.completed_at = datetime.utcnow()
+                    del self._processing_batches[current_job]
+                    self._completed_batches[current_job] = batch
+    
+    async def _handle_unresponsive_worker(self, worker_id: str):
+        """Handle unresponsive workers"""
+        REDACTED_SECRETf"Handling unresponsive worker {worker_id}")
+        
+        # Mark worker as failed
+        self._failed_workers.add(worker_id)
+        
+        # Handle any job the worker was processing
+        if worker_id in self._worker_states:
+            current_job = self._worker_states[worker_id].get('current_job')
+            if current_job and current_job in self._processing_batches:
+                await self._handle_worker_error(worker_id, Exception("Worker unresponsive"))
+    
+    async def _handle_stuck_job(self, batch: BatchJob):
+        """Handle jobs that have been processing too long"""
+        REDACTED_SECRETf"Handling stuck job {batch.batch_id}")
+        
+        # Find the worker processing this job
+        worker_id = None
+        for wid, state in self._worker_states.items():
+            if state.get('current_job') == batch.batch_id:
+                worker_id = wid
+                break
+        
+        if worker_id:
+            REDACTED_SECRETf"Job {batch.batch_id} stuck on worker {worker_id}, attempting recovery")
+            await self._handle_worker_error(worker_id, Exception("Job processing timeout"))
+    
     async def _get_next_batch(self) -> Optional[BatchJob]:
-        """Get next batch from queue for processing"""
+        """Get next batch from queue for processing (legacy method for compatibility)"""
         if not self._batch_queue or len(self._processing_batches) >= self.max_concurrent_batches:
             return None
         
@@ -595,8 +926,51 @@ class EnhancedMockupQueue:
                 self._completed_batches[batch.batch_id] = batch
                 logger.error(f"Batch {batch.batch_id} failed permanently after {batch.retry_count} retries")
     
+    async def _process_single_mockup_request(self, request: MockupRequest) -> Dict[str, Any]:
+        """Process a single mockup request with enhanced coordination"""
+        try:
+            # Record API request time for rate limiting
+            self._api_request_times.append(time.time())
+            self._stats['api_requests_made'] += 1
+            
+            # Get mockup system
+            mockup_system = self._get_editing_service()
+            
+            # Generate mockup using SimpleMockupService
+            result = await mockup_system.generate_mockup(
+                image_bytes=request.base_image_bytes,
+                product_category=request.product_category,
+                user_prompt=request.original_prompt,
+                user_id=request.user_id,
+                user_name=request.user_name,
+                aspect_ratio=request.aspect_ratio
+            )
+            
+            # If mockup generation was successful, trigger WooCommerce product creation
+            if result and result.get('success', False):
+                await self._create_woocommerce_product_after_mockup(
+                    request=request,
+                    mockup_result=result
+                )
+            
+            return {
+                'success': result.get('success', False) if result else False,
+                'image_bytes': result.get('image_bytes') if result else None,
+                'mockup_result': result,
+                'request_id': request.request_id,
+                'product_creation_success': result.get('success', False) if result else False
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to process mockup request {request.request_id}: {e}")
+            return {
+                'success': False,
+                'error': str(e),
+                'request_id': request.request_id
+            }
+    
     async def _process_single_mockup(self, mockup_system, request: MockupRequest) -> Dict[str, Any]:
-        """Process a single mockup request and handle WooCommerce product creation"""
+        """Process a single mockup request and handle WooCommerce product creation (legacy method)"""
         try:
             # Record API request time for rate limiting
             self._api_request_times.append(time.time())
