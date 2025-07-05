@@ -213,7 +213,8 @@ class BaseProductFactory(ABC):
                     product_type=self.get_product_type_key(),
                     base_name=config.name,
                     enhanced_metadata=enhanced_metadata,
-                    user_context=user_context
+                    user_context=user_context,
+                    original_prompt=prompt  # Pass the original prompt for AI rewriting
                 )
                 logger.info(f"Generated sophisticated title: {sophisticated_title}")
                 return sophisticated_title

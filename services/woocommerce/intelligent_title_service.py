@@ -61,7 +61,8 @@ class IntelligentTitleService:
                                    product_type: str,
                                    base_name: str,
                                    enhanced_metadata: Optional[Dict[str, Any]] = None,
-                                   user_context: Optional[Dict[str, Any]] = None) -> str:
+                                   user_context: Optional[Dict[str, Any]] = None,
+                                   original_prompt: REDACTED_SECRET = None) -> str:
         """
         Generate sophisticated, contextually intelligent product title
         
@@ -76,7 +77,7 @@ class IntelligentTitleService:
         """
         try:
             # Generate cache key for efficiency
-            cache_key = self._generate_cache_key(product_type, base_name, enhanced_metadata)
+            cache_key = self._generate_cache_key(product_type, base_name, enhanced_metadata, original_prompt)
             
             # Check cache first
             if cache_key in self.title_cache:
@@ -84,21 +85,33 @@ class IntelligentTitleService:
                 logger.info(f"Using cached sophisticated title: {cached_title}")
                 return cached_title
             
-            # Generate intelligent title using AI if available
+            # Priority 1: AI prompt rewriting (most descriptive and specific)
+            if self.model and original_prompt and original_prompt.strip():
+                prompt_rewrite_title = self._generate_ai_prompt_rewrite_title(
+                    original_prompt, product_type, base_name, enhanced_metadata
+                )
+                if prompt_rewrite_title:
+                    self.title_cache[cache_key] = prompt_rewrite_title
+                    logger.info(f"Using AI prompt rewrite title: {prompt_rewrite_title}")
+                    return prompt_rewrite_title
+            
+            # Priority 2: AI contextual analysis (sophisticated metadata-driven)
             if self.model and enhanced_metadata:
                 ai_title = self._generate_ai_contextual_title(
                     product_type, base_name, enhanced_metadata, user_context
                 )
                 if ai_title:
                     self.title_cache[cache_key] = ai_title
+                    logger.info(f"Using AI contextual title: {ai_title}")
                     return ai_title
             
-            # Enhanced fallback system with sophisticated analysis
+            # Priority 3: Enhanced fallback system with sophisticated analysis
             sophisticated_title = self._generate_enhanced_contextual_title(
                 product_type, base_name, enhanced_metadata, user_context
             )
             
             self.title_cache[cache_key] = sophisticated_title
+            logger.info(f"Using enhanced contextual title: {sophisticated_title}")
             return sophisticated_title
             
         except Exception as e:
@@ -162,6 +175,86 @@ class IntelligentTitleService:
         except Exception as e:
             logger.error(f"AI title generation failed: {e}")
             return None
+    
+    def _generate_ai_prompt_rewrite_title(self,
+                                        original_prompt: str,
+                                        product_type: str,
+                                        base_name: str,
+                                        enhanced_metadata: Optional[Dict[str, Any]] = None) -> REDACTED_SECRET:
+        """Use AI to intelligently rewrite the user prompt as a clean product title"""
+        try:
+            if not self.model:
+                return None
+            
+            # Extract additional context if available
+            style = enhanced_metadata.get('style', '') if enhanced_metadata else ''
+            mood = enhanced_metadata.get('mood', '') if enhanced_metadata else ''
+            complexity = enhanced_metadata.get('complexity_score', 0.5) if enhanced_metadata else 0.5
+            
+            # Create AI prompt for rewriting
+            rewrite_prompt = f"""
+            Analyze this user's image generation prompt and rewrite it as a clean, professional product title:
+            
+            Original User Prompt: "{original_prompt}"
+            Product Type: {product_type}
+            Base Product Name: {base_name}
+            Detected Style: {style}
+            Detected Mood: {mood}
+            Complexity Level: {complexity:.1f}/1.0
+            
+            Your task:
+            1. Identify the key visual elements and artistic intent
+            2. Extract the main subject, style, and atmosphere
+            3. Rewrite as a concise, marketable product description
+            4. Keep it under 30 characters for the descriptive part
+            5. Make it customer-friendly and professional
+            6. Avoid technical art terms or complex descriptions
+            
+            Examples:
+            - "A dragon breathing fire in a magical realm" → "Medieval Dragon Fantasy"
+            - "minimalist geometric shapes with clean lines" → "Modern Geometric Design"
+            - "cute anime girl with pink hair and sparkles" → "Kawaii Anime Character"
+            - "abstract swirling colors and vibrant energy" → "Dynamic Abstract Art"
+            - "retro 80s synthwave neon city with palm trees" → "Retro Synthwave Scene"
+            
+            Return only the rewritten descriptive title part (not the full product name).
+            Be concise, clear, and marketable.
+            """
+            
+            response = self.model.generate_content(rewrite_prompt)
+            rewritten_description = response.text.strip()
+            
+            # Clean and validate the rewritten description
+            if self._validate_prompt_rewrite(rewritten_description, original_prompt):
+                full_title = f"{base_name} - {rewritten_description}"
+                logger.info(f"AI rewrote prompt '{original_prompt[:50]}...' as '{rewritten_description}'")
+                return full_title
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"AI prompt rewriting failed: {e}")
+            return None
+    
+    def _validate_prompt_rewrite(self, rewritten: str, original: str) -> bool:
+        """Validate AI-rewritten prompt description"""
+        if not rewritten or len(rewritten) > 40:
+            return False
+        
+        # Check for unwanted patterns
+        unwanted_patterns = [
+            'user', 'prompt', 'generate', 'create', 'ai', 'model',
+            'breathing fire', 'with pink hair', 'and sparkles'
+        ]
+        
+        if any(pattern in rewritten.lower() for pattern in unwanted_patterns):
+            return False
+        
+        # Ensure it's not just copying the original
+        if rewritten.lower() == original.lower()[:len(rewritten)]:
+            return False
+        
+        return True
     
     def _generate_enhanced_contextual_title(self,
                                           product_type: str,
@@ -508,14 +601,15 @@ class IntelligentTitleService:
         
         return f"{base_name} - Designer Collection"
     
-    def _generate_cache_key(self, product_type: str, base_name: str, enhanced_metadata: Optional[Dict[str, Any]] = None) -> str:
+    def _generate_cache_key(self, product_type: str, base_name: str, enhanced_metadata: Optional[Dict[str, Any]] = None, original_prompt: REDACTED_SECRET = None) -> str:
         """Generate cache key for title caching"""
         if enhanced_metadata:
             metadata_str = json.dumps(enhanced_metadata, sort_keys=True)
         else:
             metadata_str = "no_metadata"
         
-        combined = f"{product_type}_{base_name}_{metadata_str}"
+        prompt_str = original_prompt[:100] if original_prompt else "no_prompt"  # Limit length for cache key
+        combined = f"{product_type}_{base_name}_{metadata_str}_{prompt_str}"
         return hashlib.md5(combined.encode()).hexdigest()
     
     # Additional sophisticated variation methods
