@@ -61,7 +61,7 @@ class SeedreamImageGenerator:
             input_data = {
                 "prompt": prompt,
                 "aspect_ratio": aspect_ratio,
-                "guidance_scale": 7.5,      # Standard guidance scale
+                "guidance_scale": 4.5,      # Standard guidance scale
                 "output_format": "jpg",     # JPEG for smaller file sizes
                 "output_quality": 95,       # High quality
                 "num_inference_steps": 28   # Good balance of quality and speed
