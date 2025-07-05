@@ -137,6 +137,22 @@ class AIImageBot(commands.Bot):
             await self.image_service.start_sync_queue()
             logger.info("WooCommerce sync queue started")
         
+        # Initialize enhanced mockup queue to ensure background workers are running
+        try:
+            from services.enhanced_mockup_queue import get_enhanced_queue
+            from services.runware_image_editing_service import RunwareImageEditingService
+            
+            # Create editing service for the queue
+            editing_service = RunwareImageEditingService(self.config.runware_api_key)
+            
+            # Initialize and start the enhanced mockup queue
+            enhanced_queue = await get_enhanced_queue(editing_service)
+            logger.info("Enhanced mockup queue initialized and started")
+            
+        except Exception as e:
+            logger.error(f"Failed to initialize enhanced mockup queue: {e}")
+            # Don't crash the bot if mockup queue fails to start
+        
     async def on_ready(self):
         """Called when the bot is ready"""
         logger.info(f'{self.user} has connected to Discord!')
