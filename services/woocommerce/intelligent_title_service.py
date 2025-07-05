@@ -241,6 +241,7 @@ class IntelligentTitleService:
             - "A dragon breathing fire in a magical realm" → "Ultimate Medieval Dragon Fantasy"
             - "heroic warrior in golden armor at ancient temple" → "Epic Divine Warrior Fantasy"
             - "muscular guardian with glowing magic protective aura" → "Majestic Guardian Fantasy Art"
+            - "A nature fantasy illustration, Garruk Wildspeaker" → "Ultimate Primal Wilderness Fantasy"
             - "minimalist geometric shapes with clean lines" → "Premium Modern Geometric Design"
             - "cute anime girl with pink hair and sparkles" → "Stunning Kawaii Anime Character"
             - "abstract swirling colors and vibrant energy" → "Amazing Dynamic Abstract Art"
@@ -251,6 +252,8 @@ class IntelligentTitleService:
             - Use emotional triggers where appropriate
             - Focus on sales conversion and SEO value
             - Be compelling and professional
+            - DO NOT repeat the product type (playmat, mug, hoodie, etc.) in your description
+            - The description should complement the base product name, not duplicate it
             
             Return only the rewritten descriptive title part (not the full product name).
             """
@@ -283,6 +286,14 @@ class IntelligentTitleService:
         
         if any(pattern in rewritten.lower() for pattern in unwanted_patterns):
             return False
+        
+        # Check for product type duplications
+        product_types = ['playmat', 'mug', 'hoodie', 'shirt', 'phone case', 'notebook', 'pin', 'sweatshirt', 'sticker', 'business card', 'instant film', 'magnet', 'poster', 'tote bag', 'coasters']
+        rewritten_lower = rewritten.lower()
+        
+        for product_type in product_types:
+            if product_type in rewritten_lower:
+                return False
         
         # Ensure it's not just copying the original
         if rewritten.lower() == original.lower()[:len(rewritten)]:
