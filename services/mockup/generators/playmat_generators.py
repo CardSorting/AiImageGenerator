@@ -30,11 +30,11 @@ class PlaymatProductShowcaseGenerator(BaseMockupGenerator):
             )
         
         prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a professional product photo of a flexible gaming mat. "
-            "Show it as a flat, flexible rubber mat with rounded corners laid on a clean surface. "
-            "The mat should appear soft and pliable, not rigid like a frame. "
-            "Pure white background, professional e-commerce product photography style. "
-            "Highlight the flexible mat material and smooth surface texture.",
+            "Transform this artwork into a professional gaming playmat product photo. "
+            "Show it as a high-quality gaming mat laid flat on a wooden gaming table "
+            "with subtle studio lighting. "
+            "around the edges to show scale and context. Clean background, "
+            "professional product photography style.",
             context
         )
         
@@ -70,11 +70,10 @@ class PlaymatLifestyleGenerator(BaseMockupGenerator):
             )
         
         prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a lifestyle photo of a flexible gaming mat. "
-            "Show it as a soft, pliable rubber mat with rounded corners on a wooden surface. "
-            "The mat should appear flexible and bendable, like a mouse pad or gaming mat. "
-            "Clean, minimalist composition with soft natural lighting. "
-            "Focus on the mat's flexible material and smooth surface texture.",
+            "Transform this artwork into a lifestyle photo showing the playmat in use. "
+            "Show hands of players reaching over the mat, with game pieces, dice, "
+            "and cards in action. Warm ambient gaming room lighting, "
+            "engaging gaming atmosphere, shows the mat being actively used.",
             context
         )
         
