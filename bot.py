@@ -123,7 +123,7 @@ class AIImageBot(commands.Bot):
         self.image_service = ImageOrchestrationService(
             openai_api_key=REDACTED_SECRET,
             runware_api_key=self.config.runware_api_key,
-            fal_api_key=None,  # Disable FAL AI fallback to prevent content filtering issues
+            fal_api_key=self.config.fal_api_key,
             woocommerce_service=woocommerce_service
         )
         self.discord_service = DiscordService()
@@ -271,31 +271,28 @@ async def help_command(interaction: discord.Interaction):
 @app_commands.describe(prompt="Describe the widescreen image you want to create")
 async def image_wide_command(interaction: discord.Interaction, prompt: str):
     """Create a new widescreen image optimized for specific products"""
-    # Defer response immediately to prevent Discord timeout
-    await interaction.response.defer()
-    await _create_aspect_ratio_image_deferred(interaction, prompt, "16:9", "widescreen")
+    await _create_aspect_ratio_image(interaction, prompt, "16:9", "widescreen")
 
 
 @bot.tree.command(name="image-square", description="Create a square (1:1) image optimized for shirts, hoodies, and social media")
 @app_commands.describe(prompt="Describe the square image you want to create")
 async def image_square_command(interaction: discord.Interaction, prompt: str):
     """Create a new square image optimized for specific products"""
-    # Defer response immediately to prevent Discord timeout
-    await interaction.response.defer()
-    await _create_aspect_ratio_image_deferred(interaction, prompt, "1:1", "square")
+    await _create_aspect_ratio_image(interaction, prompt, "1:1", "square")
 
 
 @bot.tree.command(name="image-tall", description="Create a portrait (9:16) image optimized for phone cases, trading cards, and posters")
 @app_commands.describe(prompt="Describe the portrait image you want to create")
 async def image_tall_command(interaction: discord.Interaction, prompt: str):
     """Create a new portrait image optimized for specific products"""
+    await _create_aspect_ratio_image(interaction, prompt, "9:16", "portrait")
+
+
+async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: str, aspect_ratio: str, format_name: str):
+    """Helper function to create aspect ratio-specific images"""
+    
     # Defer response immediately to prevent Discord timeout
     await interaction.response.defer()
-    await _create_aspect_ratio_image_deferred(interaction, prompt, "9:16", "portrait")
-
-
-async def _create_aspect_ratio_image_deferred(interaction: discord.Interaction, prompt: str, aspect_ratio: str, format_name: str):
-    """Helper function to create aspect ratio-specific images (interaction already deferred)"""
     
     user_id = interaction.user.id
     channel_id = interaction.channel_id

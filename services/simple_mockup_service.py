@@ -14,6 +14,8 @@ from .mockup.core import MockupOrchestrator, MockupExecutor
 from .mockup.registry import MockupRegistry
 from .mockup.queue import MockupQueue
 from .mockup.validators import MockupValidator
+from .image_editing_service import ImageEditingService
+
 logger = logging.getLogger(__name__)
 
 
@@ -23,13 +25,7 @@ class SimpleMockupService:
     Single responsibility: Generate product mockups
     """
     
-    def __init__(self, editing_service):
-        """
-        Initialize with any editing service (Runware or FAL AI)
-        
-        Args:
-            editing_service: Image editing service (can be ImageEditingAdapter or direct service)
-        """
+    def __init__(self, editing_service: ImageEditingService):
         self.editing_service = editing_service
         self._initialized = False
         self.orchestrator = None
