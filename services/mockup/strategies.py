@@ -164,17 +164,17 @@ class PlaymatMockupStrategy(BaseProductMockupStrategy):
     
     async def execute_strategy(self, context: MockupContextInterface) -> MockupResult:
         """Execute playmat mockup strategy"""
-        if context.aspect_ratio == AspectRatio.WIDESCREEN:
+        if context.aspect_ratio == AspectRatio.RATIO_16_9:
             prompt = (
-                f"Transform this artwork into a professional gaming playmat mockup "
-                f"showing it on a wooden gaming table with dice, cards, and gaming accessories. "
+                f"Transform this artwork into a professional table mat mockup "
+                f"showing it on a wooden table with colorful game pieces and tokens. "
                 f"Studio lighting, product photography style, clean composition."
             )
         else:
             prompt = (
-                f"Transform this artwork into a lifestyle photo showing gamers using this playmat "
-                f"during an intense gaming session. Atmospheric gaming room lighting, "
-                f"engaging gameplay scene with hands reaching for cards over the playmat."
+                f"Transform this artwork into a lifestyle photo showing this decorative table mat "
+                f"in use during family game time. Atmospheric home lighting, "
+                f"cozy family environment with the mat being actively enjoyed."
             )
         
         return await self._execute_with_flux_kontext(prompt, context)

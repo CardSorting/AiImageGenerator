@@ -30,11 +30,11 @@ class PlaymatProductShowcaseGenerator(BaseMockupGenerator):
             )
         
         prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a professional gaming playmat product photo. "
-            "Show it as a high-quality gaming mat laid flat on a wooden gaming table "
-            "with subtle studio lighting. "
-            "around the edges to show scale and context. Clean background, "
-            "professional product photography style.",
+            "Transform this artwork into a professional table mat product photo. "
+            "Show it as a high-quality decorative mat displayed flat on a clean wooden table "
+            "with professional studio lighting. Include subtle shadows and reflections "
+            "around the edges to show scale and texture. Clean white background, "
+            "professional product photography style with excellent color accuracy.",
             context
         )
         
@@ -70,10 +70,10 @@ class PlaymatLifestyleGenerator(BaseMockupGenerator):
             )
         
         prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a lifestyle photo showing the playmat in use. "
-            "Show hands of players reaching over the mat, with game pieces, dice, "
-            "and cards in action. Warm ambient gaming room lighting, "
-            "engaging gaming atmosphere, shows the mat being actively used.",
+            "Transform this artwork into a lifestyle photo showing the decorative table mat in use. "
+            "Show it placed on a cozy home table with board game components, tokens, "
+            "and colorful game pieces nearby. Warm ambient home lighting, "
+            "family-friendly environment, shows the mat being actively enjoyed during leisure time.",
             context
         )
         
