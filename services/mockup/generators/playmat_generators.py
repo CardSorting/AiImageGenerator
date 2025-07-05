@@ -71,7 +71,6 @@ class PlaymatLifestyleGenerator(BaseMockupGenerator):
         
         prompt = self._create_enhanced_prompt(
             "Transform this artwork into a lifestyle photo showing the playmat in use. "
-            "Show hands of players reaching over the mat, with game pieces, dice, "
             "and cards in action. Warm ambient gaming room lighting, "
             "engaging gaming atmosphere, shows the mat being actively used.",
             context
