@@ -1,137 +1,109 @@
 import time
-from collections import defaultdict
-from typing import Dict, List
+from typing import Dict, Set
 import logging
 
 logger = logging.getLogger(__name__)
 
-class RateLimiter:
-    """Simple rate limiter to prevent spam and manage API costs"""
+class CollisionPrevention:
+    """Collision prevention system to prevent concurrent requests from the same user"""
     
-    def __init__(self, max_uses: int = 3, window_seconds: int = 600):
-        """
-        Initialize rate limiter
+    def __init__(self):
+        """Initialize collision prevention system"""
+        self.active_requests: Set[int] = set()
+        self.request_start_time: Dict[int, float] = {}
         
-        Args:
-            max_uses: Maximum number of uses allowed in the time window
-            window_seconds: Time window in seconds (default: 600 = 10 minutes)
+    def can_make_request(self, user_id: int) -> bool:
         """
-        self.max_uses = max_uses
-        self.window_seconds = window_seconds
-        self.user_usage: Dict[int, List[float]] = defaultdict(list)
-        
-    def _cleanup_old_entries(self, user_id: int) -> None:
-        """Remove entries older than the time window"""
-        current_time = time.time()
-        cutoff_time = current_time - self.window_seconds
-        
-        self.user_usage[user_id] = [
-            timestamp for timestamp in self.user_usage[user_id]
-            if timestamp > cutoff_time
-        ]
-    
-    def check_rate_limit(self, user_id: int) -> bool:
-        """
-        Check if user is within rate limits
+        Check if user can make a request (no active request)
         
         Args:
             user_id: Discord user ID
             
         Returns:
-            True if user can make a request, False if rate limited
+            True if user can make a request, False if already has active request
         """
-        self._cleanup_old_entries(user_id)
+        # Clean up any stale requests (older than 5 minutes)
+        self._cleanup_stale_requests()
         
-        current_usage = len(self.user_usage[user_id])
-        
-        if current_usage >= self.max_uses:
-            logger.info(f"User {user_id} rate limited: {current_usage}/{self.max_uses} uses")
+        if user_id in self.active_requests:
+            logger.info(f"User {user_id} already has an active request")
             return False
         
         return True
     
-    def record_usage(self, user_id: int) -> None:
+    def start_request(self, user_id: int) -> None:
         """
-        Record a usage for the user
+        Mark that a user has started a request
         
         Args:
             user_id: Discord user ID
         """
-        current_time = time.time()
-        self.user_usage[user_id].append(current_time)
-        
-        logger.info(f"Recorded usage for user {user_id}: {len(self.user_usage[user_id])}/{self.max_uses}")
+        self.active_requests.add(user_id)
+        self.request_start_time[user_id] = time.time()
+        logger.info(f"Started request for user {user_id}")
     
-    def get_remaining_uses(self, user_id: int) -> int:
+    def complete_request(self, user_id: int) -> None:
         """
-        Get remaining uses for a user
+        Mark that a user's request is complete
+        
+        Args:
+            user_id: Discord user ID
+        """
+        self.active_requests.discard(user_id)
+        if user_id in self.request_start_time:
+            duration = time.time() - self.request_start_time[user_id]
+            logger.info(f"Completed request for user {user_id} in {duration:.2f} seconds")
+            del self.request_start_time[user_id]
+    
+    def _cleanup_stale_requests(self) -> None:
+        """Clean up requests that have been active for too long (5 minutes)"""
+        current_time = time.time()
+        stale_users = []
+        
+        for user_id, start_time in self.request_start_time.items():
+            if current_time - start_time > 300:  # 5 minutes
+                stale_users.append(user_id)
+        
+        for user_id in stale_users:
+            REDACTED_SECRETf"Cleaning up stale request for user {user_id}")
+            self.active_requests.discard(user_id)
+            del self.request_start_time[user_id]
+    
+    def get_active_request_count(self) -> int:
+        """
+        Get the number of currently active requests
+        
+        Returns:
+            Number of active requests
+        """
+        self._cleanup_stale_requests()
+        return len(self.active_requests)
+    
+    def is_user_active(self, user_id: int) -> bool:
+        """
+        Check if a user has an active request
         
         Args:
             user_id: Discord user ID
             
         Returns:
-            Number of remaining uses
+            True if user has an active request
         """
-        self._cleanup_old_entries(user_id)
-        current_usage = len(self.user_usage[user_id])
-        return max(0, self.max_uses - current_usage)
-    
-    def get_cooldown_time(self, user_id: int) -> float:
-        """
-        Get time until rate limit resets for a user
-        
-        Args:
-            user_id: Discord user ID
-            
-        Returns:
-            Time in seconds until reset, 0 if not rate limited
-        """
-        self._cleanup_old_entries(user_id)
-        
-        if len(self.user_usage[user_id]) < self.max_uses:
-            return 0.0
-        
-        # Find the oldest entry that's still within the window
-        oldest_entry = min(self.user_usage[user_id])
-        current_time = time.time()
-        
-        # Time until the oldest entry expires
-        reset_time = oldest_entry + self.window_seconds - current_time
-        return max(0.0, reset_time)
-    
-    def reset_user(self, user_id: int) -> None:
-        """
-        Reset rate limit for a specific user (admin function)
-        
-        Args:
-            user_id: Discord user ID
-        """
-        if user_id in self.user_usage:
-            del self.user_usage[user_id]
-            logger.info(f"Reset rate limit for user {user_id}")
+        self._cleanup_stale_requests()
+        return user_id in self.active_requests
     
     def get_stats(self) -> Dict:
         """
-        Get general statistics about rate limiting
+        Get general statistics about collision prevention
         
         Returns:
             Dictionary with statistics
         """
-        current_time = time.time()
-        active_users = 0
-        rate_limited_users = 0
-        
-        for user_id in list(self.user_usage.keys()):
-            self._cleanup_old_entries(user_id)
-            
-            if self.user_usage[user_id]:
-                active_users += 1
-                if len(self.user_usage[user_id]) >= self.max_uses:
-                    rate_limited_users += 1
-        
+        self._cleanup_stale_requests()
         return {
-            "active_users": active_users,
-            "rate_limited_users": rate_limited_users,
-            "max_uses_per_window": self.max_uses,
-            "window_seconds": self.window_seconds
+            "active_requests": len(self.active_requests),
+            "active_users": list(self.active_requests)
         }
+
+# Backward compatibility alias
+RateLimiter = CollisionPrevention

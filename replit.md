@@ -35,12 +35,12 @@ The bot follows a modular Python architecture with clear separation of concerns:
   - Image generation settings
   - Logging configuration
 
-### 3. Rate Limiter (`utils/rate_limiter.py`)
-- **Purpose**: Prevent spam and manage API costs
-- **Implementation**: Time-window based rate limiting per user
-- **Default Limits**: 5 uses per 5-minute window (configurable via environment variables)
-- **Configuration**: RATE_LIMIT_MAX_USES and RATE_LIMIT_WINDOW environment variables
-- **Features**: Automatic cleanup of old entries, configurable limits
+### 3. Collision Prevention (`utils/rate_limiter.py`)
+- **Purpose**: Prevent concurrent requests from the same user to avoid queue collisions
+- **Implementation**: Track active requests per user ID
+- **Approach**: Only one image request allowed per user at a time (no time-based limits)
+- **Features**: Automatic cleanup of stale requests (5+ minutes), request duration tracking
+- **Benefits**: Users can create unlimited images with no waiting periods, only prevents overlapping requests
 
 ### 4. Image Generator (`utils/seedream_image_generator.py`)
 - **Purpose**: Handle AI image generation via Replicate's Seedream 3 API
@@ -335,6 +335,7 @@ Changelog:
 - July 5, 2025. Fixed AI title generation relevancy issues - resolved problem where system generated inappropriate seasonal titles like "Solar Ultimate Artistry" for heroic fantasy prompts, fixed Gemini AI configuration to properly access GEMINI_API_KEY environment variable, improved AI prompt rewriting instructions to focus on visual themes and atmosphere rather than character names, enhanced AI prompts with better examples emphasizing descriptive titles over literal character extraction, achieved accurate contextual title generation like "Premium Gaming Playmat - Ultimate Divine Warrior Fantasy" instead of irrelevant seasonal fallbacks, eliminated Discord interaction timeout errors with improved error handling
 - July 5, 2025. Fixed AI title duplication issues - resolved critical problem where AI generated titles like "Premium Gaming Playmat – Ultimate Primal Wilderness Playmat" with product type appearing twice, enhanced AI prompt instructions to explicitly avoid repeating product types in descriptions, strengthened validation function to detect and reject product type duplications, added comprehensive examples showing correct non-duplicated titles, achieved clean titles like "Premium Gaming Playmat - Stunning Primal Wilderness Fantasy" that complement rather than duplicate the base product name, validated fix with comprehensive test suite confirming elimination of all product type duplications
 - July 5, 2025. Fixed aggressive rate limiting issue - resolved problem where bot used hardcoded defaults (3 images/10 minutes) instead of configured values, updated bot initialization to use configuration variables (RATE_LIMIT_MAX_USES, RATE_LIMIT_WINDOW), improved default limits to 5 images per 5-minute window for better user experience, eliminated excessively long wait times like "277 seconds" by making rate limiting more reasonable while still preventing spam
+- July 5, 2025. Replaced rate limiting with collision prevention system - completely removed time-based rate limiting in favor of collision prevention that only prevents concurrent requests from the same user, users can now create unlimited images with no waiting periods, system only blocks overlapping requests to prevent queue collisions, implemented automatic cleanup of stale requests (5+ minutes), achieved much more user-friendly experience while maintaining system stability and preventing race conditions
 ```
 
 ## User Preferences

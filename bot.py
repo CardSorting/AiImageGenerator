@@ -9,7 +9,7 @@ from discord import app_commands
 from dotenv import load_dotenv
 
 from config import Config
-from utils.rate_limiter import RateLimiter
+from utils.rate_limiter import CollisionPrevention
 from services.image_orchestration_service import ImageOrchestrationService
 from services.discord_service import DiscordService
 from services.woocommerce_service_v2 import WooCommerceService
@@ -88,10 +88,7 @@ class AIImageBot(commands.Bot):
         )
         
         self.config = Config()
-        self.rate_limiter = RateLimiter(
-            max_uses=self.config.rate_limit_max_uses,
-            window_seconds=self.config.rate_limit_window
-        )
+        self.collision_prevention = CollisionPrevention()
         
         # Initialize persistent session service
         self.persistent_session = PersistentSessionService()
@@ -180,15 +177,17 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
     
     user_id = interaction.user.id
     
-    # Check rate limiting
-    if not bot.rate_limiter.check_rate_limit(user_id):
-        cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
+    # Check for concurrent requests
+    if not bot.collision_prevention.can_make_request(user_id):
         embed = bot.discord_service.create_error_embed(
-            f"Please wait {cooldown_time:.0f} seconds before editing another image.",
+            "You already have an image request in progress. Please wait for it to complete.",
             is_user_error=True
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
         return
+    
+    # Start request tracking
+    bot.collision_prevention.start_request(user_id)
     
     # Validate prompt
     if len(prompt) > 1000:
@@ -244,17 +243,20 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
         file = discord.File(fp=BytesIO(image_bytes), filename="edited_image.png")
         embed = bot.discord_service.create_edited_image_embed(prompt, metadata, interaction.user)
         
-        # Add remix button for community interaction
-        view = ImageEditButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.rate_limiter)
+        # Add remix button for community interaction (if available)
+        # view = ImageEditButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.collision_prevention)
         
-        await interaction.followup.send(embed=embed, file=file, view=view)
+        await interaction.followup.send(embed=embed, file=file)
         
-        # Update rate limiter
-        bot.rate_limiter.record_usage(user_id)
+        # Complete request tracking
+        bot.collision_prevention.complete_request(user_id)
         
         logger.info(f"Successfully edited reference image for user {interaction.user.name}")
         
     except Exception as e:
+        # Complete request tracking even on error
+        bot.collision_prevention.complete_request(user_id)
+        
         logger.error(f"Error in edit image command: {e}")
         embed = bot.discord_service.create_error_embed(
             "An unexpected error occurred while editing your image."
@@ -304,15 +306,17 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
     user_id = interaction.user.id
     channel_id = interaction.channel_id
     
-    # Check rate limiting
-    if not bot.rate_limiter.check_rate_limit(user_id):
-        cooldown_time = bot.rate_limiter.get_cooldown_time(user_id)
+    # Check for concurrent requests
+    if not bot.collision_prevention.can_make_request(user_id):
         embed = bot.discord_service.create_error_embed(
-            f"Please wait {cooldown_time:.0f} seconds before creating another image.",
+            "You already have an image request in progress. Please wait for it to complete.",
             is_user_error=True
         )
         await interaction.followup.send(embed=embed, ephemeral=True)
         return
+    
+    # Start request tracking
+    bot.collision_prevention.start_request(user_id)
     
     # Validate prompt
     if len(prompt) > 1000:
@@ -428,12 +432,15 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         
         await interaction.followup.send(embed=embed, file=file, view=view)
         
-        # Update rate limiter
-        bot.rate_limiter.record_usage(user_id)
+        # Complete request tracking
+        bot.collision_prevention.complete_request(user_id)
         
         logger.info(f"Successfully created {format_name} image for user {interaction.user.name}")
         
     except Exception as e:
+        # Complete request tracking even on error
+        bot.collision_prevention.complete_request(user_id)
+        
         logger.error(f"Error in {format_name} image command: {e}")
         embed = bot.discord_service.create_error_embed(
             f"An unexpected error occurred while creating your {format_name} image."

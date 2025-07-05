@@ -33,9 +33,8 @@ class Config:
                                       self.woocommerce_consumer_key and 
                                       self.woocommerce_consumer_secret)
         
-        # Rate limiting configuration
-        self.rate_limit_max_uses = int(os.getenv("RATE_LIMIT_MAX_USES", "5"))
-        self.rate_limit_window = int(os.getenv("RATE_LIMIT_WINDOW", "300"))  # 5 minutes
+        # Collision prevention (no traditional rate limiting)
+        # Only prevents concurrent requests from the same user
         
         # Image generation configuration (switched to Seedream 3)
         self.seedream_model = os.getenv("SEEDREAM_MODEL", "bytedance/seedream-3")
@@ -65,11 +64,7 @@ class Config:
             if not self.woocommerce_consumer_secret:
                 errors.append("WOOCOMMERCE_CONSUMER_SECRET is required when WooCommerce is enabled")
             
-        if self.rate_limit_max_uses <= 0:
-            errors.append("RATE_LIMIT_MAX_USES must be positive")
-            
-        if self.rate_limit_window <= 0:
-            errors.append("RATE_LIMIT_WINDOW must be positive")
+
             
         if errors:
             raise ValueError(f"Configuration errors: {', '.join(errors)}")
