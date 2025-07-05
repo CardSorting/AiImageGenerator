@@ -123,7 +123,7 @@ class AIImageBot(commands.Bot):
         self.image_service = ImageOrchestrationService(
             openai_api_key=REDACTED_SECRET,
             runware_api_key=self.config.runware_api_key,
-            fal_api_key=self.config.fal_api_key,
+            fal_api_key=None,  # Disable FAL AI fallback to prevent content filtering issues
             woocommerce_service=woocommerce_service
         )
         self.discord_service = DiscordService()
