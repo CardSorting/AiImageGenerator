@@ -20,12 +20,12 @@ RUN apt-get update && apt-get install -y \
 COPY pyproject.toml ./
 COPY uv.lock ./
 
+# Copy application code
+COPY . .
+
 # Install Python dependencies
 RUN pip install --no-cache-dir --upgrade pip
 RUN pip install --no-cache-dir -e .
-
-# Copy application code
-COPY . .
 
 # Create logs directory
 RUN mkdir -p logs
@@ -33,9 +33,4 @@ RUN mkdir -p logs
 # Expose port (not required for Discord bot but good practice)
 EXPOSE 8080
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD python -c "import requests; requests.get('http://localhost:8080/health', timeout=5)" || exit 1
-
-# Command to run the application
-CMD ["python", "bot.py"]
+# The CMD is now in fly.toml
