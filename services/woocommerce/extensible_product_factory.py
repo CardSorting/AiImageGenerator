@@ -98,15 +98,18 @@ class ExtensibleProductFactory:
         self._aspect_ratio_mappings = {
             "16:9": "playmat",
             "1:1": "shirt",  # Default square to shirt for product mockups
-            "9:16": "atc"
+            "9:16": "atc",   # Portrait images for Artist Trading Cards
+            "4:3": "notebook",  # Classic ratio for notebooks
+            "3:4": "atc"     # Portrait variation for ATCs
         }
         
         # Enhanced aspect ratio to multiple products mapping
         self._aspect_ratio_product_groups = {
             "16:9": ["playmat", "business_card", "sticker", "poster", "mug"],  # Widescreen products
             "1:1": ["shirt", "hoodie", "sweatshirt", "pinback_button", "magnet", "coasters", "tote_bag"],  # Square products
-            "9:16": ["atc", "phone_case", "instant_film"],  # Portrait products
-            "4:3": ["notebook", "poster"]  # Classic products
+            "9:16": ["atc", "phone_case", "instant_film"],  # Portrait products - ATC gets priority
+            "4:3": ["notebook", "poster"],  # Classic products
+            "3:4": ["atc", "instant_film"]  # Portrait variation - ATC gets priority
         }
         
         # Set up category aliases for button mappings
@@ -123,10 +126,14 @@ class ExtensibleProductFactory:
             "magnet": "magnet",
             "poster": "poster",
             "tote_bag": "tote_bag",
-            "coasters": "coasters"
+            "coasters": "coasters",
+            "atc": "atc",           # Artist Trading Card direct mapping
+            "trading_card": "atc",  # Alternative name for ATC
+            "card": "atc"          # Short name for ATC
         }
         
         logger.info("Registered 16 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug, sticker, business_card, instant_film, magnet, poster, tote_bag, coasters")
+        logger.info(f"ATC aspect ratio mappings: 9:16 -> atc, 3:4 -> atc")
     
     def register_product_factory(self, product_type: str, factory: BaseProductFactory):
         """
@@ -215,9 +222,12 @@ class ExtensibleProductFactory:
         """
         if aspect_ratio not in self._aspect_ratio_mappings:
             available_ratios = list(self._aspect_ratio_mappings.keys())
+            REDACTED_SECRETf"Unmapped aspect ratio: {aspect_ratio}. Available: {available_ratios}")
             raise ValueError(f"Unmapped aspect ratio: {aspect_ratio}. Available: {available_ratios}")
         
-        return self._aspect_ratio_mappings[aspect_ratio]
+        product_type = self._aspect_ratio_mappings[aspect_ratio]
+        logger.info(f"Aspect ratio {aspect_ratio} mapped to product type: {product_type}")
+        return product_type
     
     def get_products_for_aspect_ratio(self, aspect_ratio: str) -> List[str]:
         """
@@ -344,6 +354,17 @@ class ExtensibleProductFactory:
         
         logger.info(f"Added custom product type: {product_type}")
     
+    def force_atc_product_type(self) -> str:
+        """
+        Force product type to ATC regardless of aspect ratio
+        Useful for explicit ATC product requests
+        
+        Returns:
+            ATC product type key
+        """
+        logger.info("Forcing product type to ATC (Artist Trading Card)")
+        return "atc"
+    
     def map_button_category_to_product_type(self, button_category: str) -> REDACTED_SECRET:
         """
         Map product mockup button category to WooCommerce product type
@@ -369,7 +390,10 @@ class ExtensibleProductFactory:
             "notebook": "notebook",
             "mug": "mug",
             "shirt": "shirt",
-            "hoodie": "hoodie"
+            "hoodie": "hoodie",
+            "atc": "atc",
+            "trading_card": "atc",
+            "card": "atc"
         }
         
         mapped_type = button_mappings.get(button_category.lower())

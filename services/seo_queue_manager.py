@@ -103,11 +103,12 @@ class SEOQueueManager:
         if not aspect_ratio:
             return "playmat"
         
+        # Use consistent mapping with ExtensibleProductFactory
         aspect_mapping = {
             "16:9": "playmat",
             "9:16": "atc", 
-            "1:1": "playmat",
-            "4:3": "playmat",
+            "1:1": "shirt",      # Fixed: was incorrectly mapping to playmat
+            "4:3": "notebook",   # Fixed: better mapping for 4:3 ratio
             "3:4": "atc"
         }
         
