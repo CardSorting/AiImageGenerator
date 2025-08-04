@@ -392,6 +392,8 @@ class DiscordService:
             value=(
                 "**`/image <description>`** - General image creation (auto-detects best format)\n"
                 "**`/edit <description> <image>`** - Have specialist bees refine uploaded images\n"
+                "**`/credits`** - Check your subscription status and monthly credits\n"
+                "**`/subscribe`** - Get info about subscribing for monthly credits\n"
                 "**`/help`** - Explore all the hive's capabilities (this message)"
             ),
             inline=False

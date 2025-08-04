@@ -127,6 +127,15 @@ class AIImageBot(commands.Bot):
         )
         self.discord_service = DiscordService()
         
+        # Initialize subscription credit service
+        from services.database_service import DatabaseService
+        from services.subscription_credit_service import SubscriptionCreditService
+        self.database_service = DatabaseService()
+        
+        # Configure your Discord server invite URL here
+        server_invite_url = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
+        self.credit_service = SubscriptionCreditService(self.database_service, server_invite_url)
+        
     async def setup_hook(self):
         """Called when the bot is starting up"""
         logger.info("Bot is starting up...")
@@ -195,6 +204,21 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
     """Edit an uploaded image using AI"""
     
     user_id = interaction.user.id
+    
+    # Check subscription credits first
+    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user)
+    if not can_afford:
+        embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
+        
+        # Add subscription button for free users
+        view = None
+        if "Subscription Required" in credit_message:
+            from ui.subscription_views import SubscriptionButtonView
+            server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
+            view = SubscriptionButtonView(server_invite)
+        
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        return
     
     # Check for concurrent requests
     if not bot.collision_prevention.can_make_request(user_id):
@@ -271,6 +295,9 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
         
         await interaction.followup.send(embed=embed, file=file)
         
+        # Deduct credits for successful edit
+        bot.credit_service.deduct_credits(str(user_id), interaction.user)
+        
         # Complete request tracking
         bot.collision_prevention.complete_request(user_id)
         
@@ -286,6 +313,67 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
         )
         await interaction.followup.send(embed=embed)
 
+
+
+@bot.tree.command(name="credits", description="Check your subscription and credit status")
+async def credits_command(interaction: discord.Interaction):
+    """Display subscription and credit information"""
+    embed = bot.credit_service.create_subscription_embed(interaction.user)
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+@bot.tree.command(name="subscribe", description="Get information about subscribing for monthly credits")
+async def subscribe_command(interaction: discord.Interaction):
+    """Display subscription information and server invite"""
+    server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
+    
+    embed = discord.Embed(
+        title="🚀 Subscribe for Monthly Credits!",
+        description="Join our Discord server to access subscription tiers and get monthly image generation credits!",
+        color=0x00ff00
+    )
+    
+    embed.add_field(
+        name="💎 Subscription Tiers",
+        value=(
+            "**Supporter** - $4/month\n"
+            "• 27 monthly credits\n"
+            "• Access to all image generation features\n\n"
+            "**Supporter+** - $5/month\n"
+            "• 33 monthly credits\n"
+            "• All Supporter benefits\n\n"
+            "**Super Supporter** - $10/month\n"
+            "• 67 monthly credits\n"
+            "• Premium support access"
+        ),
+        inline=False
+    )
+    
+    embed.add_field(
+        name="🔗 How to Subscribe",
+        value=(
+            f"1. **[Join Our Discord Server]({server_invite})**\n"
+            "2. Look for the **Server Shop** or subscription options\n"
+            "3. Choose your subscription tier\n"
+            "4. Start creating with your monthly credits!"
+        ),
+        inline=False
+    )
+    
+    embed.add_field(
+        name="ℹ️ About Credits",
+        value=(
+            "• Each image generation costs **1 credit**\n"
+            "• Credits reset on the **1st of each month**\n"
+            "• Based on $0.15 per generation cost\n"
+            "• No rollover - use them or lose them!"
+        ),
+        inline=False
+    )
+    
+    embed.set_footer(text="🐝 Join the hive and start creating amazing art!")
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
 @bot.tree.command(name="help", description="Learn how to use the AI Image Studio")
@@ -328,6 +416,21 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
     
     user_id = interaction.user.id
     channel_id = interaction.channel_id
+    
+    # Check subscription credits first
+    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user)
+    if not can_afford:
+        embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
+        
+        # Add subscription button for free users
+        view = None
+        if "Subscription Required" in credit_message:
+            from ui.subscription_views import SubscriptionButtonView
+            server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
+            view = SubscriptionButtonView(server_invite)
+        
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+        return
     
     # Check for concurrent requests
     if not bot.collision_prevention.can_make_request(user_id):
@@ -457,6 +560,9 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         )
         
         await interaction.followup.send(embed=embed, file=file, view=view)
+        
+        # Deduct credits for successful generation
+        bot.credit_service.deduct_credits(str(user_id), interaction.user)
         
         # Complete request tracking
         bot.collision_prevention.complete_request(user_id)
