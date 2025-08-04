@@ -668,17 +668,30 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
         # Queue WooCommerce sync for sticker product if WooCommerce is enabled
         if bot.image_service.sync_queue:
             try:
-                # Create a simple prompt for the sticker product
-                sticker_prompt = f"Custom sticker design from {image.filename}"
+                # Use intelligent title service to generate sophisticated product description
+                from services.woocommerce.intelligent_title_service import IntelligentTitleService
+                title_service = IntelligentTitleService()
+                
+                # Create a descriptive prompt based on the original image filename
+                base_prompt = f"Vinyl sticker design based on {image.filename.split('.')[0]}"
+                
+                # Generate sophisticated title for the sticker product
+                sophisticated_prompt = title_service.generate_sophisticated_title(
+                    product_type="sticker",
+                    base_name="Premium Custom Vinyl Sticker",
+                    enhanced_metadata=None,  # We don't have enhanced metadata for uploaded images
+                    user_context={"user_name": interaction.user.display_name},
+                    original_prompt=base_prompt
+                )
                 
                 await bot.image_service.queue_category_product_sync(
                     image_bytes=sticker_data,
-                    prompt=sticker_prompt,
+                    prompt=sophisticated_prompt,
                     user_name=interaction.user.display_name,
                     user_id=user_id,
                     product_category="sticker"
                 )
-                logger.info(f"Queued WooCommerce sync for sticker from user {interaction.user.name}")
+                logger.info(f"Queued WooCommerce sync for sticker from user {interaction.user.name} with title: {sophisticated_prompt}")
             except Exception as sync_error:
                 REDACTED_SECRETf"Failed to queue WooCommerce sync for sticker: {sync_error}")
                 # Don't fail the whole command if sync fails
