@@ -166,6 +166,20 @@ class SubscriptionCreditService:
     def can_afford_generation(self, discord_id: str, user: discord.User) -> Tuple[bool, str, int]:
         """Check if user can afford an image generation"""
         try:
+            # Admin bypass: if user is oleegg, skip subscription checking and only check credit usage
+            if self.is_admin(user):
+                # Get or create user in database
+                db_user = self.db.get_or_create_user(discord_id, user.display_name)
+                
+                # Initialize admin credit tracking if not exists (admin gets unlimited credits but we still track usage)
+                if not hasattr(db_user, 'monthly_credits_used'):
+                    db_user.monthly_credits_used = 0
+                    self.db.db.session.commit()
+                
+                cost = 1  # Always 1 credit per generation
+                # Admin has unlimited credits, just return success with usage tracking
+                return True, f"Admin bypass: Generation costs {cost} credit (unlimited for admin)", cost
+            
             credit_info = self.get_user_credits_info(discord_id, user)
             tier = credit_info["tier"]
             cost = tier["generation_cost"]  # Always 1 credit
@@ -213,6 +227,11 @@ class SubscriptionCreditService:
             db_user = self.db.get_or_create_user(discord_id, user.display_name)
             db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) + cost
             self.db.db.session.commit()
+            
+            # For admin users, we track usage but don't limit based on remaining credits
+            if self.is_admin(user):
+                logger.info(f"Admin {user.name} used {cost} credit (usage tracking only). Total used: {db_user.monthly_credits_used}")
+                return True
             
             remaining = self.get_user_credits_info(discord_id, user)["remaining"]
             logger.info(f"Deducted {cost} credit from user {discord_id}. {remaining} remaining.")
