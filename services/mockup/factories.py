@@ -92,7 +92,7 @@ class MockupGeneratorFactory:
             ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator,
             
             # Accessory generators
-            PhoneCaseMockupGenerator, PinbackButtonGenerator, StickerMockupGenerator,
+            PhoneCaseMockupGenerator, PinbackButtonGenerator,
             NotebookMockupGenerator, MugMockupGenerator,
             
             # Print generators
@@ -118,7 +118,6 @@ class MockupGeneratorFactory:
             # Accessories
             PhoneCaseMockupGenerator(editing_service, priority=1),
             PinbackButtonGenerator(editing_service, priority=1),
-            StickerMockupGenerator(editing_service, priority=1),
             NotebookMockupGenerator(editing_service, priority=1),
             MugMockupGenerator(editing_service, priority=1),
             

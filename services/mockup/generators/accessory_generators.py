@@ -91,44 +91,6 @@ class PinbackButtonGenerator(BaseMockupGenerator):
         return [AspectRatio.RATIO_1_1, AspectRatio.RATIO_4_3]
 
 
-class StickerMockupGenerator(BaseMockupGenerator):
-    """Sticker mockup generator"""
-    
-    def __init__(self, editing_service, priority: int = 1):
-        super().__init__(editing_service, priority)
-    
-    async def generate_mockup(self, context: MockupContextInterface) -> MockupResult:
-        """Generate sticker mockup"""
-        validation_errors = self._validate_context(context)
-        if validation_errors:
-            return MockupResult.failure_result(
-                job_id="",
-                error_message=f"Validation failed: {', '.join(validation_errors)}",
-                generator_id=self.get_generator_id()
-            )
-        
-        prompt = self._create_enhanced_prompt(
-            "Transform this artwork into a realistic vinyl sticker mockup. "
-            "Show the design as a high-quality vinyl decal "
-            "applied to a surface like a laptop, water bottle, or wall. "
-            "Glossy finish, professional sticker quality.",
-            context
-        )
-        
-        return await self._edit_with_flux_kontext(prompt, context)
-    
-    def get_generator_id(self) -> str:
-        return "sticker_mockup"
-    
-    def get_display_name(self) -> str:
-        return "Sticker Mockup"
-    
-    def get_supported_categories(self) -> List[MockupCategory]:
-        return [MockupCategory.STICKER]
-    
-    def get_supported_aspect_ratios(self) -> List[AspectRatio]:
-        return [AspectRatio.RATIO_1_1, AspectRatio.RATIO_16_9, AspectRatio.RATIO_4_3]
-
 
 class NotebookMockupGenerator(BaseMockupGenerator):
     """Notebook mockup generator"""

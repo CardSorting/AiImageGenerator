@@ -49,7 +49,7 @@ class MockupSystemV2:
             # Create generators using SOLID architecture
             from .mockup.generators import (
                 ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator,
-                PhoneCaseMockupGenerator, PinbackButtonGenerator, StickerMockupGenerator,
+                PhoneCaseMockupGenerator, PinbackButtonGenerator,
                 NotebookMockupGenerator, MugMockupGenerator,
                 PosterFramedGenerator, CanvasGalleryGenerator, BusinessCardMockupGenerator,
                 InstantFilmMockupGenerator, ATCProductDisplayGenerator, ATCCollectionGenerator,
@@ -90,7 +90,6 @@ class MockupSystemV2:
             generators.extend([
                 PhoneCaseMockupGenerator(self.editing_service),
                 PinbackButtonGenerator(self.editing_service),
-                StickerMockupGenerator(self.editing_service),
                 NotebookMockupGenerator(self.editing_service),
                 MugMockupGenerator(self.editing_service)
             ])

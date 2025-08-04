@@ -222,7 +222,7 @@ class AccessoryMockupStrategy(BaseProductMockupStrategy):
     def __init__(self, editing_service):
         super().__init__(editing_service, [
             MockupCategory.PHONE_CASE, MockupCategory.PINBACK_BUTTON, 
-            MockupCategory.STICKER, MockupCategory.NOTEBOOK, MockupCategory.MUG
+            MockupCategory.NOTEBOOK, MockupCategory.MUG
         ])
     
     async def execute_strategy(self, context: MockupContextInterface) -> MockupResult:
@@ -237,11 +237,6 @@ class AccessoryMockupStrategy(BaseProductMockupStrategy):
                 f"Transform this artwork into a pinback button mockup showing it as a "
                 f"collectible button badge. Close-up product photography with good lighting, "
                 f"showing the glossy finish and pin mechanism."
-            ),
-            MockupCategory.STICKER: (
-                f"Transform this artwork into a vinyl sticker mockup showing it applied to "
-                f"a laptop, water bottle, or skateboard. Lifestyle setting with good lighting, "
-                f"emphasizing the weatherproof vinyl finish."
             ),
             MockupCategory.NOTEBOOK: (
                 f"Transform this artwork into a notebook cover mockup showing it on a "

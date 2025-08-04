@@ -73,7 +73,7 @@ class SimpleMockupService:
                 ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator
             )
             from .mockup.generators.accessory_generators import (
-                PhoneCaseMockupGenerator, PinbackButtonGenerator, StickerMockupGenerator,
+                PhoneCaseMockupGenerator, PinbackButtonGenerator,
                 NotebookMockupGenerator, MugMockupGenerator, MagnetMockupGenerator,
                 CoastersMockupGenerator, ToteBagMockupGenerator
             )
@@ -93,7 +93,6 @@ class SimpleMockupService:
                 SweatshirtMockupGenerator(self.editing_service),
                 PhoneCaseMockupGenerator(self.editing_service),
                 PinbackButtonGenerator(self.editing_service),
-                StickerMockupGenerator(self.editing_service),
                 NotebookMockupGenerator(self.editing_service),
                 MugMockupGenerator(self.editing_service),
                 MagnetMockupGenerator(self.editing_service),

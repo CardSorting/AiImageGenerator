@@ -15,7 +15,6 @@ class MockupCategory(Enum):
     PLAYMAT = "playmat"
     ATC = "atc"
     POSTER = "poster"
-    STICKER = "sticker"
     CANVAS = "canvas"
     SHIRT = "shirt"
     PINBACK_BUTTON = "pinback_button"

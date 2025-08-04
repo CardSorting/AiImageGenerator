@@ -526,6 +526,185 @@ async def image_tall_command(interaction: discord.Interaction, prompt: str):
     await _create_aspect_ratio_image(interaction, prompt, "9:16", "portrait")
 
 
+@bot.tree.command(name="sticker", description="Convert an uploaded image into a sticker with transparent background")
+@app_commands.describe(image="Image to convert into a sticker")
+async def sticker_command(interaction: discord.Interaction, image: discord.Attachment):
+    """Convert an uploaded image into a sticker using Replicate's sticker-maker model"""
+    
+    user_id = interaction.user.id
+    
+    # Check subscription credits first
+    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user)
+    if not can_afford:
+        embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
+        
+        # Add subscription button for free users
+        view = None
+        if "Subscription Required" in credit_message:
+            from ui.subscription_views import SubscriptionButtonView
+            server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
+            view = SubscriptionButtonView(server_invite)
+        
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        return
+    
+    # Check for concurrent requests
+    if not bot.collision_prevention.can_make_request(user_id):
+        embed = bot.discord_service.create_error_embed(
+            "You already have an image request in progress. Please wait for it to complete.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    # Start request tracking
+    bot.collision_prevention.start_request(user_id)
+    
+    # Validate image attachment
+    if not image.content_type or not image.content_type.startswith('image/'):
+        embed = bot.discord_service.create_error_embed(
+            "Please upload a valid image file (JPEG, PNG, etc.).",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
+        return
+    
+    # Check file size (Discord limit is 8MB, but let's be conservative)
+    if image.size > 8 * 1024 * 1024:  # 8MB
+        embed = bot.discord_service.create_error_embed(
+            "Image file is too large. Please upload an image smaller than 8MB.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
+        return
+    
+    # Defer response since sticker processing takes time
+    await interaction.response.defer()
+    
+    try:
+        import replicate
+        import aiohttp
+        from io import BytesIO
+        
+        # Download the uploaded image
+        async with aiohttp.ClientSession() as session:
+            async with session.get(image.url) as response:
+                if response.status != 200:
+                    embed = bot.discord_service.create_error_embed(
+                        "Failed to download the uploaded image. Please try again."
+                    )
+                    await interaction.followup.send(embed=embed)
+                    bot.collision_prevention.complete_request(user_id)
+                    return
+                
+                image_data = await response.read()
+        
+        # Convert image to file-like object for Replicate
+        image_file = BytesIO(image_data)
+        
+        # Run the sticker maker model
+        logger.info(f"Creating sticker for user {interaction.user.name} with image size {len(image_data)} bytes")
+        
+        output = replicate.run(
+            "fofr/sticker-maker:4acb778eb059772225ec213948f0660867b2e03f277448f18cf1800b96a65a1a",
+            input={
+                "image": image_file,
+                "output_quality": 100
+            }
+        )
+        
+        if not output or len(output) == 0:
+            embed = bot.discord_service.create_error_embed(
+                "Failed to generate sticker. Please try again with a different image."
+            )
+            await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
+            return
+        
+        # Download the generated sticker
+        sticker_url = output[0].url()
+        async with aiohttp.ClientSession() as session:
+            async with session.get(sticker_url) as response:
+                if response.status != 200:
+                    embed = bot.discord_service.create_error_embed(
+                        "Failed to download the generated sticker. Please try again."
+                    )
+                    await interaction.followup.send(embed=embed)
+                    bot.collision_prevention.complete_request(user_id)
+                    return
+                
+                sticker_data = await response.read()
+        
+        # Create Discord file
+        sticker_file = discord.File(fp=BytesIO(sticker_data), filename="sticker.webp")
+        
+        # Create embed
+        embed = discord.Embed(
+            title="🏷️ Sticker Created!",
+            description="Your image has been converted into a sticker with transparent background",
+            color=0x00ff00
+        )
+        embed.add_field(
+            name="Original Image",
+            value=f"**{image.filename}**",
+            inline=True
+        )
+        embed.add_field(
+            name="Output Format",
+            value="WebP with transparency",
+            inline=True
+        )
+        embed.add_field(
+            name="Quality",
+            value="100% (Maximum)",
+            inline=True
+        )
+        embed.set_footer(text=f"Created by {interaction.user.display_name}")
+        
+        await interaction.followup.send(embed=embed, file=sticker_file)
+        
+        # Queue WooCommerce sync for sticker product if WooCommerce is enabled
+        if bot.image_service.sync_queue:
+            try:
+                # Create a simple prompt for the sticker product
+                sticker_prompt = f"Custom sticker design from {image.filename}"
+                
+                await bot.image_service.queue_category_product_sync(
+                    image_bytes=sticker_data,
+                    prompt=sticker_prompt,
+                    user_name=interaction.user.display_name,
+                    user_id=user_id,
+                    product_category="sticker"
+                )
+                logger.info(f"Queued WooCommerce sync for sticker from user {interaction.user.name}")
+            except Exception as sync_error:
+                REDACTED_SECRETf"Failed to queue WooCommerce sync for sticker: {sync_error}")
+                # Don't fail the whole command if sync fails
+        
+        # Deduct credits for successful sticker creation
+        bot.credit_service.deduct_credits(str(user_id), interaction.user)
+        
+        # Complete request tracking
+        bot.collision_prevention.complete_request(user_id)
+        
+        logger.info(f"Successfully created sticker for user {interaction.user.name}")
+        
+    except Exception as e:
+        # Complete request tracking even on error
+        bot.collision_prevention.complete_request(user_id)
+        
+        logger.error(f"Error in sticker command: {e}")
+        import traceback
+        logger.error(f"Traceback: {traceback.format_exc()}")
+        
+        embed = bot.discord_service.create_error_embed(
+            "An unexpected error occurred while creating your sticker. Please try again."
+        )
+        await interaction.followup.send(embed=embed)
+
+
 async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: str, aspect_ratio: str, format_name: str):
     """Helper function to create aspect ratio-specific images"""
     

@@ -8,7 +8,7 @@ from .playmat_generators import PlaymatProductShowcaseGenerator, PlaymatLifestyl
 from .apparel_generators import ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator
 from .accessory_generators import (
     PhoneCaseMockupGenerator, PinbackButtonGenerator, 
-    StickerMockupGenerator, NotebookMockupGenerator, MugMockupGenerator,
+    NotebookMockupGenerator, MugMockupGenerator,
     MagnetMockupGenerator, CoastersMockupGenerator, ToteBagMockupGenerator
 )
 from .print_generators import (
@@ -33,7 +33,6 @@ __all__ = [
     # Accessory generators
     'PhoneCaseMockupGenerator',
     'PinbackButtonGenerator',
-    'StickerMockupGenerator',
     'NotebookMockupGenerator',
     'MugMockupGenerator',
     'MagnetMockupGenerator',
