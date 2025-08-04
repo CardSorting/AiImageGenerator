@@ -10,7 +10,7 @@ class Config:
         # Discord configuration
         self.discord_bot_token = os.getenv("DISCORD_BOT_TOKEN")
         
-        # Replicate configuration (switched from OpenAI to Seedream 3)
+        # Replicate configuration (switched from OpenAI to qwen/qwen-image)
         self.replicate_api_token = os.getenv("REPLICATE_API_TOKEN")
         
         # Runware configuration for flux kontext image editing
@@ -36,11 +36,11 @@ class Config:
         # Collision prevention (no traditional rate limiting)
         # Only prevents concurrent requests from the same user
         
-        # Image generation configuration (switched to Seedream 3)
-        self.seedream_model = os.getenv("SEEDREAM_MODEL", "bytedance/seedream-3")
+        # Image generation configuration (switched to qwen/qwen-image)
+        self.qwen_model = os.getenv("QWEN_MODEL", "qwen/qwen-image")
         self.image_aspect_ratio = os.getenv("IMAGE_ASPECT_RATIO", "16:9")
         self.image_quality = os.getenv("IMAGE_QUALITY", "high")  # high, medium, low, auto
-        self.image_output_format = os.getenv("IMAGE_OUTPUT_FORMAT", "png")  # png, jpeg, webp
+        self.image_output_format = os.getenv("IMAGE_OUTPUT_FORMAT", "webp")  # png, jpeg, webp
         
         # Logging configuration
         self.log_level = os.getenv("LOG_LEVEL", "INFO")

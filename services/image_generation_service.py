@@ -11,7 +11,7 @@ class ImageGenerationService:
     """
     
     def __init__(self, openai_api_key: str):
-        """Initialize image generation service with Seedream 3"""
+        """Initialize image generation service with qwen/qwen-image"""
         self.image_generator = ImageGenerator(openai_api_key)
     
     async def generate_new_image(self, prompt: str, aspect_ratio: str = "16:9") -> Optional[Dict]:
@@ -49,7 +49,7 @@ class ImageGenerationService:
                 'prompt': prompt,
                 'revised_prompt': image_data.get('revised_prompt', prompt),
                 'aspect_ratio': aspect_ratio,
-                'generation_method': 'seedream'
+                'generation_method': 'qwen'
             }
             
         except Exception as e:

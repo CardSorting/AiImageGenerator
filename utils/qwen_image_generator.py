@@ -8,12 +8,12 @@ import os
 
 logger = logging.getLogger(__name__)
 
-class SeedreamImageGenerator:
-    """Handles AI image generation using Replicate's Seedream 3 model"""
+class QwenImageGenerator:
+    """Handles AI image generation using Replicate's qwen/qwen-image model"""
     
     def __init__(self, api_key: str):
         """
-        Initialize the Seedream image generator
+        Initialize the Qwen image generator
         
         Args:
             api_key: Replicate API key
@@ -31,25 +31,25 @@ class SeedreamImageGenerator:
             
         os.environ['REPLICATE_API_TOKEN'] = self.api_key
         self.client = replicate
-        self.model = "bytedance/seedream-3"
+        self.model = "qwen/qwen-image"
         
-        # Aspect ratio to size mapping for Seedream 3 API
+        # qwen/qwen-image doesn't use specific aspect ratio sizes, it generates standard sizes
         self.aspect_ratio_sizes = {
-            "1:1": {"width": 2048, "height": 2048},
-            "16:9": {"width": 2048, "height": 1152}, 
-            "9:16": {"width": 1152, "height": 2048},
-            "4:3": {"width": 2048, "height": 1536},
-            "3:4": {"width": 1536, "height": 2048}
+            "1:1": {"width": 1024, "height": 1024},
+            "16:9": {"width": 1024, "height": 576}, 
+            "9:16": {"width": 576, "height": 1024},
+            "4:3": {"width": 1024, "height": 768},
+            "3:4": {"width": 768, "height": 1024}
         }
         
-        # Valid aspect ratios for Seedream 3 API
+        # Valid aspect ratios for qwen/qwen-image API
         self.valid_aspect_ratios = list(self.aspect_ratio_sizes.keys())
         
-        logger.info("Seedream image generator initialized with model: %s", self.model)
+        logger.info("Qwen image generator initialized with model: %s", self.model)
     
     async def generate_image(self, prompt: str, aspect_ratio: str = "16:9") -> Optional[Dict]:
         """
-        Generate an image using Seedream 3
+        Generate an image using qwen/qwen-image
         
         Args:
             prompt: Text prompt describing the desired image
@@ -64,21 +64,18 @@ class SeedreamImageGenerator:
                 REDACTED_SECRETf"Invalid aspect ratio {aspect_ratio}, using 16:9")
                 aspect_ratio = "16:9"
             
-            # Get size parameters for aspect ratio
-            size_params = self.aspect_ratio_sizes[aspect_ratio]
-            width = size_params["width"]
-            height = size_params["height"]
+            logger.info(f"Generating image with qwen/qwen-image, aspect ratio: {aspect_ratio}")
             
-            logger.info(f"Generating image with Seedream 3, aspect ratio: {aspect_ratio}, size: {width}x{height}")
-            
-            # Prepare input for Seedream matching exact API specification
+            # Prepare input for qwen/qwen-image with all available parameters
             input_data = {
-                "size": "big",
-                "width": width,
-                "height": height,
                 "prompt": prompt,
+                "go_fast": True,
+                "guidance": 4,
                 "aspect_ratio": aspect_ratio,
-                "guidance_scale": 2.5
+                "output_format": "webp",
+                "enhance_prompt": False,
+                "output_quality": 80,
+                "num_inference_steps": 50
             }
             
             # Run the model asynchronously 
@@ -89,83 +86,72 @@ class SeedreamImageGenerator:
             )
             
             if output:
-                # Handle different output formats from Replicate
+                # Handle output format from qwen/qwen-image (should be a list of FileOutput objects)
                 image_bytes = None
                 image_url = None
                 
-                # Check if output is Replicate FileOutput object
-                if hasattr(output, '__str__') and 'replicate.helpers.FileOutput' in str(type(output)):
-                    # Replicate FileOutput - convert to string URL
-                    image_url = str(output)
-                    logger.info(f"Received Replicate FileOutput: {image_url}")
-                elif isinstance(output, bytes):
-                    # Direct binary data
-                    logger.info("Received direct binary image data from Seedream")
-                    image_bytes = output
-                elif isinstance(output, list) and len(output) > 0:
+                # qwen/qwen-image returns a list, get the first item and use .read() method
+                if isinstance(output, list) and len(output) > 0:
                     item = output[0]
-                    if isinstance(item, bytes):
-                        # Binary data in list
-                        logger.info("Received binary image data in list from Seedream")
-                        image_bytes = item
-                    elif isinstance(item, str):
-                        # URL in list
-                        image_url = item
-                    elif hasattr(item, '__str__') and 'replicate.helpers.FileOutput' in str(type(item)):
-                        # FileOutput in list
-                        image_url = str(item)
-                        logger.info(f"Received Replicate FileOutput in list: {image_url}")
-                elif isinstance(output, str):
-                    # Single URL string
-                    image_url = output
-                elif hasattr(output, '__iter__'):
-                    # Iterator - try to get first item
-                    try:
-                        item = next(iter(output))
-                        if isinstance(item, bytes):
-                            logger.info("Received binary image data from iterator")
-                            image_bytes = item
-                        elif isinstance(item, str):
-                            image_url = item
-                        elif hasattr(item, '__str__') and 'replicate.helpers.FileOutput' in str(type(item)):
-                            image_url = str(item)
-                            logger.info(f"Received Replicate FileOutput from iterator: {image_url}")
-                    except (StopIteration, TypeError):
-                        pass
-                
-                # If we got a URL, download the image
-                if image_url:
-                    logger.info(f"Downloading image from URL: {image_url}")
-                    image_bytes = await self._download_image(image_url)
-                    
-                    if image_bytes:
-                        result = {
-                            'image_bytes': image_bytes,
-                            'revised_prompt': prompt,  # Seedream doesn't revise prompts
-                            'aspect_ratio': aspect_ratio,
-                            'model': self.model,
-                            'quality': 'high'
-                        }
+                    # Use the .read() method to get image bytes directly
+                    if hasattr(item, 'read'):
+                        logger.info("Reading image data directly from qwen/qwen-image FileOutput")
                         
-                        logger.info(f"Image generated successfully with Seedream 3, size: {len(image_bytes)} bytes")
-                        return result
+                        # Read the image bytes in executor to avoid blocking
+                        loop = asyncio.get_event_loop()
+                        image_bytes = await loop.run_in_executor(None, item.read)
+                        
+                        if image_bytes:
+                            result = {
+                                'image_bytes': image_bytes,
+                                'revised_prompt': prompt,  # qwen/qwen-image doesn't revise prompts
+                                'aspect_ratio': aspect_ratio,
+                                'model': self.model,
+                                'quality': 'high'
+                            }
+                            
+                            logger.info(f"Image generated successfully with qwen/qwen-image, size: {len(image_bytes)} bytes")
+                            return result
+                        else:
+                            logger.error("Failed to read image data from qwen/qwen-image")
+                            return None
+                    elif hasattr(item, 'url'):
+                        # Fallback to URL method if read() not available
+                        image_url = item.url()
+                        logger.info(f"Fallback: downloading from URL: {image_url}")
+                        image_bytes = await self._download_image(image_url)
+                        
+                        if image_bytes:
+                            result = {
+                                'image_bytes': image_bytes,
+                                'revised_prompt': prompt,
+                                'aspect_ratio': aspect_ratio,
+                                'model': self.model,
+                                'quality': 'high'
+                            }
+                            
+                            logger.info(f"Image generated successfully with qwen/qwen-image, size: {len(image_bytes)} bytes")
+                            return result
+                        else:
+                            logger.error("Failed to download image from qwen/qwen-image")
+                            return None
                     else:
-                        logger.error("Failed to download image from Seedream")
+                        logger.error("qwen/qwen-image output item has no read() or url() method")
                         return None
                 else:
-                    logger.error("No valid image URL found in Seedream output")
+                    logger.error("qwen/qwen-image returned unexpected output format")
                     return None
             else:
-                logger.error("No output returned from Seedream")
+                logger.error("No output returned from qwen/qwen-image")
                 return None
                 
         except Exception as e:
             error_msg = str(e)
-            logger.error(f"Error generating image with Seedream: {e}")
+            logger.error(f"Error generating image with qwen/qwen-image: {e}")
             
             # Check for specific service unavailability errors
             if "503" in error_msg or "Service Unavailable" in error_msg:
-                REDACTED_SECRET"Seedream service is temporarily unavailable (503)")
+                REDACTED_SECRET"qwen/qwen-image service is temporarily unavailable (503)")
                 # Return a more informative error for 503 errors
                 return {
                     'error': 'service_unavailable',
@@ -173,14 +159,14 @@ class SeedreamImageGenerator:
                     'retry_suggested': True
                 }
             elif "429" in error_msg or "rate limit" in error_msg.lower():
-                REDACTED_SECRET"Seedream API rate limit exceeded")
+                REDACTED_SECRET"qwen/qwen-image API rate limit exceeded")
                 return {
                     'error': 'rate_limited',
                     'message': 'Image generation is temporarily rate limited. Please wait a moment and try again.',
                     'retry_suggested': True
                 }
             elif "401" in error_msg or "unauthorized" in error_msg.lower():
-                logger.error("Seedream API authentication failed")
+                logger.error("qwen/qwen-image API authentication failed")
                 return {
                     'error': 'auth_failed',
                     'message': 'Image generation authentication failed. Please contact support.',
@@ -260,7 +246,7 @@ class SeedreamImageGenerator:
             else:
                 logger.error(f"Image URL: {image_url}")
             logger.error(f"Error type: {type(e).__name__}")
-            logger.error("Failed to download image from Seedream")
+            logger.error("Failed to download image from qwen/qwen-image")
             return None
     
     async def test_connection(self) -> bool:
@@ -281,25 +267,26 @@ class SeedreamImageGenerator:
                     self.model,
                     input={
                         "prompt": test_prompt,
-                        "width": 512,
-                        "height": 512,
-                        "num_inference_steps": 20,
-                        "guidance_scale": 7.5,
-                        "output_format": "jpg",
-                        "output_quality": 80
+                        "go_fast": True,
+                        "guidance": 4,
+                        "aspect_ratio": "1:1",
+                        "output_format": "webp",
+                        "enhance_prompt": False,
+                        "output_quality": 80,
+                        "num_inference_steps": 20
                     }
                 )
             )
             
             if output:
-                logger.info("Seedream API connection test successful")
+                logger.info("qwen/qwen-image API connection test successful")
                 return True
             else:
-                logger.error("Seedream API connection test failed - no output")
+                logger.error("qwen/qwen-image API connection test failed - no output")
                 return False
                 
         except Exception as e:
-            logger.error(f"Seedream API connection test failed: {e}")
+            logger.error(f"qwen/qwen-image API connection test failed: {e}")
             return False
     
     def update_settings(self, quality: REDACTED_SECRET = None, output_format: REDACTED_SECRET = None):
