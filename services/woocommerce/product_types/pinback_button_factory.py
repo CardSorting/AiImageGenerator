@@ -19,8 +19,8 @@ class PinbackButtonFactory(BaseProductFactory):
             category="Custom Accessories",
             filename_prefix="custom_pin",
             sku_prefix="PIN",
-            description_template="Premium quality custom pinback button with unique artwork design, 1.25 inch diameter with mylar protective coating",
-            short_description_template="Custom printed pinback button with unique artwork, 1.25 inch with protective coating",
+            description_template="Premium quality custom pinback button with unique artwork design, 3x3 inch size with mylar protective coating",
+            short_description_template="Custom printed pinback button with unique artwork, 3x3 inch with protective coating",
             max_name_length=50,
             stock_quantity=100,
             shipping_class="standard"
@@ -45,7 +45,7 @@ class PinbackButtonFactory(BaseProductFactory):
         product_data["tags"].extend(self._get_pin_tags(enhanced_metadata))
         
         product_data["meta_data"].extend([
-            {"key": "_diameter", "value": "1.25 inches"},
+            {"key": "_diameter", "value": "3x3 inches"},
             {"key": "_backing", "value": "Metal pin back"},
             {"key": "_finish", "value": "Mylar protective coating"}
         ])
@@ -57,7 +57,7 @@ class PinbackButtonFactory(BaseProductFactory):
         attributes = [
             {
                 "name": "Size",
-                "options": ["1.25 inches", "2.25 inches"],
+                "options": ["3x3 inches"],
                 "variation": True,
                 "visible": True
             },
