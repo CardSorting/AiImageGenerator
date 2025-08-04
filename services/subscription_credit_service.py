@@ -8,6 +8,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Dict, Tuple, Optional
 import discord
 from services.database_service import DatabaseService
+from services.database_context_manager import with_db_context, ensure_db_context
 
 logger = logging.getLogger(__name__)
 
@@ -105,6 +106,7 @@ class SubscriptionCreditService:
         
         return current_month_start > last_reset_month_start
     
+    @with_db_context
     def get_user_credits_info(self, discord_id: str, user: discord.User) -> Dict:
         """Get comprehensive monthly credit information for a user"""
         try:
@@ -151,30 +153,28 @@ class SubscriptionCreditService:
             
         except Exception as e:
             logger.error(f"Error getting credit info for user {discord_id}: {e}")
-            # Return safe defaults for free tier
-            tier_info = self.subscription_tiers["free"]
-            return {
-                "tier": tier_info,
-                "monthly_allowance": 0,
-                "used_this_month": 0,
-                "remaining": 0,
-                "reset_date": datetime.now(timezone.utc),
-                "next_reset": self._get_month_start(datetime.now(timezone.utc) + timedelta(days=32)),
-                "has_credits": False
-            }
+            return self._get_default_credits_info()
+    
+    def _get_default_credits_info(self) -> Dict:
+        """Return safe defaults for free tier"""
+        tier_info = self.subscription_tiers["free"]
+        return {
+            "tier": tier_info,
+            "monthly_allowance": 0,
+            "used_this_month": 0,
+            "remaining": 0,
+            "reset_date": datetime.now(timezone.utc),
+            "next_reset": self._get_month_start(datetime.now(timezone.utc) + timedelta(days=32)),
+            "has_credits": False
+        }
     
     def can_afford_generation(self, discord_id: str, user: discord.User) -> Tuple[bool, str, int]:
         """Check if user can afford an image generation"""
         try:
             # Admin bypass: if user is oleegg, skip subscription checking and only check credit usage
             if self.is_admin(user):
-                # Get or create user in database
-                db_user = self.db.get_or_create_user(discord_id, user.display_name)
-                
-                # Initialize admin credit tracking if not exists (admin gets unlimited credits but we still track usage)
-                if not hasattr(db_user, 'monthly_credits_used'):
-                    db_user.monthly_credits_used = 0
-                    self.db.db.session.commit()
+                # Initialize admin user with context manager
+                self._init_admin_user(discord_id, user.display_name)
                 
                 cost = 1  # Always 1 credit per generation
                 # Admin has unlimited credits, just return success with usage tracking
@@ -215,6 +215,7 @@ class SubscriptionCreditService:
             logger.error(f"Error checking generation affordability: {e}")
             return False, "Error checking credits", 1
     
+    @with_db_context
     def deduct_credits(self, discord_id: str, user: discord.User) -> bool:
         """Deduct credits for an image generation"""
         try:
@@ -328,6 +329,17 @@ class SubscriptionCreditService:
         """Check if user is an admin (oleegg)"""
         return user.name.lower() == "oleegg"
     
+    @with_db_context
+    def _init_admin_user(self, discord_id: str, username: str) -> None:
+        """Initialize admin user for tracking purposes"""
+        db_user = self.db.get_or_create_user(discord_id, username)
+        
+        # Initialize admin credit tracking if not exists (admin gets unlimited credits but we still track usage)
+        if not hasattr(db_user, 'monthly_credits_used'):
+            db_user.monthly_credits_used = 0
+            self.db.db.session.commit()
+    
+    @with_db_context
     def add_credits(self, discord_id: str, amount: int, admin_user: discord.User) -> Tuple[bool, str]:
         """
         Add credits to a user (admin only)
@@ -346,7 +358,7 @@ class SubscriptionCreditService:
             
             if amount <= 0:
                 return False, "❌ Credit amount must be positive."
-            
+                
             # Get or create user
             db_user = self.db.get_or_create_user(discord_id, f"User_{discord_id}")
             
@@ -366,6 +378,7 @@ class SubscriptionCreditService:
             logger.error(f"Error adding credits: {e}")
             return False, f"❌ Error adding credits: {str(e)}"
     
+    @with_db_context
     def set_credits(self, discord_id: str, amount: int, admin_user: discord.User) -> Tuple[bool, str]:
         """
         Set user's available credits to a specific amount (admin only)
@@ -384,7 +397,7 @@ class SubscriptionCreditService:
             
             if amount < 0:
                 return False, "❌ Credit amount cannot be negative."
-            
+                
             # Get or create user
             db_user = self.db.get_or_create_user(discord_id, f"User_{discord_id}")
             
@@ -423,6 +436,7 @@ class SubscriptionCreditService:
             logger.error(f"Error setting credits: {e}")
             return False, f"❌ Error setting credits: {str(e)}"
     
+    @with_db_context
     def get_user_admin_info(self, discord_id: str, admin_user: discord.User) -> Tuple[bool, str]:
         """
         Get detailed user credit information (admin only)
@@ -437,7 +451,7 @@ class SubscriptionCreditService:
         try:
             if not self.is_admin(admin_user):
                 return False, "❌ Access denied. Only admins can view detailed credit info."
-            
+                
             # Get user from database
             db_user = self.db.get_or_create_user(discord_id, f"User_{discord_id}")
             

@@ -127,6 +127,10 @@ class AIImageBot(commands.Bot):
         )
         self.discord_service = DiscordService()
         
+        # Initialize database context manager
+        from services.database_context_manager import init_context_manager
+        init_context_manager(app)
+        
         # Initialize subscription credit service
         from services.database_service import DatabaseService
         from services.subscription_credit_service import SubscriptionCreditService

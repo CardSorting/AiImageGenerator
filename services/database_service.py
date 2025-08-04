@@ -10,6 +10,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, List, Tuple, Any
 from sqlalchemy import and_, or_
 from models import db, User, Session, Image, ProductMockup, UserQuery, RateLimit
+from services.database_context_manager import with_db_context, ensure_db_context
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ class DatabaseService:
     
     # ==================== USER MANAGEMENT ====================
     
+    @with_db_context
     def get_or_create_user(self, discord_id: str, username: str) -> User:
         """
         Get existing user or create new one
@@ -61,6 +63,7 @@ class DatabaseService:
             db.session.rollback()
             raise
     
+    @with_db_context
     def update_user_preferences(self, discord_id: str, preferences: Dict) -> bool:
         """
         Update user preferences
@@ -91,6 +94,7 @@ class DatabaseService:
     
     # ==================== SESSION MANAGEMENT ====================
     
+    @with_db_context
     def create_session(self, discord_id: str, channel_id: str, original_prompt: str) -> Optional[Session]:
         """
         Create a new persistent session
@@ -136,6 +140,7 @@ class DatabaseService:
             db.session.rollback()
             return None
     
+    @with_db_context
     def get_session(self, discord_id: str, channel_id: str) -> Optional[Session]:
         """
         Get active session for user in channel
@@ -172,6 +177,7 @@ class DatabaseService:
             logger.error(f"Error getting session: {e}")
             return None
     
+    @with_db_context
     def update_session(self, session_key: str, **kwargs) -> bool:
         """
         Update session data
@@ -204,6 +210,7 @@ class DatabaseService:
             db.session.rollback()
             return False
     
+    @with_db_context
     def end_session(self, discord_id: str, channel_id: str) -> bool:
         """
         End active session for user in channel
@@ -242,6 +249,7 @@ class DatabaseService:
             db.session.rollback()
             return False
     
+    @with_db_context
     def cleanup_expired_sessions(self) -> int:
         """
         Clean up expired sessions
@@ -280,6 +288,7 @@ class DatabaseService:
     
     # ==================== IMAGE MANAGEMENT ====================
     
+    @with_db_context
     def store_image(self, discord_id: str, session_key: str, prompt: str, 
                    image_bytes: bytes, aspect_ratio: str = "16:9", 
                    metadata: Optional[Dict] = None) -> Optional[Image]:
@@ -345,6 +354,7 @@ class DatabaseService:
             db.session.rollback()
             return None
     
+    @with_db_context
     def get_image(self, image_id: int) -> Optional[Image]:
         """
         Get image by ID
@@ -361,6 +371,7 @@ class DatabaseService:
             logger.error(f"Error getting image {image_id}: {e}")
             return None
     
+    @with_db_context
     def get_user_images(self, discord_id: str, limit: int = 10) -> List[Image]:
         """
         Get recent images for user
@@ -388,6 +399,7 @@ class DatabaseService:
             logger.error(f"Error getting user images: {e}")
             return []
     
+    @with_db_context
     def get_session_images(self, session_key: str) -> List[Image]:
         """
         Get all images for a session
@@ -415,6 +427,7 @@ class DatabaseService:
     
     # ==================== PRODUCT MOCKUP MANAGEMENT ====================
     
+    @with_db_context
     def store_product_mockup(self, original_image_id: int, discord_id: str, 
                            product_type: str, mockup_prompt: str, 
                            mockup_image_bytes: bytes) -> Optional[ProductMockup]:
@@ -464,6 +477,7 @@ class DatabaseService:
     
     # ==================== QUERY TRACKING ====================
     
+    @with_db_context
     def log_user_query(self, discord_id: str, channel_id: str, query_type: str, 
                       query_text: str, response_status: str = 'success', 
                       response_time_ms: Optional[int] = None, 
@@ -511,6 +525,7 @@ class DatabaseService:
     
     # ==================== RATE LIMITING ====================
     
+    @with_db_context
     def check_rate_limit(self, discord_id: str) -> Tuple[bool, int]:
         """
         Check if user is within rate limits
@@ -557,6 +572,7 @@ class DatabaseService:
             logger.error(f"Error checking rate limit: {e}")
             return True, 3  # Default to allowing on error
     
+    @with_db_context
     def increment_rate_limit(self, discord_id: str) -> bool:
         """
         Increment rate limit counter for user
@@ -588,6 +604,7 @@ class DatabaseService:
     
     # ==================== ANALYTICS ====================
     
+    @with_db_context
     def get_user_stats(self, discord_id: str) -> Dict[str, Any]:
         """
         Get user statistics

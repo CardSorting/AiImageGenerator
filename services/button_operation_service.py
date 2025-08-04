@@ -7,8 +7,8 @@ import asyncio
 import logging
 from typing import Optional, Dict, Any, Tuple
 from concurrent.futures import ThreadPoolExecutor
-from main import app
 from services.persistent_session_service import PersistentSessionService
+from services.database_context_manager import with_db_context, db_context
 from utils.rate_limiter import RateLimiter
 
 logger = logging.getLogger(__name__)
@@ -128,19 +128,20 @@ class ButtonOperationService:
             logger.error(f"Error getting session data: {e}")
             return None
     
+    @with_db_context
     def _get_session_data_sync(self, user_id: int, channel_id: int) -> Optional[Tuple[int, bytes, str]]:
-        """Synchronous session data retrieval with Flask context"""
+        """Synchronous session data retrieval with database context"""
         try:
-            with app.app_context():
-                # Use the available method from persistent session service
-                from services.database_service import DatabaseService
-                db_service = DatabaseService()
-                # Get the most recent image for the user
-                user = db_service.get_or_create_user(user_id, "unknown")
-                if user and user.images:
-                    latest_image = user.images[-1]  # Get most recent
-                    return (latest_image.id, latest_image.image_data, latest_image.prompt)
-                return None
+            # Use the available method from persistent session service
+            from services.database_service import DatabaseService
+            db_service = DatabaseService()
+            # Get the most recent image for the user
+            user = db_service.get_or_create_user(str(user_id), "unknown")
+            images = db_service.get_user_images(str(user_id), limit=1)
+            if images:
+                latest_image = images[0]  # Get most recent
+                return (latest_image.id, latest_image.image_data, latest_image.prompt)
+            return None
         except Exception as e:
             logger.error(f"Sync session data error: {e}")
             return None
@@ -167,14 +168,14 @@ class ButtonOperationService:
         except Exception as e:
             logger.error(f"Error logging interaction: {e}")
     
+    @with_db_context
     def _log_interaction_sync(self, user_id: int, channel_id: int, query_type: str, 
                             query_text: str, status: str, error_message: str = None):
-        """Synchronous interaction logging with Flask context"""
+        """Synchronous interaction logging with database context"""
         try:
-            with app.app_context():
-                asyncio.run(self.persistent_session.log_user_interaction(
-                    user_id, channel_id, query_type, query_text, status, error_message=error_message
-                ))
+            asyncio.run(self.persistent_session.log_user_interaction(
+                user_id, channel_id, query_type, query_text, status, error_message=error_message
+            ))
         except Exception as e:
             logger.error(f"Sync interaction logging error: {e}")
     
@@ -211,14 +212,14 @@ class ButtonOperationService:
             logger.error(f"Error storing mockup: {e}")
             return None
     
+    @with_db_context
     def _store_mockup_sync(self, image_id: int, user_id: int, product_type: str, 
                           mockup_prompt: str, mockup_image_bytes: bytes) -> Optional[int]:
-        """Synchronous mockup storage with Flask context"""
+        """Synchronous mockup storage with database context"""
         try:
-            with app.app_context():
-                return asyncio.run(self.persistent_session.store_product_mockup(
-                    image_id, user_id, product_type, mockup_prompt, mockup_image_bytes
-                ))
+            return asyncio.run(self.persistent_session.store_product_mockup(
+                image_id, user_id, product_type, mockup_prompt, mockup_image_bytes
+            ))
         except Exception as e:
             logger.error(f"Sync mockup storage error: {e}")
             return None
