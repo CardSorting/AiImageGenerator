@@ -45,7 +45,7 @@ class PosterFactory(BaseProductFactory):
         product_data["tags"].extend(self._get_poster_tags(enhanced_metadata))
         
         product_data["meta_data"].extend([
-            {"key": "_size", "value": "18x24 inches"},
+            {"key": "_size", "value": "8x10 inches"},
             {"key": "_paper_type", "value": "Premium matte"},
             {"key": "_paper_weight", "value": "200gsm"},
             {"key": "_finish", "value": "Matte"},
@@ -59,7 +59,7 @@ class PosterFactory(BaseProductFactory):
         attributes = [
             {
                 "name": "Size",
-                "options": ["12x16 inches", "18x24 inches", "24x36 inches"],
+                "options": ["8x10 inches"],
                 "variation": True,
                 "visible": True
             },
