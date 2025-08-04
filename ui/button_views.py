@@ -97,7 +97,7 @@ class ProductMockupButtonView(discord.ui.View):
             mockups = await self.image_service.generate_product_mockups(
                 self.image_bytes, self.original_prompt, 
                 interaction.user.display_name, interaction.user.id, 
-                product_category
+                product_category, discord_username=interaction.user.name
             )
             
             if not mockups:

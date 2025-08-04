@@ -208,7 +208,8 @@ class ImageOrchestrationService:
         return await self.editing_service.process_discord_attachments(attachments)
     
     async def generate_product_mockups(self, image_bytes: bytes, original_prompt: str, 
-                                     user_name: str, user_id: int, product_category: str) -> List[Dict]:
+                                     user_name: str, user_id: int, product_category: str, 
+                                     discord_username: REDACTED_SECRET = None) -> List[Dict]:
         """
         Generate product mockups for a specific category using the SOLID-compliant system
         

@@ -28,7 +28,8 @@ class ProductFactory:
                            description: str,
                            tags: List[Dict[str, str]],
                            images_data: Optional[List[Dict[str, Any]]] = None,
-                           enhanced_metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                           enhanced_metadata: Optional[Dict[str, Any]] = None,
+                           discord_username: REDACTED_SECRET = None) -> Dict[str, Any]:
         """
         Create WooCommerce product data structure using extensible factories
         
@@ -53,7 +54,8 @@ class ProductFactory:
             description=description,
             tags=tags,
             images_data=images_data,
-            enhanced_metadata=enhanced_metadata
+            enhanced_metadata=enhanced_metadata,
+            discord_username=discord_username
         )
     
     def get_product_filename(self, product_type: str, sku: str) -> str:

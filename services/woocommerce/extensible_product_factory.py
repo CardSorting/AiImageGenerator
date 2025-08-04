@@ -171,7 +171,8 @@ class ExtensibleProductFactory:
                            description: str,
                            tags: List[Dict[str, str]],
                            images_data: Optional[List[Dict[str, Any]]] = None,
-                           enhanced_metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                           enhanced_metadata: Optional[Dict[str, Any]] = None,
+                           discord_username: REDACTED_SECRET = None) -> Dict[str, Any]:
         """
         Create product data using appropriate specialized factory
         
@@ -204,7 +205,8 @@ class ExtensibleProductFactory:
             description=description,
             tags=tags,
             images_data=images_data,
-            enhanced_metadata=enhanced_metadata
+            enhanced_metadata=enhanced_metadata,
+            discord_username=discord_username
         )
     
     def determine_product_type(self, aspect_ratio: str) -> str:

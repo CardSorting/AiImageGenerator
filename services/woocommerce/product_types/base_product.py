@@ -81,7 +81,8 @@ class BaseProductFactory(ABC):
                            tags: List[Dict[str, str]],
                            images_data: Optional[List[Dict[str, Any]]] = None,
                            enhanced_metadata: Optional[Dict[str, Any]] = None,
-                           precomputed_seo: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                           precomputed_seo: Optional[Dict[str, Any]] = None,
+                           discord_username: REDACTED_SECRET = None) -> Dict[str, Any]:
         """
         Template method for creating product data with SEO optimization
         Common structure with customizable components
@@ -103,7 +104,7 @@ class BaseProductFactory(ABC):
             product_name = seo_content.get("title", self.generate_product_name(prompt, enhanced_metadata))
             logger.info(f"Product name generated: {product_name}")
             
-            product_sku = self.generate_sku(user_name)
+            product_sku = self.generate_sku(user_id, user_name)
             logger.info(f"Product SKU generated: {product_sku}")
             
             short_description = seo_content.get("short_description", self.generate_short_description(prompt))
@@ -115,7 +116,7 @@ class BaseProductFactory(ABC):
             seo_tags = self._merge_seo_tags(tags, seo_content.get("product_tags", []))
             logger.info(f"SEO tags merged: {len(seo_tags)} tags")
             
-            meta_data = self.generate_meta_data(user_id, user_name, prompt, enhanced_metadata or {})
+            meta_data = self.generate_meta_data(user_id, user_name, prompt, enhanced_metadata or {}, discord_username)
             logger.info(f"Meta data generated: {len(meta_data)} items")
             
         except Exception as e:
@@ -302,19 +303,31 @@ class BaseProductFactory(ABC):
             REDACTED_SECRETf"Error generating style-based title: {e}")
             return None
     
-    def generate_sku(self, user_name: str) -> str:
-        """Generate unique SKU for user with timestamp-based uniqueness"""
+    def generate_sku(self, user_id: int, user_name: str) -> str:
+        """
+        Generate unique SKU for user using Discord user ID for stability
+        
+        Args:
+            user_id: Discord user ID (numeric, stable identifier)
+            user_name: Discord display name (for fallback readability)
+        
+        Returns:
+            Unique SKU string
+        """
         config = self.product_configuration
         
-        # Clean username for SKU (remove spaces, special chars)
-        clean_username = ''.join(c for c in user_name if c.isalnum()).upper()[:10]
+        # Primary: Use Discord user ID for stable, unique identification
+        user_id_str = str(user_id)[-8:]  # Last 8 digits of user ID for brevity
+        
+        # Fallback: Clean display name for additional readability (truncated)
+        clean_username = ''.join(c for c in user_name if c.isalnum()).upper()[:6]
         
         # Use timestamp for uniqueness to prevent duplicates across restarts
         import time
         timestamp_suffix = str(int(time.time() * 1000))[-6:]  # Last 6 digits of millisecond timestamp
         
-        # Generate SKU: PREFIX_USERNAME_TIMESTAMP
-        return f"{config.sku_prefix}_{clean_username}_{timestamp_suffix}"
+        # Generate SKU: PREFIX_USERID_USERNAME_TIMESTAMP
+        return f"{config.sku_prefix}_{user_id_str}_{clean_username}_{timestamp_suffix}"
     
     def generate_short_description(self, prompt: str) -> str:
         """Generate short description - can be overridden by subclasses"""
@@ -331,15 +344,32 @@ class BaseProductFactory(ABC):
         )
     
     def generate_meta_data(self, user_id: int, user_name: str, prompt: str, 
-                          enhanced_metadata: Dict[str, Any]) -> List[Dict[str, str]]:
-        """Generate meta data - can be extended by subclasses"""
+                          enhanced_metadata: Dict[str, Any], 
+                          discord_username: REDACTED_SECRET = None) -> List[Dict[str, str]]:
+        """
+        Generate meta data - can be extended by subclasses
+        
+        Args:
+            user_id: Discord user ID (numeric)
+            user_name: Discord display name (nickname)
+            prompt: Original image prompt
+            enhanced_metadata: Enhanced image metadata
+            discord_username: Actual Discord username (@username) if available
+        """
         meta_data = [
             {"key": "_discord_user_id", "value": str(user_id)},
-            {"key": "_discord_user_name", "value": user_name},
+            {"key": "_discord_display_name", "value": user_name},
             {"key": "_original_prompt", "value": prompt},
             {"key": "_creation_date", "value": datetime.now().isoformat()},
             {"key": "_product_type", "value": self.get_product_type_key()}
         ]
+        
+        # Add actual Discord username if available for complete user identification
+        if discord_username:
+            meta_data.append({
+                "key": "_discord_username",
+                "value": discord_username
+            })
         
         # Add enhanced metadata if available
         if enhanced_metadata:
