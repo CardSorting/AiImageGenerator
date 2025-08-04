@@ -193,6 +193,126 @@ bot = AIImageBot()
 
 # UI components are now in ui/button_views.py for better separation of concerns
 
+@bot.tree.command(name="edit", description="Edit an image using FLUX.1 Kontext AI - understands natural language instructions")
+@app_commands.describe(
+    prompt="Describe what you want to change (e.g., 'add a sunset background', 'change outfit to medieval armor')",
+    image="Image to edit (required)",
+    mask="Optional: Not used with FLUX.1 Kontext (context-aware editing)"
+)
+async def edit_image_command(interaction: discord.Interaction, prompt: str, 
+                           image: discord.Attachment, mask: discord.Attachment = None):
+    """Edit an uploaded image using AI"""
+    
+    user_id = interaction.user.id
+    
+    # Check subscription credits first
+    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user)
+    if not can_afford:
+        embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
+        
+        # Add subscription button for free users
+        view = None
+        if "Subscription Required" in credit_message:
+            from ui.subscription_views import SubscriptionButtonView
+            server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
+            view = SubscriptionButtonView(server_invite)
+        
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        return
+    
+    # Check for concurrent requests
+    if not bot.collision_prevention.can_make_request(user_id):
+        embed = bot.discord_service.create_error_embed(
+            "You already have an image request in progress. Please wait for it to complete.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    # Start request tracking
+    bot.collision_prevention.start_request(user_id)
+    
+    # Validate prompt
+    if len(prompt) > 1000:
+        embed = bot.discord_service.create_error_embed(
+            "Your description is too long! Please keep it under 1000 characters.",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
+        return
+    
+    if len(prompt.strip()) < 3:
+        embed = bot.discord_service.create_error_embed(
+            "Please provide a more detailed description (at least 3 characters).",
+            is_user_error=True
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
+        return
+    
+    # Defer response since image processing takes time
+    await interaction.response.defer()
+    
+    try:
+        # Process primary image
+        attachments_to_process = [image]
+        if mask:
+            attachments_to_process.append(mask)
+        
+        processed_images, error = await bot.image_service.process_attachments(attachments_to_process)
+        
+        if error:
+            embed = bot.discord_service.create_error_embed(error)
+            await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
+            return
+        
+        # Separate primary image and mask
+        primary_image = processed_images[0]
+        mask_file_id = processed_images[1]['file_id'] if len(processed_images) > 1 else None
+        
+        # Edit the image
+        image_bytes, metadata, _ = await bot.image_service.edit_image_with_reference(
+            user_id, interaction.channel_id, prompt, [primary_image], mask_file_id
+        )
+        
+        if not image_bytes:
+            embed = bot.discord_service.create_error_embed(
+                "Failed to edit your image. Please try again in a moment."
+            )
+            await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
+            return
+        
+        # Create Discord file and embed with remix button
+        from io import BytesIO
+        file = discord.File(fp=BytesIO(image_bytes), filename="edited_image.png")
+        embed = bot.discord_service.create_edited_image_embed(prompt, metadata, interaction.user)
+        
+        # Add remix button for community interaction (if available)
+        # view = ImageEditButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.collision_prevention)
+        
+        await interaction.followup.send(embed=embed, file=file)
+        
+        # Deduct credits for successful edit
+        bot.credit_service.deduct_credits(str(user_id), interaction.user)
+        
+        # Complete request tracking
+        bot.collision_prevention.complete_request(user_id)
+        
+        logger.info(f"Successfully edited reference image for user {interaction.user.name}")
+        
+    except Exception as e:
+        # Complete request tracking even on error
+        bot.collision_prevention.complete_request(user_id)
+        
+        logger.error(f"Error in edit image command: {e}")
+        embed = bot.discord_service.create_error_embed(
+            "An unexpected error occurred while editing your image."
+        )
+        await interaction.followup.send(embed=embed)
+
 
 
 @bot.tree.command(name="credits", description="Check your subscription and credit status")
