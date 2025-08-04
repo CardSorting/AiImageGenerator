@@ -193,126 +193,6 @@ bot = AIImageBot()
 
 # UI components are now in ui/button_views.py for better separation of concerns
 
-@bot.tree.command(name="edit", description="Edit an image using FLUX.1 Kontext AI - understands natural language instructions")
-@app_commands.describe(
-    prompt="Describe what you want to change (e.g., 'add a sunset background', 'change outfit to medieval armor')",
-    image="Image to edit (required)",
-    mask="Optional: Not used with FLUX.1 Kontext (context-aware editing)"
-)
-async def edit_image_command(interaction: discord.Interaction, prompt: str, 
-                           image: discord.Attachment, mask: discord.Attachment = None):
-    """Edit an uploaded image using AI"""
-    
-    user_id = interaction.user.id
-    
-    # Check subscription credits first
-    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user)
-    if not can_afford:
-        embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
-        
-        # Add subscription button for free users
-        view = None
-        if "Subscription Required" in credit_message:
-            from ui.subscription_views import SubscriptionButtonView
-            server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
-            view = SubscriptionButtonView(server_invite)
-        
-        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
-        return
-    
-    # Check for concurrent requests
-    if not bot.collision_prevention.can_make_request(user_id):
-        embed = bot.discord_service.create_error_embed(
-            "You already have an image request in progress. Please wait for it to complete.",
-            is_user_error=True
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        return
-    
-    # Start request tracking
-    bot.collision_prevention.start_request(user_id)
-    
-    # Validate prompt
-    if len(prompt) > 1000:
-        embed = bot.discord_service.create_error_embed(
-            "Your description is too long! Please keep it under 1000 characters.",
-            is_user_error=True
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        bot.collision_prevention.complete_request(user_id)
-        return
-    
-    if len(prompt.strip()) < 3:
-        embed = bot.discord_service.create_error_embed(
-            "Please provide a more detailed description (at least 3 characters).",
-            is_user_error=True
-        )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        bot.collision_prevention.complete_request(user_id)
-        return
-    
-    # Defer response since image processing takes time
-    await interaction.response.defer()
-    
-    try:
-        # Process primary image
-        attachments_to_process = [image]
-        if mask:
-            attachments_to_process.append(mask)
-        
-        processed_images, error = await bot.image_service.process_attachments(attachments_to_process)
-        
-        if error:
-            embed = bot.discord_service.create_error_embed(error)
-            await interaction.followup.send(embed=embed)
-            bot.collision_prevention.complete_request(user_id)
-            return
-        
-        # Separate primary image and mask
-        primary_image = processed_images[0]
-        mask_file_id = processed_images[1]['file_id'] if len(processed_images) > 1 else None
-        
-        # Edit the image
-        image_bytes, metadata, _ = await bot.image_service.edit_image_with_reference(
-            user_id, interaction.channel_id, prompt, [primary_image], mask_file_id
-        )
-        
-        if not image_bytes:
-            embed = bot.discord_service.create_error_embed(
-                "Failed to edit your image. Please try again in a moment."
-            )
-            await interaction.followup.send(embed=embed)
-            bot.collision_prevention.complete_request(user_id)
-            return
-        
-        # Create Discord file and embed with remix button
-        from io import BytesIO
-        file = discord.File(fp=BytesIO(image_bytes), filename="edited_image.png")
-        embed = bot.discord_service.create_edited_image_embed(prompt, metadata, interaction.user)
-        
-        # Add remix button for community interaction (if available)
-        # view = ImageEditButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.collision_prevention)
-        
-        await interaction.followup.send(embed=embed, file=file)
-        
-        # Deduct credits for successful edit
-        bot.credit_service.deduct_credits(str(user_id), interaction.user)
-        
-        # Complete request tracking
-        bot.collision_prevention.complete_request(user_id)
-        
-        logger.info(f"Successfully edited reference image for user {interaction.user.name}")
-        
-    except Exception as e:
-        # Complete request tracking even on error
-        bot.collision_prevention.complete_request(user_id)
-        
-        logger.error(f"Error in edit image command: {e}")
-        embed = bot.discord_service.create_error_embed(
-            "An unexpected error occurred while editing your image."
-        )
-        await interaction.followup.send(embed=embed)
-
 
 
 @bot.tree.command(name="credits", description="Check your subscription and credit status")
@@ -337,13 +217,13 @@ async def subscribe_command(interaction: discord.Interaction):
         name="💎 Subscription Tiers",
         value=(
             "**Supporter** - $4/month\n"
-            "• 27 monthly credits\n"
+            "• 40 monthly credits\n"
             "• Access to all image generation features\n\n"
             "**Supporter+** - $5/month\n"
-            "• 33 monthly credits\n"
+            "• 50 monthly credits\n"
             "• All Supporter benefits\n\n"
             "**Super Supporter** - $10/month\n"
-            "• 67 monthly credits\n"
+            "• 100 monthly credits\n"
             "• Premium support access"
         ),
         inline=False
@@ -365,13 +245,135 @@ async def subscribe_command(interaction: discord.Interaction):
         value=(
             "• Each image generation costs **1 credit**\n"
             "• Credits reset on the **1st of each month**\n"
-            "• Based on $0.15 per generation cost\n"
+            "• Based on $0.10 per generation cost\n"
             "• No rollover - use them or lose them!"
         ),
         inline=False
     )
     
     embed.set_footer(text="🐝 Join the hive and start creating amazing art!")
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+@bot.tree.command(name="add-credits", description="[ADMIN] Add credits to a user")
+@app_commands.describe(
+    user="The user to add credits to",
+    amount="Number of credits to add"
+)
+async def add_credits_command(interaction: discord.Interaction, user: discord.User, amount: int):
+    """Add credits to a user (admin only)"""
+    success, message = bot.credit_service.add_credits(str(user.id), amount, interaction.user)
+    
+    if success:
+        embed = discord.Embed(
+            title="✅ Credits Added",
+            description=message,
+            color=0x00ff00
+        )
+    else:
+        embed = discord.Embed(
+            title="❌ Error",
+            description=message,
+            color=0xff0000
+        )
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+@bot.tree.command(name="set-credits", description="[ADMIN] Set a user's available credits")
+@app_commands.describe(
+    user="The user to set credits for",
+    amount="Number of credits to set"
+)
+async def set_credits_command(interaction: discord.Interaction, user: discord.User, amount: int):
+    """Set a user's available credits (admin only)"""
+    success, message = bot.credit_service.set_credits(str(user.id), amount, interaction.user)
+    
+    if success:
+        embed = discord.Embed(
+            title="✅ Credits Set",
+            description=message,
+            color=0x00ff00
+        )
+    else:
+        embed = discord.Embed(
+            title="❌ Error",
+            description=message,
+            color=0xff0000
+        )
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+@bot.tree.command(name="check-user", description="[ADMIN] Check a user's detailed credit information")
+@app_commands.describe(user="The user to check")
+async def check_user_command(interaction: discord.Interaction, user: discord.User):
+    """Check detailed user credit information (admin only)"""
+    success, info = bot.credit_service.get_user_admin_info(str(user.id), interaction.user)
+    
+    if success:
+        embed = discord.Embed(
+            title="👤 User Credit Information",
+            description=info,
+            color=0x0099ff
+        )
+        embed.set_thumbnail(url=user.avatar.url if user.avatar else user.default_avatar.url)
+    else:
+        embed = discord.Embed(
+            title="❌ Error",
+            description=info,
+            color=0xff0000
+        )
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+@bot.tree.command(name="admin-help", description="[ADMIN] Show admin commands")
+async def admin_help_command(interaction: discord.Interaction):
+    """Display admin help information"""
+    if not bot.credit_service.is_admin(interaction.user):
+        embed = discord.Embed(
+            title="❌ Access Denied",
+            description="Only admins can view admin commands.",
+            color=0xff0000
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return
+    
+    embed = discord.Embed(
+        title="🔧 Admin Commands",
+        description="Credit management commands for administrators",
+        color=0xff6600
+    )
+    
+    embed.add_field(
+        name="💳 Credit Management",
+        value=(
+            "**`/add-credits @user amount`** - Add credits to a user\n"
+            "**`/set-credits @user amount`** - Set user's available credits\n"
+            "**`/check-user @user`** - View detailed user credit info"
+        ),
+        inline=False
+    )
+    
+    embed.add_field(
+        name="ℹ️ Usage Examples",
+        value=(
+            "`/add-credits @john 25` - Add 25 credits to john\n"
+            "`/set-credits @jane 100` - Set jane's credits to 100\n"
+            "`/check-user @mike` - View mike's credit details"
+        ),
+        inline=False
+    )
+    
+    embed.add_field(
+        name="🔐 Security",
+        value="These commands are restricted to admin user: **oleegg**",
+        inline=False
+    )
+    
+    embed.set_footer(text="🐝 Admin access - use responsibly!")
     
     await interaction.response.send_message(embed=embed, ephemeral=True)
 

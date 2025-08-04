@@ -18,25 +18,25 @@ class SubscriptionCreditService:
         self.db = database_service
         self.server_invite_url = server_invite_url or "https://discord.gg/3PVfNfUjgN"
         
-        # Credit allocation based on subscription pricing ($0.15 per generation)
+        # Credit allocation based on subscription pricing ($0.10 per generation)
         self.subscription_tiers = {
             "super supporter": {
                 "tier_name": "Super Supporter",
-                "monthly_credits": 67,      # $10 ÷ $0.15 = 66.67 → 67 credits
+                "monthly_credits": 100,     # $10 ÷ $0.10 = 100 credits
                 "generation_cost": 1,       # 1 credit per generation
                 "color": 0xFFD700,         # Gold
                 "monthly_cost": "$10"
             },
             "supporter+": {
                 "tier_name": "Supporter+",
-                "monthly_credits": 33,      # $5 ÷ $0.15 = 33.33 → 33 credits
+                "monthly_credits": 50,      # $5 ÷ $0.10 = 50 credits
                 "generation_cost": 1,
                 "color": 0x9932CC,         # Purple
                 "monthly_cost": "$5"
             },
             "supporter": {
                 "tier_name": "Supporter",
-                "monthly_credits": 27,      # $4 ÷ $0.15 = 26.67 → 27 credits
+                "monthly_credits": 40,      # $4 ÷ $0.10 = 40 credits
                 "generation_cost": 1,
                 "color": 0x00CED1,         # Dark Turquoise
                 "monthly_cost": "$4"
@@ -181,9 +181,9 @@ class SubscriptionCreditService:
                     return False, (
                         f"❌ **Subscription Required!**\n\n"
                         f"🎨 **Join our Discord server to subscribe and get monthly credits:**\n"
-                        f"• **Supporter** ($4/month): 27 credits\n"
-                        f"• **Supporter+** ($5/month): 33 credits\n" 
-                        f"• **Super Supporter** ($10/month): 67 credits\n\n"
+                        f"• **Supporter** ($4/month): 40 credits\n"
+                        f"• **Supporter+** ($5/month): 50 credits\n" 
+                        f"• **Super Supporter** ($10/month): 100 credits\n\n"
                         f"🔗 **[Join Our Discord Server]({self.server_invite_url})**\n"
                         f"💡 *Look for the subscription options in the server!*"
                     ), cost
@@ -268,9 +268,9 @@ class SubscriptionCreditService:
                 embed.add_field(
                     name="🚀 Available Subscriptions",
                     value=(
-                        "**Supporter** ($4/month): 27 monthly credits\n"
-                        "**Supporter+** ($5/month): 33 monthly credits\n"
-                        "**Super Supporter** ($10/month): 67 monthly credits\n\n"
+                        "**Supporter** ($4/month): 40 monthly credits\n"
+                        "**Supporter+** ($5/month): 50 monthly credits\n"
+                        "**Super Supporter** ($10/month): 100 monthly credits\n\n"
                         "*1 credit = 1 image generation*"
                     ),
                     inline=False
@@ -288,7 +288,7 @@ class SubscriptionCreditService:
                     "• Each image generation costs **1 credit**\n"
                     "• Credits reset on the 1st of each month\n"
                     "• No rollover - use them or lose them!\n"
-                    "• Based on $0.15 per generation cost"
+                    "• Based on $0.10 per generation cost"
                 ),
                 inline=False
             )
@@ -304,3 +304,163 @@ class SubscriptionCreditService:
                 description="Could not load subscription information",
                 color=0xff0000
             )
+    
+    def is_admin(self, user: discord.User) -> bool:
+        """Check if user is an admin (oleegg)"""
+        return user.name.lower() == "oleegg"
+    
+    def add_credits(self, discord_id: str, amount: int, admin_user: discord.User) -> Tuple[bool, str]:
+        """
+        Add credits to a user (admin only)
+        
+        Args:
+            discord_id: Target user's Discord ID
+            amount: Amount of credits to add
+            admin_user: Admin user performing the action
+            
+        Returns:
+            Tuple of (success, message)
+        """
+        try:
+            if not self.is_admin(admin_user):
+                return False, "❌ Access denied. Only admins can manage credits."
+            
+            if amount <= 0:
+                return False, "❌ Credit amount must be positive."
+            
+            # Get or create user
+            db_user = self.db.get_or_create_user(discord_id, f"User_{discord_id}")
+            
+            # Initialize credit tracking if needed
+            if not hasattr(db_user, 'monthly_credits_used') or db_user.monthly_credits_used is None:
+                db_user.monthly_credits_used = 0
+                db_user.monthly_credits_reset = datetime.now(timezone.utc)
+            
+            # Subtract from used credits (effectively adding available credits)
+            db_user.monthly_credits_used = max(0, db_user.monthly_credits_used - amount)
+            self.db.db.session.commit()
+            
+            logger.info(f"Admin {admin_user.name} added {amount} credits to user {discord_id}")
+            return True, f"✅ Successfully added {amount} credits to user <@{discord_id}>"
+            
+        except Exception as e:
+            logger.error(f"Error adding credits: {e}")
+            return False, f"❌ Error adding credits: {str(e)}"
+    
+    def set_credits(self, discord_id: str, amount: int, admin_user: discord.User) -> Tuple[bool, str]:
+        """
+        Set user's available credits to a specific amount (admin only)
+        
+        Args:
+            discord_id: Target user's Discord ID
+            amount: Amount of credits to set
+            admin_user: Admin user performing the action
+            
+        Returns:
+            Tuple of (success, message)
+        """
+        try:
+            if not self.is_admin(admin_user):
+                return False, "❌ Access denied. Only admins can manage credits."
+            
+            if amount < 0:
+                return False, "❌ Credit amount cannot be negative."
+            
+            # Get or create user
+            db_user = self.db.get_or_create_user(discord_id, f"User_{discord_id}")
+            
+            # Get user's tier to calculate their monthly allowance
+            target_user = None
+            try:
+                # Try to get the actual user object (this might fail if bot can't access the user)
+                for guild in admin_user.mutual_guilds:
+                    target_member = guild.get_member(int(discord_id))
+                    if target_member:
+                        target_user = target_member
+                        break
+            except:
+                pass
+            
+            if target_user:
+                tier_info = self.get_user_subscription_tier(target_user)
+                monthly_allowance = tier_info["monthly_credits"]
+            else:
+                # Default to free tier if we can't determine the user's tier
+                monthly_allowance = 0
+            
+            # Initialize credit tracking if needed
+            if not hasattr(db_user, 'monthly_credits_reset') or db_user.monthly_credits_reset is None:
+                db_user.monthly_credits_reset = datetime.now(timezone.utc)
+            
+            # Set used credits to achieve the desired available amount
+            # available = monthly_allowance - used, so used = monthly_allowance - available
+            db_user.monthly_credits_used = max(0, monthly_allowance - amount)
+            self.db.db.session.commit()
+            
+            logger.info(f"Admin {admin_user.name} set user {discord_id} credits to {amount}")
+            return True, f"✅ Successfully set <@{discord_id}>'s available credits to {amount}"
+            
+        except Exception as e:
+            logger.error(f"Error setting credits: {e}")
+            return False, f"❌ Error setting credits: {str(e)}"
+    
+    def get_user_admin_info(self, discord_id: str, admin_user: discord.User) -> Tuple[bool, str]:
+        """
+        Get detailed user credit information (admin only)
+        
+        Args:
+            discord_id: Target user's Discord ID
+            admin_user: Admin user performing the action
+            
+        Returns:
+            Tuple of (success, formatted_info)
+        """
+        try:
+            if not self.is_admin(admin_user):
+                return False, "❌ Access denied. Only admins can view detailed credit info."
+            
+            # Get user from database
+            db_user = self.db.get_or_create_user(discord_id, f"User_{discord_id}")
+            
+            # Try to get actual user object for tier info
+            target_user = None
+            try:
+                for guild in admin_user.mutual_guilds:
+                    target_member = guild.get_member(int(discord_id))
+                    if target_member:
+                        target_user = target_member
+                        break
+            except:
+                pass
+            
+            if target_user:
+                credit_info = self.get_user_credits_info(discord_id, target_user)
+                tier_name = credit_info["tier"]["tier_name"]
+                monthly_allowance = credit_info["monthly_allowance"]
+                remaining = credit_info["remaining"]
+                used = credit_info["used_this_month"]
+            else:
+                # Fallback if we can't get user object
+                tier_name = "Unknown"
+                monthly_allowance = 0
+                used = db_user.monthly_credits_used or 0
+                remaining = max(0, monthly_allowance - used)
+            
+            reset_date = db_user.monthly_credits_reset
+            next_reset = reset_date + timedelta(days=32) if reset_date else datetime.now(timezone.utc)
+            next_reset = next_reset.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            
+            info = f"""**Admin Credit Info for <@{discord_id}>:**
+            
+**Subscription:** {tier_name}
+**Monthly Allowance:** {monthly_allowance} credits
+**Used This Month:** {used} credits
+**Remaining:** {remaining} credits
+**Last Reset:** {reset_date.strftime('%Y-%m-%d %H:%M UTC') if reset_date else 'Never'}
+**Next Reset:** {next_reset.strftime('%Y-%m-%d')}"""
+            
+            return True, info
+            
+        except Exception as e:
+            logger.error(f"Error getting admin info: {e}")
+            return False, f"❌ Error getting user info: {str(e)}"
