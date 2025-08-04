@@ -8,19 +8,7 @@ from .product_types.base_product import BaseProductFactory
 from .product_types.playmat_factory import PlaymatFactory
 from .product_types.atc_factory import ATCFactory
 from .product_types.shirt_factory import ShirtFactory
-from .product_types.hoodie_factory import HoodieFactory
-from .product_types.phone_case_factory import PhoneCaseFactory
-from .product_types.notebook_factory import NotebookFactory
-from .product_types.mug_factory import MugFactory
-from .product_types.pinback_button_factory import PinbackButtonFactory
-from .product_types.sweatshirt_factory import SweatshirtFactory
 from .product_types.sticker_factory import StickerFactory
-from .product_types.business_card_factory import BusinessCardFactory
-from .product_types.instant_film_factory import InstantFilmFactory
-from .product_types.magnet_factory import MagnetFactory
-from .product_types.poster_factory import PosterFactory
-from .product_types.tote_bag_factory import ToteBagFactory
-from .product_types.coasters_factory import CoastersFactory
 
 logger = logging.getLogger(__name__)
 
@@ -39,101 +27,50 @@ class ExtensibleProductFactory:
         self._register_default_factories()
     
     def _register_default_factories(self):
-        """Register default product factory implementations"""
-        # Register gaming/art factories
+        """Register core product factory implementations (focused scope)"""
+        # Register core product types only
         playmat_factory = PlaymatFactory()
         self.register_product_factory("playmat", playmat_factory)
         
         atc_factory = ATCFactory()
         self.register_product_factory("atc", atc_factory)
         
-        # Register apparel factories
         shirt_factory = ShirtFactory()
         self.register_product_factory("shirt", shirt_factory)
         
-        hoodie_factory = HoodieFactory()
-        self.register_product_factory("hoodie", hoodie_factory)
-        
-        sweatshirt_factory = SweatshirtFactory()
-        self.register_product_factory("sweatshirt", sweatshirt_factory)
-        
-        # Register accessory factories
-        phone_case_factory = PhoneCaseFactory()
-        self.register_product_factory("phone_case", phone_case_factory)
-        
-        pinback_button_factory = PinbackButtonFactory()
-        self.register_product_factory("pinback_button", pinback_button_factory)
-        
-        # Register stationery/office factories
-        notebook_factory = NotebookFactory()
-        self.register_product_factory("notebook", notebook_factory)
-        
-        mug_factory = MugFactory()
-        self.register_product_factory("mug", mug_factory)
-        
-        # Register specialty product factories
         sticker_factory = StickerFactory()
         self.register_product_factory("sticker", sticker_factory)
         
-        business_card_factory = BusinessCardFactory()
-        self.register_product_factory("business_card", business_card_factory)
-        
-        instant_film_factory = InstantFilmFactory()
-        self.register_product_factory("instant_film", instant_film_factory)
-        
-        # Register new product factories
-        magnet_factory = MagnetFactory()
-        self.register_product_factory("magnet", magnet_factory)
-        
-        poster_factory = PosterFactory()
-        self.register_product_factory("poster", poster_factory)
-        
-        tote_bag_factory = ToteBagFactory()
-        self.register_product_factory("tote_bag", tote_bag_factory)
-        
-        coasters_factory = CoastersFactory()
-        self.register_product_factory("coasters", coasters_factory)
-        
-        # Set up comprehensive aspect ratio mappings for better product segregation
+        # Set up focused aspect ratio mappings for core product types
         self._aspect_ratio_mappings = {
-            "16:9": "playmat",
-            "1:1": "shirt",  # Default square to shirt for product mockups
-            "9:16": "atc",   # Portrait images for Artist Trading Cards
-            "4:3": "notebook",  # Classic ratio for notebooks
-            "3:4": "atc"     # Portrait variation for ATCs
+            "16:9": "playmat",  # Widescreen for gaming playmats
+            "1:1": "shirt",     # Square for apparel/shirts
+            "9:16": "atc",      # Portrait for Artist Trading Cards
+            "4:3": "sticker",   # Classic ratio for stickers
+            "3:4": "atc"        # Portrait variation for ATCs
         }
         
-        # Enhanced aspect ratio to multiple products mapping
+        # Enhanced aspect ratio to multiple products mapping (focused)
         self._aspect_ratio_product_groups = {
-            "16:9": ["playmat", "business_card", "sticker", "poster", "mug"],  # Widescreen products
-            "1:1": ["shirt", "hoodie", "sweatshirt", "pinback_button", "magnet", "coasters", "tote_bag"],  # Square products
-            "9:16": ["atc", "phone_case", "instant_film"],  # Portrait products - ATC gets priority
-            "4:3": ["notebook", "poster"],  # Classic products
-            "3:4": ["atc", "instant_film"]  # Portrait variation - ATC gets priority
+            "16:9": ["playmat", "sticker"],        # Widescreen products
+            "1:1": ["shirt", "sticker"],           # Square products
+            "9:16": ["atc"],                       # Portrait products - ATC priority
+            "4:3": ["sticker", "playmat"],         # Classic products
+            "3:4": ["atc"]                         # Portrait variation - ATC priority
         }
         
-        # Set up category aliases for button mappings
+        # Set up category aliases for button mappings (focused)
         self._category_aliases = {
-            "phone_case": "phone_case",
-            "pin": "pinback_button",
-            "notebook": "notebook",
-            "mug": "mug",
             "shirt": "shirt",
-            "hoodie": "hoodie",
             "sticker": "sticker",
-            "business_card": "business_card",
-            "instant_film": "instant_film",
-            "magnet": "magnet",
-            "poster": "poster",
-            "tote_bag": "tote_bag",
-            "coasters": "coasters",
-            "atc": "atc",           # Artist Trading Card direct mapping
+            "atc": "atc",
+            "playmat": "playmat",
             "trading_card": "atc",  # Alternative name for ATC
-            "card": "atc"          # Short name for ATC
+            "card": "atc"           # Short name for ATC
         }
         
-        logger.info("Registered 16 product factories: playmat, atc, shirt, hoodie, sweatshirt, phone_case, pinback_button, notebook, mug, sticker, business_card, instant_film, magnet, poster, tote_bag, coasters")
-        logger.info(f"ATC aspect ratio mappings: 9:16 -> atc, 3:4 -> atc")
+        logger.info("Registered 4 core product factories: playmat, atc, shirt, sticker")
+        logger.info(f"Core aspect ratio mappings: 16:9->playmat, 1:1->shirt, 9:16->atc, 4:3->sticker, 3:4->atc")
     
     def register_product_factory(self, product_type: str, factory: BaseProductFactory):
         """

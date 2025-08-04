@@ -168,18 +168,10 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         """Add product buttons based on compatible products for this aspect ratio"""
         # Product button configurations with display names and styles
         product_configs = {
-            "playmat": {"label": "Gaming Playmat", "style": discord.ButtonStyle.primary, "emoji": "🎮"},
+            "playmat": {"label": "Gaming Playmat", "style": discord.ButtonStyle.primary, "emoji": "🎲"},
             "shirt": {"label": "T-Shirt", "style": discord.ButtonStyle.primary, "emoji": "👕"},
-            "hoodie": {"label": "Hoodie", "style": discord.ButtonStyle.primary, "emoji": "🧥"},
-            "sweatshirt": {"label": "Sweatshirt", "style": discord.ButtonStyle.secondary, "emoji": "👔"},
-            "mug": {"label": "Coffee Mug", "style": discord.ButtonStyle.secondary, "emoji": "☕"},
-            "phone_case": {"label": "Phone Case", "style": discord.ButtonStyle.secondary, "emoji": "📱"},
-            "pinback_button": {"label": "Button Pin", "style": discord.ButtonStyle.secondary, "emoji": "📌"},
-            "notebook": {"label": "Notebook", "style": discord.ButtonStyle.secondary, "emoji": "📓"},
             "sticker": {"label": "Sticker", "style": discord.ButtonStyle.secondary, "emoji": "🏷️"},
-            "business_card": {"label": "Business Card", "style": discord.ButtonStyle.secondary, "emoji": "💼"},
-            "instant_film": {"label": "Instant Film", "style": discord.ButtonStyle.secondary, "emoji": "📸"},
-            "atc": {"label": "Trading Card", "style": discord.ButtonStyle.success, "emoji": "🃏"}
+            "atc": {"label": "Trading Card", "style": discord.ButtonStyle.success, "emoji": "🎨"}
         }
         
         # Add buttons only for compatible products

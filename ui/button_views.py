@@ -17,56 +17,26 @@ class ProductMockupButtonView(discord.ui.View):
         self.image_bytes = image_bytes
     
     # ═══ MOBILE-OPTIMIZED LAYOUT ═══
-    # Row 0: Most Popular Products (2 primary buttons for prominence)
+    # Row 0: Core Product Types (primary emphasis)
     @discord.ui.button(label="👕 T-Shirt", style=discord.ButtonStyle.primary, row=0)
     async def shirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "shirt", "T-Shirt")
     
-    @discord.ui.button(label="🧥 Hoodie", style=discord.ButtonStyle.primary, row=0)
-    async def hoodie_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "hoodie", "Hoodie")
-    
-    # Row 1: Secondary Apparel + Tech (2 buttons for balance)
-    @discord.ui.button(label="👔 Sweatshirt", style=discord.ButtonStyle.secondary, row=1)
-    async def sweatshirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "sweatshirt", "Sweatshirt")
-    
-    @discord.ui.button(label="📱 Phone Case", style=discord.ButtonStyle.secondary, row=1)
-    async def phone_case_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "phone_case", "Phone Case")
-    
-    # Row 2: Accessories (2 compact buttons per row for mobile readability)
-    @discord.ui.button(label="📌 Pin", style=discord.ButtonStyle.secondary, row=2)
-    async def pin_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "pinback_button", "Pin Button")
-    
-    @discord.ui.button(label="🏷️ Sticker", style=discord.ButtonStyle.secondary, row=2)
+    @discord.ui.button(label="🏷️ Sticker", style=discord.ButtonStyle.primary, row=0)
     async def sticker_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_mockup_button(interaction, "sticker", "Sticker Pack")
     
-    # Row 3: Home & Office + Professional (4 buttons efficiently packed within Discord's 5-button row limit)
-    @discord.ui.button(label="📓 Notebook", style=discord.ButtonStyle.secondary, row=3)
-    async def notebook_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "notebook", "Notebook")
+    # Row 1: Gaming & Specialty Products
+    @discord.ui.button(label="🎲 Playmat", style=discord.ButtonStyle.secondary, row=1)
+    async def playmat_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "playmat", "Gaming Playmat")
     
-    @discord.ui.button(label="☕ Mug", style=discord.ButtonStyle.secondary, row=3)
-    async def mug_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "mug", "Coffee Mug")
+    @discord.ui.button(label="🎨 Trading Card", style=discord.ButtonStyle.success, row=1)
+    async def atc_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_mockup_button(interaction, "atc", "Artist Trading Card")
     
-    @discord.ui.button(label="💼 Card", style=discord.ButtonStyle.secondary, row=3)
-    async def business_card_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "business_card", "Business Card")
-    
-    @discord.ui.button(label="📸 Print", style=discord.ButtonStyle.secondary, row=3)
-    async def instant_film_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_mockup_button(interaction, "instant_film", "Instant Print")
-    
-    # Row 4: Special Actions (distinct colors, maximum row limit)
-    @discord.ui.button(label="🎨 Trading Card", style=discord.ButtonStyle.success, row=4)
-    async def tall_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_aspect_ratio_button(interaction, "9:16", "Trading Card")
-    
-    @discord.ui.button(label="✨ Remix Art", style=discord.ButtonStyle.danger, row=4)
+    # Row 2: Special Actions
+    @discord.ui.button(label="✨ Remix Art", style=discord.ButtonStyle.danger, row=2)
     async def remix_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Allow any user to remix this image with their own prompt"""
         await self._handle_remix_button(interaction)
@@ -170,18 +140,12 @@ class ProductMockupButtonView(discord.ui.View):
             await interaction.followup.send(embed=embed)
     
     def _get_category_description(self, product_category: str) -> str:
-        """Get compact mobile-friendly category description"""
+        """Get compact mobile-friendly category description for core products"""
         category_map = {
-            "shirt": "Popular",
-            "hoodie": "Popular", 
-            "sweatshirt": "Apparel",
-            "phone_case": "Tech",
-            "pinback_button": "Accessory",
+            "shirt": "Apparel",
             "sticker": "Collectible",
-            "notebook": "Office",
-            "mug": "Home",
-            "business_card": "Professional",
-            "instant_film": "Print"
+            "playmat": "Gaming",
+            "atc": "Trading Card"
         }
         return category_map.get(product_category, "Custom")
     

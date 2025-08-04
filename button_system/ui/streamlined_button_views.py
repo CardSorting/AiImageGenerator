@@ -120,110 +120,22 @@ class StreamlinedProductMockupButtonView(discord.ui.View):
             except:
                 pass
 
-    # Row 0: Popular Products (2 buttons)
+    # Row 0: Core Products (2 buttons)
     @discord.ui.button(label="👕 T-Shirt", style=discord.ButtonStyle.primary, row=0)
     async def shirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_button_click(interaction, "shirt", "T-Shirt Product")
 
-    @discord.ui.button(label="🧥 Hoodie", style=discord.ButtonStyle.primary, row=0)
-    async def hoodie_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_button_click(interaction, "hoodie", "Hoodie Product")
-
-    # Row 1: Secondary Apparel & Tech (2 buttons)
-    @discord.ui.button(label="👤 Sweatshirt", style=discord.ButtonStyle.secondary, row=1)
-    async def sweatshirt_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_button_click(interaction, "sweatshirt", "Sweatshirt Product")
-
-    @discord.ui.button(label="📱 Phone Case", style=discord.ButtonStyle.secondary, row=1)
-    async def phone_case_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_button_click(interaction, "phone_case", "Phone Case")
-
-    # Row 2: Accessories (2 buttons)
-    @discord.ui.button(label="📓 Notebook", style=discord.ButtonStyle.secondary, row=2)
-    async def notebook_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_button_click(interaction, "notebook", "Notebook Product")
-
-    @discord.ui.button(label="☕ Mug", style=discord.ButtonStyle.secondary, row=2)
-    async def mug_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_button_click(interaction, "mug", "Coffee Mug")
-
-    # Row 3: Home & Professional (3 buttons)
-    @discord.ui.button(label="📌 Pin", style=discord.ButtonStyle.secondary, row=3)
-    async def pin_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_button_click(interaction, "pinback_button", "Button Pin")
-
-    @discord.ui.button(label="🏷️ Sticker", style=discord.ButtonStyle.secondary, row=3)
+    @discord.ui.button(label="🏷️ Sticker", style=discord.ButtonStyle.primary, row=0)
     async def sticker_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         await self._handle_button_click(interaction, "sticker", "Sticker Product")
 
-    @discord.ui.button(label="💼 Business Card", style=discord.ButtonStyle.secondary, row=3)
-    async def business_card_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_button_click(interaction, "business_card", "Business Card")
+    # Row 1: Gaming & Specialty (2 buttons)
+    @discord.ui.button(label="🎲 Playmat", style=discord.ButtonStyle.secondary, row=1)
+    async def playmat_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._handle_button_click(interaction, "playmat", "Gaming Playmat")
 
-    # Row 4: Special Actions (3 buttons)
-    @discord.ui.button(label="📸 Instant Film", style=discord.ButtonStyle.secondary, row=4)
-    async def instant_film_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._handle_button_click(interaction, "instant_film", "Instant Film")
-        
-    @discord.ui.button(label="🎴 Trading Card", style=discord.ButtonStyle.success, row=4)
+    @discord.ui.button(label="🎨 Trading Card", style=discord.ButtonStyle.success, row=1)
     async def trading_card_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        """Generate a 9:16 aspect ratio image for Artist Trading Cards"""
-        try:
-            if interaction.user.id != self.original_user_id:
-                await interaction.response.send_message(
-                    "⚠️ Only the user who generated this image can create trading cards.",
-                    ephemeral=True
-                )
-                return
-                
-            await interaction.response.send_message(
-                "🎴 Creating Artist Trading Card (9:16 aspect ratio)...",
-                ephemeral=True
-            )
-            
-            # Use tall aspect ratio for trading cards
-            result = await self.operation_manager.execute_button_operation(
-                user_id=interaction.user.id,
-                username=interaction.user.name,
-                product_type="atc",
-                product_name="Artist Trading Card",
-                original_prompt=self.original_prompt,
-                image_bytes=self.image_bytes
-            )
-            
-            if result.get('success'):
-                embed = discord.Embed(
-                    title="🎴 Artist Trading Card Created",
-                    description="Perfect 9:16 aspect ratio for trading card collections!",
-                    color=0x00ff00
-                )
-                
-                mockup_image_bytes = result.get('image_bytes')
-                if mockup_image_bytes:
-                    image_file = discord.File(
-                        fp=io.BytesIO(mockup_image_bytes),
-                        filename="trading_card.png"
-                    )
-                    embed.set_image(url="attachment://trading_card.png")
-                    await interaction.followup.send(embed=embed, file=image_file)
-                else:
-                    await interaction.followup.send(
-                        "✅ Artist Trading Card created successfully!",
-                        ephemeral=True
-                    )
-            else:
-                await interaction.followup.send(
-                    f"❌ Failed to create trading card: {result.get('message', 'Unknown error')}",
-                    ephemeral=True
-                )
-                
-        except Exception as e:
-            logger.error(f"Error in trading card button: {e}")
-            try:
-                await interaction.followup.send(
-                    "❌ Error creating trading card. Please try again.",
-                    ephemeral=True
-                )
-            except:
-                pass
+        """Generate Artist Trading Card product"""
+        await self._handle_button_click(interaction, "atc", "Artist Trading Card")
 
