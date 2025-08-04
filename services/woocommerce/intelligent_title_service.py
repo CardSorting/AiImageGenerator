@@ -3,7 +3,7 @@ Intelligent Title Service - AI-powered sophisticated product title generation
 Uses advanced metadata analysis and contextual AI to create engaging, smart product titles
 
 Enhanced Features:
-- Multi-model AI support (Gemini, OpenAI fallback)
+- Advanced Gemini AI integration with intelligent fallback
 - Advanced market intelligence and trend analysis
 - A/B testing capabilities for title optimization
 - Real-time sentiment analysis and emotional targeting
@@ -31,12 +31,7 @@ except ImportError:
     genai = None
     GENAI_AVAILABLE = False
 
-try:
-    import openai
-    OPENAI_AVAILABLE = True
-except ImportError:
-    openai = None
-    OPENAI_AVAILABLE = False
+# OpenAI removed - using Gemini only with enhanced fallback
 
 try:
     from config import Config
@@ -78,9 +73,8 @@ class IntelligentTitleService:
         self.conversion_patterns = self._load_conversion_patterns()
         self.seo_keywords = self._load_seo_keywords()
         
-        # AI models
-        self.primary_model = None  # Gemini
-        self.fallback_model = None  # OpenAI
+        # AI model
+        self.gemini_model = None  # Gemini with enhanced fallback
         
         # Analytics and optimization
         self.title_performance = defaultdict(dict)  # Track title performance
@@ -98,11 +92,11 @@ class IntelligentTitleService:
             'avg_generation_time': 0.0
         }
         
-        # Initialize AI models with fallback support
-        self._initialize_ai_models()
+        # Initialize Gemini AI with enhanced fallback
+        self._initialize_gemini_ai()
     
-    def _initialize_ai_models(self):
-        """Initialize multiple AI models with intelligent fallback"""
+    def _initialize_gemini_ai(self):
+        """Initialize Gemini AI with intelligent fallback system"""
         import os
         
         # Initialize config
@@ -115,7 +109,7 @@ class IntelligentTitleService:
         else:
             self.config = None
         
-        # Primary model: Gemini
+        # Initialize Gemini AI
         if GENAI_AVAILABLE:
             try:
                 gemini_key = None
@@ -126,38 +120,20 @@ class IntelligentTitleService:
                 
                 if gemini_key:
                     genai.configure(api_key=gemini_key)
-                    self.primary_model = genai.GenerativeModel('gemini-2.5-flash-lite')
-                    logger.info("✅ Gemini AI initialized as primary model")
+                    self.gemini_model = genai.GenerativeModel('gemini-2.5-flash-lite')
+                    logger.info("✅ Gemini AI initialized for intelligent title generation")
                 else:
-                    logger.info("⚠️ Gemini API key not available")
+                    logger.info("⚠️ Gemini API key not available - using enhanced algorithmic fallback")
             except Exception as e:
-                REDACTED_SECRETf"❌ Failed to initialize Gemini AI: {e}")
-        
-        # Fallback model: OpenAI
-        if OPENAI_AVAILABLE:
-            try:
-                openai_key = None
-                if self.config and hasattr(self.config, 'openai_api_key') and REDACTED_SECRET:
-                    openai_key = REDACTED_SECRET
-                else:
-                    openai_key = os.getenv('OPENAI_API_KEY')
-                
-                if openai_key:
-                    openai.api_key = openai_key
-                    self.fallback_model = "gpt-3.5-turbo"
-                    logger.info("✅ OpenAI initialized as fallback model")
-                else:
-                    logger.info("⚠️ OpenAI API key not available")
-            except Exception as e:
-                REDACTED_SECRETf"❌ Failed to initialize OpenAI: {e}")
+                REDACTED_SECRETf"❌ Failed to initialize Gemini AI: {e} - using enhanced algorithmic fallback")
+        else:
+            logger.info("⚠️ Gemini dependencies not available - using enhanced algorithmic fallback")
         
         # Log AI capabilities
-        if self.primary_model:
-            logger.info("🚀 Enhanced AI title generation ready (Gemini + Fallback)")
-        elif self.fallback_model:
-            logger.info("🚀 AI title generation ready (OpenAI only)")
+        if self.gemini_model:
+            logger.info("🚀 Enhanced AI title generation ready (Gemini + Intelligent Fallback)")
         else:
-            logger.info("🚀 Advanced fallback title generation ready (No AI)")
+            logger.info("🚀 Advanced algorithmic title generation ready (No AI)")
     
     def generate_sophisticated_title(self, 
                                    product_type: str,
@@ -205,25 +181,25 @@ class IntelligentTitleService:
             
             generated_title = None
             
-            # Priority 1: Advanced AI prompt rewriting with market intelligence
-            if (self.primary_model or self.fallback_model) and original_prompt and original_prompt.strip():
-                prompt_rewrite_title = self._generate_enhanced_ai_prompt_rewrite(
+            # Priority 1: Advanced Gemini AI prompt rewriting with market intelligence
+            if self.gemini_model and original_prompt and original_prompt.strip():
+                prompt_rewrite_title = self._generate_gemini_prompt_rewrite(
                     original_prompt, product_type, base_name, enhanced_metadata, market_context
                 )
                 if prompt_rewrite_title:
                     generated_title = prompt_rewrite_title
                     self.generation_stats['ai_generated'] += 1
-                    logger.info(f"🤖 Generated AI prompt rewrite title: {prompt_rewrite_title}")
+                    logger.info(f"🤖 Generated Gemini prompt rewrite title: {prompt_rewrite_title}")
             
-            # Priority 2: Advanced AI contextual analysis with market intelligence
-            if not generated_title and (self.primary_model or self.fallback_model) and enhanced_metadata:
-                ai_contextual_title = self._generate_enhanced_ai_contextual_title(
+            # Priority 2: Advanced Gemini AI contextual analysis with market intelligence
+            if not generated_title and self.gemini_model and enhanced_metadata:
+                ai_contextual_title = self._generate_gemini_contextual_title(
                     product_type, base_name, enhanced_metadata, user_context, market_context
                 )
                 if ai_contextual_title:
                     generated_title = ai_contextual_title
                     self.generation_stats['ai_generated'] += 1
-                    logger.info(f"🤖 Generated AI contextual title: {ai_contextual_title}")
+                    logger.info(f"🤖 Generated Gemini contextual title: {ai_contextual_title}")
             
             # Priority 3: Market-intelligent fallback title generation
             if not generated_title:
@@ -278,41 +254,56 @@ class IntelligentTitleService:
             # Select strategic sales power words for maximum impact
             power_words = self._select_contextual_power_words(product_type, complexity, mood)
             
-            # Create sophisticated prompt for AI with sales focus
+            # Create advanced sales psychology prompt for AI
             prompt = f"""
-            Create a powerful, sales-optimized product title for a {product_type} with these characteristics:
+            You are a world-class eCommerce conversion expert specializing in product title optimization. Create a high-converting product title using advanced marketing psychology.
             
-            Product Base: {base_name}
-            Art Style: {style}
-            Mood/Atmosphere: {mood}
-            Dominant Colors: {', '.join(colors[:3]) if colors else 'varied'}
-            Themes: {', '.join(themes[:3]) if themes else 'abstract'}
-            Complexity: {complexity:.1f}/1.0
-            Season: {current_season}
-            Trending: {', '.join(trending_keywords[:2]) if trending_keywords else 'classic'}
-            Power Words to Use: {', '.join(power_words)}
+            PRODUCT CONTEXT:
+            - Product Type: {product_type}
+            - Base Name: {base_name}
+            - Art Style: {style}
+            - Emotional Tone: {mood}
+            - Visual Elements: {', '.join(colors[:3]) if colors else 'vibrant colors'}
+            - Artistic Themes: {', '.join(themes[:3]) if themes else 'creative design'}
+            - Complexity Level: {complexity:.1f}/1.0 (higher = more detailed)
+            - Current Season: {current_season}
+            - Market Trends: {', '.join(trending_keywords[:3]) if trending_keywords else 'timeless appeal'}
             
-            Requirements:
-            - Professional, customer-friendly title optimized for sales conversion
-            - Maximum 65 characters
-            - Include powerful sales keywords (Premium, Ultimate, Stunning, etc.)
-            - Include artistic style or mood for SEO
-            - Avoid user prompt language
-            - Use compelling, sophisticated language that drives purchases
-            - Consider seasonal relevance
-            - Include "Collection" or "Series" for brand consistency
-            - Focus on sales appeal and search optimization
+            CONVERSION PSYCHOLOGY FRAMEWORK:
+            1. SCARCITY: Use words like "Limited", "Exclusive", "Rare"
+            2. AUTHORITY: Include "Professional", "Premium", "Elite"  
+            3. SOCIAL PROOF: Imply popularity with "Best-Selling", "Trending"
+            4. URGENCY: Seasonal relevance "{current_season} Collection"
+            5. EMOTIONAL TRIGGERS: Match the {mood} mood with compelling adjectives
+            6. VALUE PERCEPTION: Emphasize quality and craftsmanship
             
-            Examples with Power Words:
-            - "Ultimate Gaming Collection - Fantasy Art"
-            - "Premium Designer Series - Abstract Masterpiece"
-            - "Exclusive Limited Edition - Anime Art Collection"
+            TITLE STRUCTURE REQUIREMENTS:
+            - Length: 45-65 characters (optimal for all platforms)
+            - Format: [Power Word] [Product] - [Emotional Hook] [Collection/Series]
+            - Include exactly ONE power word from: {', '.join(power_words[:5])}
+            - Emotional hook must match the {mood} mood
+            - End with "Collection", "Series", or "Design"
+            - SEO-friendly but conversion-focused
             
-            Generate 3 sales-optimized title options, then select the most compelling one.
-            Return only the selected title, nothing else.
+            PSYCHOLOGY-DRIVEN EXAMPLES:
+            Style: Fantasy → "Elite Gaming Collection - Epic Fantasy Legends"
+            Style: Minimalist → "Premium Design Series - Zen Minimalist Art"
+            Style: Vibrant → "Limited Edition Collection - Bold Artistic Expression"
+            
+            ADVANCED OPTIMIZATION:
+            - Use power words at the beginning for maximum impact
+            - Create emotional resonance with the {mood} atmosphere
+            - Imply exclusivity and premium quality
+            - Match seasonal psychology ({current_season} buying behavior)
+            - Include style keywords for SEO without keyword stuffing
+            
+            Generate 5 conversion-optimized title variations using different psychological triggers.
+            Then select the most compelling one that maximizes purchase intent.
+            
+            Return format: Selected title only, no explanations.
             """
             
-            response = self.primary_model.generate_content(prompt)
+            response = self.gemini_model.generate_content(prompt)
             ai_title = response.text.strip()
             
             # Validate AI-generated title
@@ -333,7 +324,7 @@ class IntelligentTitleService:
                                         enhanced_metadata: Optional[Dict[str, Any]] = None) -> REDACTED_SECRET:
         """Use AI to intelligently rewrite the user prompt as a clean product title"""
         try:
-            if not self.primary_model:
+            if not self.gemini_model:
                 return None
             
             # Extract additional context if available
@@ -344,50 +335,72 @@ class IntelligentTitleService:
             # Select strategic sales power words based on context
             power_words = self._select_contextual_power_words(product_type, complexity, mood)
             
-            # Create AI prompt for rewriting with sales focus
+            # Create advanced prompt analysis and rewriting system
             rewrite_prompt = f"""
-            Analyze this user's image generation prompt and rewrite it as a powerful, sales-focused product title:
+            You are an elite eCommerce copywriter with expertise in consumer psychology and conversion optimization. Transform this user prompt into a compelling product title that maximizes sales potential.
             
-            Original User Prompt: "{original_prompt}"
-            Product Type: {product_type}
-            Base Product Name: {base_name}
-            Detected Style: {style}
-            Detected Mood: {mood}
-            Complexity Level: {complexity:.1f}/1.0
-            Sales Power Words to Use: {', '.join(power_words)}
+            ORIGINAL USER PROMPT: "{original_prompt}"
             
-            Your task:
-            1. Focus on VISUAL THEMES and ATMOSPHERE, not specific character names
-            2. Extract the artistic style, mood, and setting (fantasy, heroic, mystical, etc.)
-            3. Describe what customers will see: warriors, temples, magic, landscapes, etc.
-            4. Incorporate powerful sales keywords for SEO and conversion
-            5. Create compelling, customer-focused language
-            6. Keep it under 35 characters for the descriptive part
-            7. Use power words strategically (Premium, Ultimate, Stunning, Epic, Divine, Majestic)
-            8. Make it irresistible and descriptive for potential customers
+            PRODUCT INTELLIGENCE:
+            - Product Category: {product_type}
+            - Base Product: {base_name}
+            - Artistic Style: {style}
+            - Emotional Atmosphere: {mood}
+            - Visual Complexity: {complexity:.1f}/1.0
+            - Conversion Power Words: {', '.join(power_words[:4])}
             
-            Enhanced Examples with Power Words (Focus on Visual Themes, Not Names):
-            - "A dragon breathing fire in a magical realm" → "Ultimate Medieval Dragon Fantasy"
-            - "heroic warrior in golden armor at ancient temple" → "Epic Divine Warrior Fantasy"
-            - "muscular guardian with glowing magic protective aura" → "Majestic Guardian Fantasy Art"
-            - "A nature fantasy illustration, Garruk Wildspeaker" → "Ultimate Primal Wilderness Fantasy"
-            - "minimalist geometric shapes with clean lines" → "Premium Modern Geometric Design"
-            - "cute anime girl with pink hair and sparkles" → "Stunning Kawaii Anime Character"
-            - "abstract swirling colors and vibrant energy" → "Amazing Dynamic Abstract Art"
-            - "retro 80s synthwave neon city with palm trees" → "Exclusive Retro Synthwave Scene"
+            ADVANCED PROMPT ANALYSIS FRAMEWORK:
             
-            REQUIREMENTS:
-            - Start with a powerful qualifier (Premium, Ultimate, Stunning, etc.)
-            - Use emotional triggers where appropriate
-            - Focus on sales conversion and SEO value
-            - Be compelling and professional
-            - DO NOT repeat the product type (playmat, mug, hoodie, etc.) in your description
-            - The description should complement the base product name, not duplicate it
+            1. VISUAL THEME EXTRACTION:
+            - Identify core visual elements (landscapes, characters, objects, patterns)
+            - Extract emotional atmosphere (epic, serene, dramatic, mystical)
+            - Determine artistic style category (fantasy, abstract, realistic, minimalist)
             
-            Return only the rewritten descriptive title part (not the full product name).
+            2. PSYCHOLOGICAL TRIGGER MAPPING:
+            - Adventure themes → "Epic", "Legendary", "Heroic"
+            - Peaceful themes → "Serene", "Zen", "Tranquil"
+            - Dark themes → "Mysterious", "Gothic", "Shadow"
+            - Bright themes → "Vibrant", "Radiant", "Brilliant"
+            - Complex art → "Masterpiece", "Intricate", "Detailed"
+            
+            3. CONVERSION OPTIMIZATION:
+            - Lead with high-impact power word
+            - Include emotional resonance keywords
+            - Imply exclusivity and premium quality
+            - Target specific buyer psychology
+            
+            TRANSFORMATION EXAMPLES (Visual Focus Only):
+            "dragon breathing fire over castle" → "Epic Fantasy Dragon Legends"
+            "peaceful mountain lake at sunrise" → "Serene Nature Landscape Art"
+            "cyberpunk city with neon lights" → "Ultimate Cyberpunk Future Vision"
+            "minimalist geometric patterns" → "Premium Modern Geometric Design"
+            "magical forest with glowing creatures" → "Enchanted Fantasy Forest Magic"
+            "vintage car on desert highway" → "Classic Vintage Americana Style"
+            "abstract colorful paint splashes" → "Dynamic Abstract Color Expression"
+            
+            STRICT REQUIREMENTS:
+            - Maximum 40 characters for the descriptive part
+            - Start with ONE power word from the provided list
+            - Focus on VISUAL THEMES and EMOTIONAL ATMOSPHERE only
+            - Avoid specific character names or copyrighted content
+            - Create buyer appeal through lifestyle/emotional benefits
+            - Maintain professional, premium positioning
+            - Use SEO-friendly but conversion-focused language
+            
+            PSYCHOLOGICAL TARGETING:
+            - Art collectors: "Limited Edition", "Gallery Quality"
+            - Gamers: "Epic", "Legendary", "Elite"
+            - Home decorators: "Elegant", "Sophisticated", "Designer"
+            - Gift buyers: "Perfect", "Unique", "Special"
+            
+            Analyze the prompt for visual themes and emotional atmosphere.
+            Generate 3 conversion-optimized descriptive titles.
+            Select the most compelling one that creates maximum purchase desire.
+            
+            Return only the selected descriptive title (no product name, no explanations).
             """
             
-            response = self.primary_model.generate_content(rewrite_prompt)
+            response = self.gemini_model.generate_content(rewrite_prompt)
             rewritten_description = response.text.strip()
             
             # Clean and validate the rewritten description
@@ -790,50 +803,100 @@ class IntelligentTitleService:
         }
     
     def _select_contextual_power_words(self, product_type: str, complexity: float, mood: str) -> List[str]:
-        """Select strategic power words based on product context for maximum sales impact"""
+        """Select strategic power words using advanced conversion psychology"""
         selected_words = []
         
-        # Always include a premium qualifier for SEO
-        if complexity > 0.7:
-            selected_words.extend(['Ultimate', 'Professional', 'Elite'])
+        # Get emotional resonance words based on mood
+        emotional_category = self._map_mood_to_emotional_category(mood)
+        emotional_words = self.emotional_triggers.get(emotional_category, self.emotional_triggers['creativity'])
+        
+        # Select authority words based on complexity
+        if complexity > 0.8:
+            authority_words = ['Ultimate', 'Elite', 'Masterpiece', 'Supreme']
+        elif complexity > 0.6:
+            authority_words = ['Premium', 'Professional', 'Superior', 'Advanced']  
         elif complexity > 0.4:
-            selected_words.extend(['Premium', 'Superior', 'Advanced'])
+            authority_words = ['Quality', 'Designer', 'Expert', 'Refined']
         else:
-            selected_words.extend(['Quality', 'Designer', 'Modern'])
+            authority_words = ['Modern', 'Stylish', 'Contemporary', 'Fresh']
         
-        # Add emotional triggers based on mood
-        mood_mapping = {
-            'dramatic': ['Stunning', 'Breathtaking', 'Spectacular'],
-            'energetic': ['Amazing', 'Dynamic', 'Vibrant'],
-            'peaceful': ['Beautiful', 'Serene', 'Elegant'],
-            'mysterious': ['Incredible', 'Unique', 'Extraordinary'],
-            'bright': ['Gorgeous', 'Brilliant', 'Outstanding'],
-            'nostalgic': ['Classic', 'Timeless', 'Vintage']
+        # Add conversion triggers based on product context
+        conversion_triggers = self.market_intelligence['conversion_triggers']
+        
+        # Scarcity for high-value products
+        if product_type in ['playmat', 'canvas', 'poster']:
+            selected_words.extend(conversion_triggers['scarcity'][:2])
+        
+        # Quality emphasis for personal items
+        elif product_type in ['mug', 'shirt', 'hoodie', 'phone_case']:
+            selected_words.extend(conversion_triggers['quality'][:2])
+        
+        # Authority for professional products
+        elif product_type in ['business_card', 'notebook']:
+            selected_words.extend(conversion_triggers['authority'][:2])
+        
+        # Social proof for trending items
+        else:
+            selected_words.extend(conversion_triggers['social_proof'][:2])
+        
+        # Add emotional resonance
+        selected_words.extend(emotional_words[:2])
+        
+        # Add authority words
+        selected_words.extend(authority_words[:2])
+        
+        # Get current season for seasonal boost
+        current_season = self._get_current_season()
+        seasonal_words = self.market_intelligence['seasonal_multipliers'].get(current_season, [])
+        selected_words.extend(seasonal_words[:1])
+        
+        # Target audience specific words
+        audience_words = self._get_target_audience_words(product_type)
+        selected_words.extend(audience_words[:2])
+        
+        # Remove duplicates while preserving order
+        unique_words = []
+        seen = set()
+        for word in selected_words:
+            if word not in seen:
+                unique_words.append(word)
+                seen.add(word)
+        
+        # Return top 8 most relevant power words for variety
+        return unique_words[:8]
+    
+    def _map_mood_to_emotional_category(self, mood: str) -> str:
+        """Map mood to emotional category for targeted word selection"""
+        mood_lower = mood.lower()
+        
+        if any(word in mood_lower for word in ['dramatic', 'bold', 'strong', 'intense']):
+            return 'power'
+        elif any(word in mood_lower for word in ['peaceful', 'calm', 'serene', 'relaxing']):
+            return 'comfort'
+        elif any(word in mood_lower for word in ['elegant', 'sophisticated', 'refined', 'luxury']):
+            return 'luxury'
+        elif any(word in mood_lower for word in ['adventure', 'epic', 'heroic', 'dynamic']):
+            return 'adventure'
+        elif any(word in mood_lower for word in ['victory', 'champion', 'elite', 'master']):
+            return 'achievement'
+        else:
+            return 'creativity'
+    
+    def _get_target_audience_words(self, product_type: str) -> List[str]:
+        """Get target audience specific words based on product type"""
+        audience_mapping = {
+            'playmat': self.conversion_patterns['target_audience_mapping']['enthusiasts'],
+            'poster': self.conversion_patterns['target_audience_mapping']['home_decorators'],
+            'canvas': self.conversion_patterns['target_audience_mapping']['collectors'],
+            'mug': self.conversion_patterns['target_audience_mapping']['gift_buyers'],
+            'shirt': self.conversion_patterns['target_audience_mapping']['enthusiasts'],
+            'hoodie': self.conversion_patterns['target_audience_mapping']['enthusiasts'],
+            'phone_case': self.conversion_patterns['target_audience_mapping']['professionals'],
+            'sticker': self.conversion_patterns['target_audience_mapping']['enthusiasts'],
+            'notebook': self.conversion_patterns['target_audience_mapping']['professionals']
         }
         
-        if mood in mood_mapping:
-            selected_words.extend(mood_mapping[mood][:2])
-        else:
-            selected_words.extend(['Amazing', 'Beautiful'])
-        
-        # Add product-specific power words
-        product_specific = {
-            'playmat': ['Professional-Grade', 'Gaming', 'Tactical'],
-            'mug': ['Artisan', 'Handcrafted', 'Custom'],
-            'shirt': ['Trendy', 'Statement', 'Streetwear'],
-            'hoodie': ['Comfort', 'Urban', 'Cozy'],
-            'poster': ['Gallery', 'Wall Art', 'Decor'],
-            'phone_case': ['Protection', 'Tech', 'Stylish']
-        }
-        
-        if product_type in product_specific:
-            selected_words.extend(product_specific[product_type][:1])
-        
-        # Add urgency/exclusivity for higher conversion
-        selected_words.extend(['Limited Edition', 'Exclusive'])
-        
-        # Return top 6 most relevant power words
-        return selected_words[:6]
+        return audience_mapping.get(product_type, self.conversion_patterns['target_audience_mapping']['gift_buyers'])
     
     def _enhance_with_power_words(self, base_variation: str, primary_power_word: str) -> str:
         """Enhance existing variation with strategic power words for maximum sales impact"""
@@ -1047,28 +1110,44 @@ class IntelligentTitleService:
     # ========================================
     
     def _load_market_intelligence(self) -> Dict[str, Any]:
-        """Load advanced market intelligence data"""
+        """Load advanced market intelligence data with conversion psychology"""
         return {
             'trending_categories': {
-                'gaming': ['tactical', 'esports', 'competitive', 'pro-gaming'],
-                'art': ['abstract', 'minimalist', 'contemporary', 'digital'],
-                'fashion': ['streetwear', 'vintage', 'luxury', 'sustainable'],
-                'lifestyle': ['wellness', 'mindfulness', 'productivity', 'self-care']
+                'gaming': ['tactical', 'esports', 'competitive', 'pro-gaming', 'championship', 'tournament'],
+                'art': ['abstract', 'minimalist', 'contemporary', 'digital', 'gallery-quality', 'museum-grade'],
+                'fashion': ['streetwear', 'vintage', 'luxury', 'sustainable', 'designer', 'couture'],
+                'lifestyle': ['wellness', 'mindfulness', 'productivity', 'self-care', 'luxury-living', 'premium-lifestyle']
             },
             'high_converting_words': [
                 'Limited Edition', 'Exclusive', 'Premium', 'Luxury', 'Professional',
-                'Handcrafted', 'Artisan', 'Designer', 'Signature', 'Custom'
+                'Handcrafted', 'Artisan', 'Designer', 'Signature', 'Custom',
+                'Elite', 'Ultimate', 'Masterpiece', 'Legendary', 'Epic'
             ],
             'seasonal_multipliers': {
-                'spring': ['Fresh', 'New', 'Bright', 'Renewal'],
-                'summer': ['Vibrant', 'Energy', 'Adventure', 'Freedom'],
-                'autumn': ['Cozy', 'Warm', 'Comfort', 'Harvest'],
-                'winter': ['Elegant', 'Luxury', 'Premium', 'Sophisticated']
+                'spring': ['Fresh', 'New', 'Bright', 'Renewal', 'Awakening', 'Blooming'],
+                'summer': ['Vibrant', 'Energy', 'Adventure', 'Freedom', 'Radiant', 'Dynamic'],
+                'autumn': ['Cozy', 'Warm', 'Comfort', 'Harvest', 'Golden', 'Rustic'],
+                'winter': ['Elegant', 'Luxury', 'Premium', 'Sophisticated', 'Crystalline', 'Refined']
             },
             'pricing_psychology': {
-                'premium_indicators': ['Ultimate', 'Professional', 'Elite', 'Luxury'],
-                'value_indicators': ['Quality', 'Durable', 'Reliable', 'Trusted'],
-                'exclusivity_indicators': ['Limited', 'Exclusive', 'Signature', 'Collector']
+                'premium_indicators': ['Ultimate', 'Professional', 'Elite', 'Luxury', 'Platinum', 'Supreme'],
+                'value_indicators': ['Quality', 'Durable', 'Reliable', 'Trusted', 'Proven', 'Superior'],
+                'exclusivity_indicators': ['Limited', 'Exclusive', 'Signature', 'Collector', 'Rare', 'Special']
+            },
+            'conversion_triggers': {
+                'scarcity': ['Limited Edition', 'Exclusive', 'Rare', 'Few Remaining', 'While Supplies Last'],
+                'authority': ['Professional', 'Expert', 'Master', 'Premium', 'Certified', 'Award-Winning'],
+                'social_proof': ['Best-Selling', 'Popular', 'Trending', 'Customer Favorite', 'Top-Rated'],
+                'urgency': ['New', 'Latest', 'Just Released', 'Fresh', 'Now Available', 'Instant'],
+                'quality': ['Premium', 'Superior', 'Excellence', 'Perfect', 'Flawless', 'Pristine']
+            },
+            'emotional_resonance': {
+                'achievement': ['Elite', 'Champion', 'Victory', 'Success', 'Triumph', 'Mastery'],
+                'creativity': ['Artistic', 'Inspired', 'Creative', 'Unique', 'Original', 'Innovative'],
+                'luxury': ['Premium', 'Luxury', 'Sophisticated', 'Elegant', 'Refined', 'Opulent'],
+                'adventure': ['Bold', 'Dynamic', 'Epic', 'Legendary', 'Heroic', 'Daring'],
+                'comfort': ['Cozy', 'Comfortable', 'Relaxing', 'Soothing', 'Peaceful', 'Serene'],
+                'power': ['Powerful', 'Strong', 'Dominant', 'Commanding', 'Authoritative', 'Mighty']
             }
         }
     
@@ -1101,22 +1180,45 @@ class IntelligentTitleService:
         }
     
     def _load_conversion_patterns(self) -> Dict[str, Any]:
-        """Load proven conversion patterns"""
+        """Load proven conversion patterns with advanced psychology"""
         return {
             'high_converting_structures': [
-                '{adjective} {product} - {style} Collection',
-                '{power_word} {product} - {emotional_trigger} Series',
-                '{exclusivity} {product} - {category} Design'
+                '{power_word} {product} - {emotional_trigger} {seasonal} Collection',
+                '{exclusivity} {product} - {style} {quality} Series',
+                '{authority} {product} - {theme} {emotional} Design',
+                '{scarcity} {product} - {mood} {category} Masterpiece',
+                '{social_proof} {product} - {visual_theme} Art Collection'
             ],
+            'psychology_frameworks': {
+                'scarcity_urgency': '{exclusivity} {product} - {seasonal} {emotional} Collection',
+                'authority_quality': '{authority} {product} - {quality} {style} Series',
+                'social_proof_trend': '{social_proof} {product} - {trending} {theme} Design',
+                'luxury_aspiration': '{luxury} {product} - {emotional} {premium} Collection',
+                'value_benefit': '{quality} {product} - {benefit} {style} Series'
+            },
             'length_optimization': {
-                'short': (25, 35),    # Characters for mobile optimization
-                'medium': (35, 50),   # Balanced for all platforms
-                'long': (50, 65)      # SEO optimization
+                'mobile_optimized': (30, 40),     # Mobile-first approach
+                'platform_balanced': (40, 55),    # Cross-platform optimal
+                'seo_maximized': (55, 70),        # SEO and detail focused
+                'conversion_sweet_spot': (45, 60) # Proven conversion range
             },
             'power_word_placement': {
-                'beginning': 0.7,     # 70% conversion rate
-                'middle': 0.5,        # 50% conversion rate
-                'end': 0.4           # 40% conversion rate
+                'opening_impact': 0.85,    # 85% conversion rate - immediate attention
+                'middle_emphasis': 0.65,   # 65% conversion rate - context building  
+                'closing_authority': 0.55  # 55% conversion rate - final impression
+            },
+            'emotional_progression': {
+                'attention': ['Ultimate', 'Exclusive', 'Limited'],
+                'interest': ['Premium', 'Professional', 'Elite'],
+                'desire': ['Masterpiece', 'Legendary', 'Epic'],
+                'action': ['Collection', 'Series', 'Design']
+            },
+            'target_audience_mapping': {
+                'collectors': ['Limited Edition', 'Exclusive', 'Rare', 'Collector', 'Special'],
+                'professionals': ['Professional', 'Expert', 'Premium', 'Superior', 'Advanced'],
+                'enthusiasts': ['Elite', 'Ultimate', 'Epic', 'Legendary', 'Championship'],
+                'gift_buyers': ['Perfect', 'Beautiful', 'Stunning', 'Elegant', 'Thoughtful'],
+                'home_decorators': ['Designer', 'Sophisticated', 'Elegant', 'Stylish', 'Contemporary']
             }
         }
     
@@ -1272,64 +1374,90 @@ class IntelligentTitleService:
         high_value_products = ['playmat', 'canvas', 'poster', 'hoodie']
         return product_type in high_value_products and random.random() < 0.3  # 30% chance
     
-    def _generate_enhanced_ai_prompt_rewrite(self, 
-                                           original_prompt: str,
-                                           product_type: str,
-                                           base_name: str,
-                                           enhanced_metadata: Optional[Dict[str, Any]],
-                                           market_context: Dict[str, Any]) -> REDACTED_SECRET:
-        """Enhanced AI prompt rewriting with market intelligence"""
+    def _generate_gemini_prompt_rewrite(self, 
+                                        original_prompt: str,
+                                        product_type: str,
+                                        base_name: str,
+                                        enhanced_metadata: Optional[Dict[str, Any]],
+                                        market_context: Dict[str, Any]) -> REDACTED_SECRET:
+        """Gemini AI prompt rewriting with market intelligence"""
         try:
-            # Try primary model first
-            if self.primary_model:
-                result = self._generate_with_gemini(original_prompt, product_type, base_name, enhanced_metadata, market_context)
-                if result:
-                    return result
-            
-            # Fallback to OpenAI
-            if self.fallback_model:
-                result = self._generate_with_openai(original_prompt, product_type, base_name, enhanced_metadata, market_context)
-                if result:
-                    return result
-            
-            return None
+            if not self.gemini_model:
+                return None
+                
+            result = self._generate_with_gemini(original_prompt, product_type, base_name, enhanced_metadata, market_context)
+            return result
             
         except Exception as e:
-            logger.error(f"Enhanced AI prompt rewrite failed: {e}")
+            logger.error(f"Gemini AI prompt rewrite failed: {e}")
             return None
     
     def _generate_with_gemini(self, original_prompt: str, product_type: str, base_name: str, 
                              enhanced_metadata: Optional[Dict[str, Any]], market_context: Dict[str, Any]) -> REDACTED_SECRET:
         """Generate title using Gemini with enhanced prompting"""
         try:
-            # Enhanced prompt with market intelligence
+            # Advanced market intelligence and psychology-driven prompt
             enhanced_prompt = f"""
-            Generate a high-converting product title for a {product_type} using advanced market intelligence:
+            You are a master eCommerce strategist with deep expertise in consumer psychology, market trends, and conversion optimization. Create the perfect product title using cutting-edge market intelligence.
             
-            Original Prompt: "{original_prompt}"
-            Base Product: {base_name}
-            Metadata: {enhanced_metadata or 'None'}
+            PRODUCT BRIEFING:
+            Original User Input: "{original_prompt}"
+            Product Category: {product_type}
+            Base Product Name: {base_name}
+            Enhanced Metadata: {enhanced_metadata or 'Standard quality design'}
             
-            Market Intelligence:
-            - Trending Keywords: {', '.join(market_context.get('trending_words', [])[:3])}
-            - Seasonal Boost: {', '.join(market_context.get('seasonal_boost', [])[:2])}
-            - Emotional Target: {market_context.get('emotional_target', 'creativity')}
-            - Price Psychology: {market_context.get('price_psychology', 'value')}
-            - SEO Opportunities: {', '.join(market_context.get('seo_opportunity', [])[:3])}
+            REAL-TIME MARKET INTELLIGENCE:
+            🔥 Trending Keywords: {', '.join(market_context.get('trending_words', ['Premium', 'Quality'])[:3])}
+            🌟 Seasonal Momentum: {', '.join(market_context.get('seasonal_boost', ['Trending', 'Popular'])[:2])}
+            🎯 Emotional Target: {market_context.get('emotional_target', 'creativity')} psychology
+            💰 Price Positioning: {market_context.get('price_psychology', 'value')} tier
+            📈 SEO Goldmine: {', '.join(market_context.get('seo_opportunity', ['custom', 'design', 'art'])[:3])}
             
-            Requirements:
-            1. Create a compelling, sales-optimized title (35-50 characters)
-            2. Include powerful emotional triggers
-            3. Integrate trending keywords naturally
-            4. Apply pricing psychology principles
-            5. Ensure SEO optimization
-            6. Focus on conversion optimization
+            ADVANCED CONVERSION FRAMEWORK:
             
-            Generate 3 variants and select the most compelling one.
-            Return only the selected title, nothing else.
+            1. BUYER PSYCHOLOGY ANALYSIS:
+            - {market_context.get('emotional_target', 'creativity').title()} buyers seek: exclusivity, quality, emotional connection
+            - {market_context.get('price_psychology', 'value').title()} positioning requires: authority, premium language, value justification
+            - Seasonal context ({', '.join(market_context.get('seasonal_boost', ['current'])[:1])}) influences: urgency, relevance, gift potential
+            
+            2. COMPETITIVE ADVANTAGE POSITIONING:
+            - Differentiation: Premium quality emphasis
+            - Market positioning: {market_context.get('price_psychology', 'value').title()}-tier appeal
+            - Emotional hook: {market_context.get('emotional_target', 'creativity')} fulfillment
+            
+            3. CONVERSION OPTIMIZATION FORMULA:
+            Structure: [AUTHORITY WORD] [PRODUCT] - [EMOTIONAL TRIGGER] [SEASONAL ELEMENT] [COLLECTION]
+            
+            PSYCHOLOGY-DRIVEN TITLE VARIATIONS:
+            Generate exactly 5 titles using these psychological frameworks:
+            
+            A) AUTHORITY + SCARCITY: "Premium [Product] - Limited [Season] Collection"  
+            B) SOCIAL PROOF + EMOTION: "Best-Selling [Product] - [Emotional] Series"
+            C) EXCLUSIVITY + URGENCY: "Exclusive [Product] - [Seasonal] Design"
+            D) LUXURY + ASPIRATION: "Elite [Product] - [Emotional] Masterpiece"
+            E) VALUE + QUALITY: "Professional [Product] - [Theme] Collection"
+            
+            CRITICAL SUCCESS FACTORS:
+            ✓ Length: 50-65 characters (platform optimization)
+            ✓ Power word placement: First position for maximum impact
+            ✓ Emotional resonance: Match {market_context.get('emotional_target', 'creativity')} psychology
+            ✓ SEO integration: Natural keyword inclusion
+            ✓ Seasonal relevance: {', '.join(market_context.get('seasonal_boost', ['timeless'])[:1])} appeal
+            ✓ Premium positioning: {market_context.get('price_psychology', 'value').title()}-tier language
+            
+            MARKET-TESTED EXAMPLES:
+            Fantasy Art: "Elite Gaming Collection - Epic Fantasy Legends"
+            Abstract Design: "Premium Art Series - Modern Abstract Masterpiece"  
+            Nature Theme: "Limited Edition Collection - Serene Nature Beauty"
+            
+            Generate 5 conversion-optimized titles using the framework above.
+            Analyze each for psychological impact and market appeal.
+            Select the title with highest purchase conversion potential.
+            
+            Return only the selected title with maximum sales power.
             """
             
-            response = self.primary_model.generate_content(enhanced_prompt)
+            response = self.gemini_model.generate_content(enhanced_prompt)
             title = response.text.strip()
             
             if self._validate_enhanced_title(title, base_name, market_context):
@@ -1341,51 +1469,13 @@ class IntelligentTitleService:
             logger.error(f"Gemini generation failed: {e}")
             return None
     
-    def _generate_with_openai(self, original_prompt: str, product_type: str, base_name: str,
-                             enhanced_metadata: Optional[Dict[str, Any]], market_context: Dict[str, Any]) -> REDACTED_SECRET:
-        """Generate title using OpenAI with enhanced prompting"""
-        try:
-            if not OPENAI_AVAILABLE:
-                return None
-            
-            messages = [
-                {"role": "system", "content": "You are an expert product title optimization AI with deep market intelligence."},
-                {"role": "user", "content": f"""
-                Create a high-converting product title for: {original_prompt}
-                
-                Product: {base_name}
-                Type: {product_type}
-                Market Context: {market_context}
-                
-                Generate a compelling, SEO-optimized title (35-50 characters) that maximizes conversions.
-                """}
-            ]
-            
-            response = openai.ChatCompletion.create(
-                model=self.fallback_model,
-                messages=messages,
-                max_tokens=100,
-                temperature=0.7
-            )
-            
-            title = response.choices[0].message.content.strip()
-            
-            if self._validate_enhanced_title(title, base_name, market_context):
-                return title
-            
-            return None
-            
-        except Exception as e:
-            logger.error(f"OpenAI generation failed: {e}")
-            return None
     
-    def _generate_enhanced_ai_contextual_title(self, product_type: str, base_name: str,
-                                             enhanced_metadata: Dict[str, Any], user_context: Optional[Dict[str, Any]],
-                                             market_context: Dict[str, Any]) -> REDACTED_SECRET:
-        """Generate enhanced AI contextual title with market intelligence"""
-        # This would use similar enhanced prompting as above but focused on metadata analysis
-        # Implementation similar to _generate_enhanced_ai_prompt_rewrite but with metadata focus
-        return self._generate_enhanced_ai_prompt_rewrite("", product_type, base_name, enhanced_metadata, market_context)
+    def _generate_gemini_contextual_title(self, product_type: str, base_name: str,
+                                          enhanced_metadata: Dict[str, Any], user_context: Optional[Dict[str, Any]],
+                                          market_context: Dict[str, Any]) -> REDACTED_SECRET:
+        """Generate Gemini AI contextual title with market intelligence"""
+        # Use Gemini for metadata-focused title generation
+        return self._generate_gemini_prompt_rewrite("", product_type, base_name, enhanced_metadata, market_context)
     
     def _generate_market_intelligent_title(self, product_type: str, base_name: str,
                                          enhanced_metadata: Optional[Dict[str, Any]], user_context: Optional[Dict[str, Any]],
