@@ -1,6 +1,6 @@
 """
 Subscription Credit Service for Discord Server Subscriptions
-Monthly credit allocation based on subscription pricing ($0.15 per generation)
+Monthly credit allocation based on subscription pricing ($0.07 per generation)
 """
 
 import logging
@@ -18,25 +18,25 @@ class SubscriptionCreditService:
         self.db = database_service
         self.server_invite_url = server_invite_url or "https://discord.gg/3PVfNfUjgN"
         
-        # Credit allocation based on subscription pricing ($0.10 per generation)
+        # Credit allocation based on subscription pricing ($0.07 per generation)
         self.subscription_tiers = {
             "super supporter": {
                 "tier_name": "Super Supporter",
-                "monthly_credits": 100,     # $10 ÷ $0.10 = 100 credits
+                "monthly_credits": 143,     # $10 ÷ $0.07 = 142.86 ≈ 143 credits
                 "generation_cost": 1,       # 1 credit per generation
                 "color": 0xFFD700,         # Gold
                 "monthly_cost": "$10"
             },
             "supporter+": {
                 "tier_name": "Supporter+",
-                "monthly_credits": 50,      # $5 ÷ $0.10 = 50 credits
+                "monthly_credits": 71,      # $5 ÷ $0.07 = 71.43 ≈ 71 credits
                 "generation_cost": 1,
                 "color": 0x9932CC,         # Purple
                 "monthly_cost": "$5"
             },
             "supporter": {
                 "tier_name": "Supporter",
-                "monthly_credits": 40,      # $4 ÷ $0.10 = 40 credits
+                "monthly_credits": 57,      # $4 ÷ $0.07 = 57.14 ≈ 57 credits
                 "generation_cost": 1,
                 "color": 0x00CED1,         # Dark Turquoise
                 "monthly_cost": "$4"
@@ -195,9 +195,9 @@ class SubscriptionCreditService:
                     return False, (
                         f"❌ **Subscription Required!**\n\n"
                         f"🎨 **Join our Discord server to subscribe and get monthly credits:**\n"
-                        f"• **Supporter** ($4/month): 40 credits\n"
-                        f"• **Supporter+** ($5/month): 50 credits\n" 
-                        f"• **Super Supporter** ($10/month): 100 credits\n\n"
+                        f"• **Supporter** ($4/month): 57 credits\n"
+                        f"• **Supporter+** ($5/month): 71 credits\n" 
+                        f"• **Super Supporter** ($10/month): 143 credits\n\n"
                         f"🔗 **[Join Our Discord Server]({self.server_invite_url})**\n"
                         f"💡 *Look for the subscription options in the server!*"
                     ), cost
@@ -287,9 +287,9 @@ class SubscriptionCreditService:
                 embed.add_field(
                     name="🚀 Available Subscriptions",
                     value=(
-                        "**Supporter** ($4/month): 40 monthly credits\n"
-                        "**Supporter+** ($5/month): 50 monthly credits\n"
-                        "**Super Supporter** ($10/month): 100 monthly credits\n\n"
+                        "**Supporter** ($4/month): 57 monthly credits\n"
+                        "**Supporter+** ($5/month): 71 monthly credits\n"
+                        "**Super Supporter** ($10/month): 143 monthly credits\n\n"
                         "*1 credit = 1 image generation*"
                     ),
                     inline=False
@@ -307,7 +307,7 @@ class SubscriptionCreditService:
                     "• Each image generation costs **1 credit**\n"
                     "• Credits reset on the 1st of each month\n"
                     "• No rollover - use them or lose them!\n"
-                    "• Based on $0.10 per generation cost"
+                    "• Based on $0.07 per generation cost"
                 ),
                 inline=False
             )
