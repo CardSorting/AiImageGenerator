@@ -57,7 +57,7 @@ class IntelligentTitleService:
                 
                 if gemini_key:
                     genai.configure(api_key=gemini_key)
-                    self.model = genai.GenerativeModel('gemini-1.5-flash')
+                    self.model = genai.GenerativeModel('gemini-2.5-flash-lite')
                     logger.info("Gemini AI initialized for intelligent title generation")
                 else:
                     logger.info("Gemini API key not available - using enhanced fallback system")
