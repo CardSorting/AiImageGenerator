@@ -1,7 +1,8 @@
 """
-Asynchronous queue service for WooCommerce syncing with SEO queue integration
+Asynchronous queue service for WooCommerce syncing with loop prevention
 Prevents race conditions and separates SEO optimization from WooCommerce sync
 Now uses ProductCategoryMappingService for proper product type handling
+Integrated with Job Flow Controller to prevent queue loops
 """
 import asyncio
 import logging
@@ -9,6 +10,7 @@ from typing import Dict, Any, Optional
 from dataclasses import dataclass
 from datetime import datetime
 from .woocommerce.product_category_mapping_service import ProductCategoryMappingService
+from .job_flow_controller import get_job_flow_controller, JobType
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +66,7 @@ class SyncQueue:
     async def add_sync_job(self, image_bytes: bytes, prompt: str, user_name: str, user_id: int, 
                           aspect_ratio: REDACTED_SECRET = None, product_type: REDACTED_SECRET = None) -> str:
         """
-        Add a sync job to the queue
+        Add a sync job to the queue with loop prevention
         
         Args:
             image_bytes: Generated image data
@@ -77,6 +79,16 @@ class SyncQueue:
         Returns:
             Job ID for tracking
         """
+        # Check with job flow controller first to prevent loops
+        flow_controller = get_job_flow_controller()
+        can_process, reason = flow_controller.can_process_job(
+            image_bytes, user_id, JobType.WOOCOMMERCE_SYNC,
+            context={'aspect_ratio': aspect_ratio, 'product_type': product_type}
+        )
+        
+        if not can_process:
+            REDACTED_SECRETf"WooCommerce sync job blocked by flow controller: {reason}")
+            raise ValueError(f"Cannot process sync job: {reason}")
         import time
         job_id = f"sync_{user_id}_{int(time.time() * 1000)}"  # Use milliseconds for uniqueness
         
@@ -146,6 +158,14 @@ class SyncQueue:
                     'completed_at': datetime.now()
                 }
                 logger.info(f"Successfully processed sync job {job.job_id}: Product ID {result.get('product_id')}")
+                
+                # Notify job flow controller of successful completion
+                flow_controller = get_job_flow_controller()
+                flow_controller.mark_job_completed(
+                    job.image_bytes, job.user_id, JobType.WOOCOMMERCE_SYNC,
+                    success=True,
+                    context={'job_id': job.job_id, 'product_id': result.get('product_id')}
+                )
             else:
                 # Failed but don't retry (API issues)
                 self.processed_jobs[job.job_id] = {
@@ -154,6 +174,14 @@ class SyncQueue:
                     'completed_at': datetime.now()
                 }
                 logger.info(f"Sync job {job.job_id} failed - API not accessible")
+                
+                # Notify job flow controller of failure
+                flow_controller = get_job_flow_controller()
+                flow_controller.mark_job_completed(
+                    job.image_bytes, job.user_id, JobType.WOOCOMMERCE_SYNC,
+                    success=False,
+                    context={'job_id': job.job_id, 'error': 'WooCommerce API not accessible'}
+                )
                 
         except Exception as e:
             # Handle retries

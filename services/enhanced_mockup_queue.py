@@ -1,6 +1,7 @@
 """
 Enhanced Mockup Queue System with Batch Processing and Collision Prevention
 Prevents API flooding and manages concurrent requests efficiently
+Now integrated with Job Flow Controller to prevent queue loops
 """
 
 import asyncio
@@ -12,6 +13,8 @@ from datetime import datetime, timedelta
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from enum import Enum
+
+from .job_flow_controller import get_job_flow_controller, JobType
 
 logger = logging.getLogger(__name__)
 
@@ -231,11 +234,22 @@ class EnhancedMockupQueue:
                                   aspect_ratio: str = "1:1",
                                   priority: BatchJobPriority = BatchJobPriority.NORMAL) -> str:
         """
-        Submit a mockup request to the queue
+        Submit a mockup request to the queue with loop prevention
         
         Returns:
             request_id: Unique identifier for tracking the request
         """
+        # Check with job flow controller first to prevent loops
+        flow_controller = get_job_flow_controller()
+        can_process, reason = flow_controller.can_process_job(
+            base_image_bytes, user_id, JobType.MOCKUP_GENERATION,
+            context={'product_category': product_category, 'aspect_ratio': aspect_ratio}
+        )
+        
+        if not can_process:
+            REDACTED_SECRETf"Mockup request blocked by flow controller: {reason}")
+            raise ValueError(f"Cannot process mockup request: {reason}")
+        
         if not self._running:
             await self.start_queue_system()
         
@@ -878,6 +892,19 @@ class EnhancedMockupQueue:
             # Mark batch as completed
             batch.status = BatchJobStatus.COMPLETED
             batch.completed_at = datetime.utcnow()
+            
+            # Notify job flow controller of completion for each request
+            flow_controller = get_job_flow_controller()
+            for request in batch.requests:
+                try:
+                    success = request.request_id in batch.results and batch.results[request.request_id].get('success', False)
+                    flow_controller.mark_job_completed(
+                        request.base_image_bytes, request.user_id, JobType.MOCKUP_GENERATION,
+                        success=success,
+                        context={'product_category': request.product_category, 'batch_id': batch.batch_id}
+                    )
+                except Exception as e:
+                    REDACTED_SECRETf"Failed to notify flow controller of completion for {request.request_id}: {e}")
             
             # Move to completed batches
             del self._processing_batches[batch.batch_id]
