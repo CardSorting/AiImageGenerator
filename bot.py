@@ -530,10 +530,10 @@ async def image_tall_command(interaction: discord.Interaction, prompt: str):
     await _create_aspect_ratio_image(interaction, prompt, "9:16", "portrait")
 
 
-@bot.tree.command(name="sticker", description="Convert an uploaded image into a sticker with transparent background")
-@app_commands.describe(image="Image to convert into a sticker")
-async def sticker_command(interaction: discord.Interaction, image: discord.Attachment):
-    """Convert an uploaded image into a sticker using Replicate's sticker-maker model"""
+@bot.tree.command(name="sticker", description="Create a sticker from a text prompt with transparent background")
+@app_commands.describe(prompt="Describe the sticker you want to create (e.g., 'a cute cat')")
+async def sticker_command(interaction: discord.Interaction, prompt: str):
+    """Create a sticker from a text prompt using Replicate's sticker-maker model"""
     
     user_id = interaction.user.id
     
@@ -564,20 +564,19 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
     # Start request tracking
     bot.collision_prevention.start_request(user_id)
     
-    # Validate image attachment
-    if not image.content_type or not image.content_type.startswith('image/'):
+    # Validate prompt
+    if len(prompt) > 1000:
         embed = bot.discord_service.create_error_embed(
-            "Please upload a valid image file (JPEG, PNG, etc.).",
+            "Your description is too long! Please keep it under 1000 characters.",
             is_user_error=True
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
         bot.collision_prevention.complete_request(user_id)
         return
     
-    # Check file size (Discord limit is 8MB, but let's be conservative)
-    if image.size > 8 * 1024 * 1024:  # 8MB
+    if len(prompt.strip()) < 3:
         embed = bot.discord_service.create_error_embed(
-            "Image file is too large. Please upload an image smaller than 8MB.",
+            "Please provide a more detailed description (at least 3 characters).",
             is_user_error=True
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -592,36 +591,26 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
         import aiohttp
         from io import BytesIO
         
-        # Download the uploaded image
-        async with aiohttp.ClientSession() as session:
-            async with session.get(image.url) as response:
-                if response.status != 200:
-                    embed = bot.discord_service.create_error_embed(
-                        "Failed to download the uploaded image. Please try again."
-                    )
-                    await interaction.followup.send(embed=embed)
-                    bot.collision_prevention.complete_request(user_id)
-                    return
-                
-                image_data = await response.read()
-        
-        # Convert image to file-like object for Replicate
-        image_file = BytesIO(image_data)
-        
-        # Run the sticker maker model
-        logger.info(f"Creating sticker for user {interaction.user.name} with image size {len(image_data)} bytes")
+        # Run the sticker maker model with text prompt
+        logger.info(f"Creating sticker for user {interaction.user.name} with prompt: {prompt}")
         
         output = replicate.run(
             "fofr/sticker-maker:4acb778eb059772225ec213948f0660867b2e03f277448f18cf1800b96a65a1a",
             input={
-                "image": image_file,
-                "output_quality": 100
+                "steps": 17,
+                "width": 1152,
+                "height": 1152,
+                "prompt": prompt,
+                "output_format": "webp",
+                "output_quality": 100,
+                "negative_prompt": "",
+                "number_of_images": 1
             }
         )
         
         if not output or len(output) == 0:
             embed = bot.discord_service.create_error_embed(
-                "Failed to generate sticker. Please try again with a different image."
+                "Failed to generate sticker. Please try again with a different prompt."
             )
             await interaction.followup.send(embed=embed)
             bot.collision_prevention.complete_request(user_id)
@@ -648,12 +637,12 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
         tier = bot.credit_service.get_user_subscription_tier(interaction.user)
         embed = discord.Embed(
             title="🏷️ Sticker Created!",
-            description="Your image has been converted into a sticker with transparent background",
+            description=f"Your sticker has been generated from the prompt: **{prompt}**",
             color=0x00ff00
         )
         embed.add_field(
-            name="Original Image",
-            value=f"**{image.filename}**",
+            name="Prompt",
+            value=f"**{prompt}**",
             inline=True
         )
         embed.add_field(
@@ -699,8 +688,8 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
                 from services.woocommerce.intelligent_title_service import IntelligentTitleService
                 title_service = IntelligentTitleService()
                 
-                # Create a descriptive prompt based on the original image filename
-                base_prompt = f"Vinyl sticker design based on {image.filename.split('.')[0]}"
+                # Use the provided prompt as the base for WooCommerce sync
+                base_prompt = f"Vinyl sticker design: {prompt}"
                 
                 # Generate sophisticated title for the sticker product
                 sophisticated_prompt = title_service.generate_sophisticated_title(
