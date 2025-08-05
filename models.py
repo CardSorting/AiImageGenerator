@@ -33,6 +33,10 @@ class User(db.Model):
     monthly_credits_used = Column(Integer, default=0)
     monthly_credits_reset = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     
+    # Free tier sticker usage tracking
+    free_stickers_used_this_month = Column(Integer, default=0)
+    free_stickers_reset = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    
     def __repr__(self):
         return f'<User {self.username}:{self.discord_id}>'
 

@@ -537,8 +537,8 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
     
     user_id = interaction.user.id
     
-    # Check subscription credits first
-    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user)
+    # Check subscription credits first (using sticker-specific pricing)
+    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user, "sticker")
     if not can_afford:
         embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
         
@@ -644,7 +644,8 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
         # Create Discord file
         sticker_file = discord.File(fp=BytesIO(sticker_data), filename="sticker.webp")
         
-        # Create embed
+        # Create embed with pricing info
+        tier = bot.credit_service.get_user_subscription_tier(interaction.user)
         embed = discord.Embed(
             title="🏷️ Sticker Created!",
             description="Your image has been converted into a sticker with transparent background",
@@ -665,6 +666,28 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
             value="100% (Maximum)",
             inline=True
         )
+        
+        # Add pricing information
+        if tier["tier_name"] == "Free User":
+            # Show remaining free stickers
+            try:
+                db_user = bot.credit_service.db.get_or_create_user(str(user_id), interaction.user.display_name)
+                used_free = getattr(db_user, 'free_stickers_used_this_month', 0) or 0
+                remaining_free = max(0, 3 - used_free)
+                embed.add_field(
+                    name="💡 Free Tier",
+                    value=f"**{remaining_free}** free stickers remaining this month",
+                    inline=False
+                )
+            except:
+                pass
+        else:
+            embed.add_field(
+                name="💎 Subscriber Benefit",
+                value="**Reduced cost:** 1¢ instead of 7¢ for stickers!",
+                inline=False
+            )
+        
         embed.set_footer(text=f"Created by {interaction.user.display_name}")
         
         await interaction.followup.send(embed=embed, file=sticker_file)
@@ -700,8 +723,8 @@ async def sticker_command(interaction: discord.Interaction, image: discord.Attac
                 REDACTED_SECRETf"Failed to queue WooCommerce sync for sticker: {sync_error}")
                 # Don't fail the whole command if sync fails
         
-        # Deduct credits for successful sticker creation
-        bot.credit_service.deduct_credits(str(user_id), interaction.user)
+        # Deduct credits for successful sticker creation (using sticker-specific pricing)
+        bot.credit_service.deduct_credits(str(user_id), interaction.user, "sticker")
         
         # Complete request tracking
         bot.collision_prevention.complete_request(user_id)

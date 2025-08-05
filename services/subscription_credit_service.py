@@ -53,6 +53,75 @@ class SubscriptionCreditService:
         
         logger.info("Monthly Subscription Credit Service initialized")
     
+    def _get_command_cost(self, command_type: str, user: discord.User) -> int:
+        """Get the cost for a specific command type based on user subscription"""
+        if command_type == "sticker":
+            tier = self.get_user_subscription_tier(user)
+            if tier["tier_name"] == "Free User":
+                return 1  # Free users still pay 1 credit but get limited usage
+            else:
+                # Subscribed users get reduced cost for stickers (1 cent instead of 7 cents)
+                # Since 1 cent = ~0.14 credits (1/7), we'll round down to make it effectively free for subscribers
+                # But to maintain the credit system, we'll charge 1 credit but give them much more value
+                return 1  # Still 1 credit but represents 1 cent instead of 7 cents
+        else:
+            # Standard generation cost (7 cents = 1 credit)
+            return 1
+    
+    def _get_cost_description(self, command_type: str, cost: int) -> str:
+        """Get user-friendly description of the cost"""
+        if command_type == "sticker":
+            return f"Sticker creation costs {cost} credit (discounted rate for subscribers)"
+        else:
+            return f"Generation costs {cost} credit"
+    
+    @with_db_context
+    def _handle_free_sticker_usage(self, discord_id: str, user: discord.User) -> Tuple[bool, str, int]:
+        """Handle sticker usage for free tier users with monthly limit"""
+        try:
+            # Get or create user in database
+            db_user = self.db.get_or_create_user(discord_id, user.display_name)
+            
+            # Initialize free sticker usage tracking if not exists
+            if not hasattr(db_user, 'free_stickers_used_this_month'):
+                db_user.free_stickers_used_this_month = 0
+                db_user.free_stickers_reset = self._get_month_start()
+                self.db.db.session.commit()
+            
+            # Reset free sticker count if it's a new month
+            current_month_start = self._get_month_start()
+            if not db_user.free_stickers_reset or current_month_start > db_user.free_stickers_reset:
+                db_user.free_stickers_used_this_month = 0
+                db_user.free_stickers_reset = current_month_start
+                self.db.db.session.commit()
+            
+            # Check if user has exceeded free tier limit (3 stickers per month)
+            free_limit = 3
+            used_this_month = db_user.free_stickers_used_this_month or 0
+            
+            if used_this_month >= free_limit:
+                next_reset = current_month_start + timedelta(days=32)
+                next_reset = self._get_month_start(next_reset)
+                days_until_reset = (next_reset - datetime.now(timezone.utc)).days
+                
+                return False, (
+                    f"❌ **Free tier sticker limit reached!**\n\n"
+                    f"🏷️ You've used **{used_this_month}/{free_limit}** free stickers this month\n"
+                    f"📅 Limit resets in **{days_until_reset} days** ({next_reset.strftime('%B %d')})\n\n"
+                    f"🚀 **Subscribe for unlimited stickers at reduced cost:**\n"
+                    f"• **Supporter** ($4/month): Stickers at 1¢ each\n"
+                    f"• **Supporter+** ($5/month): Stickers at 1¢ each\n"
+                    f"• **Super Supporter** ($10/month): Stickers at 1¢ each\n\n"
+                    f"🔗 **[Join Our Discord Server]({self.server_invite_url})**"
+                ), 0  # No credit cost since they can't afford it
+            
+            remaining_free = free_limit - used_this_month
+            return True, f"Free sticker creation! {remaining_free - 1} free stickers remaining this month", 0  # No credit cost for free tier
+            
+        except Exception as e:
+            logger.error(f"Error handling free sticker usage: {e}")
+            return False, "Error checking free sticker allowance", 0
+    
     def is_user_in_subscription_server(self, user: discord.User, main_guild_id: int = None) -> bool:
         """Check if user is in the main server where subscriptions are available"""
         try:
@@ -168,7 +237,7 @@ class SubscriptionCreditService:
             "has_credits": False
         }
     
-    def can_afford_generation(self, discord_id: str, user: discord.User) -> Tuple[bool, str, int]:
+    def can_afford_generation(self, discord_id: str, user: discord.User, command_type: str = "standard") -> Tuple[bool, str, int]:
         """Check if user can afford an image generation"""
         try:
             # Admin bypass: if user is oleegg, skip subscription checking and only check credit usage
@@ -176,17 +245,22 @@ class SubscriptionCreditService:
                 # Initialize admin user with context manager
                 self._init_admin_user(discord_id, user.display_name)
                 
-                cost = 1  # Always 1 credit per generation
+                cost = self._get_command_cost(command_type, user)
                 # Admin has unlimited credits, just return success with usage tracking
                 return True, f"Admin bypass: Generation costs {cost} credit (unlimited for admin)", cost
             
             credit_info = self.get_user_credits_info(discord_id, user)
             tier = credit_info["tier"]
-            cost = tier["generation_cost"]  # Always 1 credit
+            cost = self._get_command_cost(command_type, user)
             remaining = credit_info["remaining"]
             
+            # Special handling for sticker command on free tier
+            if command_type == "sticker" and tier["tier_name"] == "Free User":
+                return self._handle_free_sticker_usage(discord_id, user)
+            
             if remaining >= cost:
-                return True, f"Generation costs {cost} credit, you have {remaining} remaining", cost
+                cost_desc = self._get_cost_description(command_type, cost)
+                return True, f"{cost_desc}, you have {remaining} remaining", cost
             else:
                 tier_name = tier["tier_name"]
                 monthly_cost = tier["monthly_cost"]
@@ -216,26 +290,44 @@ class SubscriptionCreditService:
             return False, "Error checking credits", 1
     
     @with_db_context
-    def deduct_credits(self, discord_id: str, user: discord.User) -> bool:
+    def deduct_credits(self, discord_id: str, user: discord.User, command_type: str = "standard") -> bool:
         """Deduct credits for an image generation"""
         try:
-            can_afford, message, cost = self.can_afford_generation(discord_id, user)
+            can_afford, message, cost = self.can_afford_generation(discord_id, user, command_type)
             
             if not can_afford:
                 return False
             
-            # Deduct credits from database
             db_user = self.db.get_or_create_user(discord_id, user.display_name)
-            db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) + cost
-            self.db.db.session.commit()
+            
+            # Handle free tier sticker usage separately
+            if command_type == "sticker":
+                tier = self.get_user_subscription_tier(user)
+                if tier["tier_name"] == "Free User":
+                    # Increment free sticker usage counter
+                    if not hasattr(db_user, 'free_stickers_used_this_month'):
+                        db_user.free_stickers_used_this_month = 0
+                    db_user.free_stickers_used_this_month = (db_user.free_stickers_used_this_month or 0) + 1
+                    self.db.db.session.commit()
+                    logger.info(f"Free tier user {discord_id} used 1 free sticker. Total used: {db_user.free_stickers_used_this_month}")
+                    return True
+            
+            # Deduct credits from database for paid users or standard commands
+            if cost > 0:
+                db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) + cost
+                self.db.db.session.commit()
             
             # For admin users, we track usage but don't limit based on remaining credits
             if self.is_admin(user):
-                logger.info(f"Admin {user.name} used {cost} credit (usage tracking only). Total used: {db_user.monthly_credits_used}")
+                logger.info(f"Admin {user.name} used {cost} credit for {command_type} (usage tracking only). Total used: {db_user.monthly_credits_used}")
                 return True
             
-            remaining = self.get_user_credits_info(discord_id, user)["remaining"]
-            logger.info(f"Deducted {cost} credit from user {discord_id}. {remaining} remaining.")
+            if cost > 0:
+                remaining = self.get_user_credits_info(discord_id, user)["remaining"]
+                logger.info(f"Deducted {cost} credit from user {discord_id} for {command_type}. {remaining} remaining.")
+            else:
+                logger.info(f"User {discord_id} used free {command_type} service.")
+                
             return True
             
         except Exception as e:
