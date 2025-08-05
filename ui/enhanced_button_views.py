@@ -241,55 +241,62 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
     
     async def _generate_aspect_ratio_mockups(self, interaction: discord.Interaction, 
                                            optimal_products: List[str], description: str):
-        """Generate mockups for all optimal products for this aspect ratio with queue management"""
+        """Generate mockups for all optimal products for this aspect ratio with streamlined updates"""
         successful_mockups = []
         failed_mockups = []
+        total_products = len(optimal_products)
         
-        # Add staggered delays to prevent queue collisions
-        base_delay = 0.5  # 500ms base delay between submissions
-        batch_size = 2    # Process 2 at a time to avoid overwhelming the queue
+        # Optimized queue parameters for seamless experience
+        base_delay = 0.3  # Reduced delay for faster processing
+        batch_size = 3    # Larger batches for efficiency
         
-        logger.info(f"Starting bulk mockup generation for {len(optimal_products)} products with queue management")
+        logger.info(f"Starting streamlined bulk mockup generation for {total_products} products")
         
-        # Process products in batches with delays
-        for i in range(0, len(optimal_products), batch_size):
-            batch = optimal_products[i:i + batch_size]
-            batch_tasks = []
-            
-            for j, product_type in enumerate(batch):
-                # Stagger submissions within batch
-                delay = j * base_delay
-                task = asyncio.create_task(
-                    self._generate_single_mockup_with_delay(
-                        interaction, product_type, delay
-                    )
+        # Send initial batch status
+        await self._send_batch_start_update(interaction, total_products, description)
+        
+        # Process all products with minimal interruption
+        all_tasks = []
+        for i, product_type in enumerate(optimal_products):
+            delay = i * base_delay
+            task = asyncio.create_task(
+                self._generate_single_mockup_with_delay(
+                    interaction, product_type, delay
                 )
-                batch_tasks.append((product_type, task))
-            
-            # Wait for current batch to complete before starting next batch
-            for product_type, task in batch_tasks:
-                try:
-                    result = await task
-                    if result and result.get("success"):
-                        successful_mockups.append(product_type)
-                        logger.info(f"Successfully queued {product_type} mockup")
-                    else:
-                        failed_mockups.append(product_type)
-                        REDACTED_SECRETf"Failed to queue {product_type} mockup: {result.get('error_message', 'Unknown error')}")
-                        
-                except Exception as e:
-                    logger.error(f"Error generating {product_type} mockup: {e}")
+            )
+            all_tasks.append((product_type, task))
+        
+        # Process results as they complete
+        completed_count = 0
+        for product_type, task in all_tasks:
+            try:
+                result = await task
+                completed_count += 1
+                
+                if result and result.get("success"):
+                    successful_mockups.append(product_type)
+                    logger.info(f"Successfully queued {product_type} mockup")
+                else:
                     failed_mockups.append(product_type)
-            
-            # Add inter-batch delay to further reduce queue pressure
-            if i + batch_size < len(optimal_products):
-                await asyncio.sleep(1.0)  # 1 second between batches
-                logger.debug(f"Completed batch {i//batch_size + 1}, moving to next batch")
+                    error_msg = result.get('error_message', 'Unknown error')
+                    REDACTED_SECRETf"Failed to queue {product_type} mockup: {error_msg}")
+                
+                # Only send progress updates at key milestones to reduce spam
+                if self._should_send_progress_update(completed_count, total_products):
+                    await self._send_milestone_update(
+                        interaction, len(successful_mockups), completed_count, 
+                        total_products, description
+                    )
+                        
+            except Exception as e:
+                logger.error(f"Error generating {product_type} mockup: {e}")
+                failed_mockups.append(product_type)
+                completed_count += 1
         
         logger.info(f"Bulk mockup generation completed: {len(successful_mockups)} successful, {len(failed_mockups)} failed")
         
-        # Send completion status
-        await self._send_mockup_generation_status(
+        # Send clean final completion status
+        await self._send_final_completion_status(
             interaction, successful_mockups, failed_mockups, description
         )
     
@@ -318,46 +325,118 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
             logger.error(f"Error in delayed mockup generation for {product_type}: {e}")
             return {"success": False, "error_message": str(e)}
     
-    async def _send_mockup_generation_status(self, interaction: discord.Interaction,
-                                           successful_mockups: List[str], 
-                                           failed_mockups: List[str], description: str):
-        """Send final status of mockup generation"""
+    def _should_send_progress_update(self, completed_count: int, total_count: int) -> bool:
+        """Determine if a progress update should be sent at this milestone"""
+        if total_count <= 2:
+            return False  # No progress updates for small batches
+        
+        # Send updates at 50% and 75% completion for larger batches
+        progress_percentage = (completed_count / total_count) * 100
+        return progress_percentage >= 50 and completed_count == int(total_count * 0.5) or \
+               progress_percentage >= 75 and completed_count == int(total_count * 0.75)
+
+    async def _send_batch_start_update(self, interaction: discord.Interaction,
+                                     total_count: int, description: str):
+        """Send clean initial update when batch processing starts"""
+        try:
+            embed = discord.Embed(
+                title=f"🚀 Processing Mockups - {self.aspect_ratio}",
+                description=f"Generating {total_count} mockups for: **{description}**",
+                color=0x00d4aa
+            )
+            embed.add_field(
+                name="Status",
+                value="⚡ All mockups submitted to queue for processing",
+                inline=False
+            )
+            embed.add_field(
+                name="Expected Time",
+                value="~30-60 seconds per mockup",
+                inline=True
+            )
+            embed.add_field(
+                name="Next Update",
+                value="When processing is complete",
+                inline=True
+            )
+            
+            await interaction.followup.send(embed=embed, ephemeral=True)
+        except Exception as e:
+            REDACTED_SECRETf"Failed to send batch start update: {e}")
+
+    async def _send_milestone_update(self, interaction: discord.Interaction,
+                                   successful_count: int, completed_count: int,
+                                   total_count: int, description: str):
+        """Send milestone progress update to keep interaction alive"""
+        try:
+            progress_percentage = int((completed_count / total_count) * 100)
+            
+            embed = discord.Embed(
+                title=f"⚡ Processing Update - {self.aspect_ratio}",
+                description=f"Progress: {completed_count}/{total_count} mockups processed ({progress_percentage}%)",
+                color=0x00d4aa
+            )
+            embed.add_field(
+                name="Successfully Queued",
+                value=f"{successful_count} mockups",
+                inline=True
+            )
+            embed.add_field(
+                name="Remaining", 
+                value=f"{total_count - completed_count} mockups",
+                inline=True
+            )
+            
+            await interaction.followup.send(embed=embed, ephemeral=True)
+        except Exception as e:
+            REDACTED_SECRETf"Failed to send milestone update: {e}")
+
+    async def _send_final_completion_status(self, interaction: discord.Interaction,
+                                          successful_mockups: List[str], 
+                                          failed_mockups: List[str], description: str):
+        """Send clean final completion status"""
         total_mockups = len(successful_mockups) + len(failed_mockups)
         
         if successful_mockups and not failed_mockups:
-            # All successful
+            # All successful - clean success message
             embed = discord.Embed(
-                title=f"✅ All Mockups Generated - {self.aspect_ratio}",
-                description=f"Successfully created {len(successful_mockups)} mockups for: **{description}**",
+                title=f"✅ Mockups Queued Successfully",
+                description=f"All {len(successful_mockups)} mockups for **{description}** are now processing",
                 color=0x00ff00
             )
-        elif successful_mockups and failed_mockups:
-            # Partial success
-            embed = discord.Embed(
-                title=f"⚠️ Partial Success - {self.aspect_ratio}",
-                description=f"Created {len(successful_mockups)}/{total_mockups} mockups for: **{description}**",
-                color=0xffa500
-            )
             embed.add_field(
-                name="Failed Products",
-                value=', '.join(failed_mockups),
+                name="What's Next?",
+                value="🎨 Your mockups will appear in this channel as they complete\n📦 Products will sync to your store automatically",
                 inline=False
             )
-        else:
-            # All failed
+        elif successful_mockups and failed_mockups:
+            # Partial success - focus on what worked
             embed = discord.Embed(
-                title=f"❌ Generation Failed - {self.aspect_ratio}",
-                description=f"Failed to create mockups for: **{description}**",
-                color=0xff0000
+                title=f"✅ {len(successful_mockups)} Mockups Queued",
+                description=f"Successfully queued {len(successful_mockups)}/{total_mockups} mockups for: **{description}**",
+                color=0x00ff00
+            )
+            embed.add_field(
+                name="Processing",
+                value=f"✅ {', '.join([p.replace('_', ' ').title() for p in successful_mockups])}",
+                inline=False
+            )
+            if len(failed_mockups) <= 2:  # Only show failed if it's a small number
+                embed.add_field(
+                    name="Skipped",
+                    value=f"❌ {', '.join([p.replace('_', ' ').title() for p in failed_mockups])}",
+                    inline=False
+                )
+        else:
+            # All failed - brief error message
+            embed = discord.Embed(
+                title=f"❌ Queue Unavailable",
+                description=f"Unable to queue mockups at this time. Please try again in a moment.",
+                color=0xff6600
             )
         
-        embed.add_field(
-            name="Processing Status",
-            value="All requested mockups have been processed and are being synced to WooCommerce",
-            inline=False
-        )
-        
-        await interaction.followup.send(embed=embed)
+        # Send clean final status as ephemeral
+        await interaction.followup.send(embed=embed, ephemeral=True)
 
 
 class EnhancedWidescreenButtonView(EnhancedAspectRatioButtonView):
