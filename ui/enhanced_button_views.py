@@ -46,7 +46,6 @@ class AdaptivePollingStrategy:
             'phone_case': 12.0,
             'notebook': 14.0,
             'pinback_button': 10.0,
-            'sticker': 8.0,
             'business_card': 16.0,
             'instant_film': 12.0,
             'playmat': 25.0,  # Larger, more complex
@@ -174,10 +173,10 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
     def _add_mockup_generator_button(self):
         """Add mockup generator description button for this aspect ratio"""
         descriptions = {
-            "16:9": "Gaming Playmats, Business Cards, Stickers, Coffee Mugs",
+            "16:9": "Gaming Playmats, Business Cards, Coffee Mugs",
             "1:1": "T-Shirts, Hoodies, Button Pins, Magnets",  
             "9:16": "Trading Cards, Phone Cases, Instant Film",
-            "4:3": "Notebooks, Posters, Canvas Prints"
+            "4:3": "Notebooks, Posters"
         }
         
         description = descriptions.get(self.aspect_ratio, "Various Products")
@@ -232,7 +231,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
     def _get_optimal_products_for_aspect_ratio(self, aspect_ratio: str) -> List[str]:
         """Get optimal product types for the given aspect ratio"""
         optimal_mappings = {
-            "16:9": ["playmat", "business_card", "sticker", "mug"],
+            "16:9": ["playmat", "business_card", "mug"],
             "1:1": ["shirt", "hoodie", "pinback_button", "magnet"],  
             "9:16": ["atc", "phone_case", "instant_film"],
             "4:3": ["notebook", "poster", "coasters"]
