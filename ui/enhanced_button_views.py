@@ -240,61 +240,35 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
     
     async def _generate_aspect_ratio_mockups(self, interaction: discord.Interaction, 
                                            optimal_products: List[str], description: str):
-        """Generate mockups for all optimal products for this aspect ratio with streamlined updates"""
+        """Generate mockups with intelligent load balancing and high-capacity queue management"""
         successful_mockups = []
         failed_mockups = []
         total_products = len(optimal_products)
         
-        # Optimized queue parameters for seamless experience
-        base_delay = 0.3  # Reduced delay for faster processing
-        batch_size = 3    # Larger batches for efficiency
+        # Dynamic load balancing parameters
+        queue_load_info = await self._assess_queue_load()
+        optimized_params = self._calculate_optimal_processing_params(total_products, queue_load_info)
         
-        logger.info(f"Starting streamlined bulk mockup generation for {total_products} products")
+        logger.info(f"Starting high-capacity mockup generation for {total_products} products "
+                   f"(queue load: {queue_load_info['load_level']}, delay: {optimized_params['base_delay']}s)")
         
-        # Send initial batch status
-        await self._send_batch_start_update(interaction, total_products, description)
+        # Send initial batch status with load-aware timing
+        await self._send_batch_start_update(interaction, total_products, description, queue_load_info)
         
-        # Process all products with minimal interruption
-        all_tasks = []
-        for i, product_type in enumerate(optimal_products):
-            delay = i * base_delay
-            task = asyncio.create_task(
-                self._generate_single_mockup_with_delay(
-                    interaction, product_type, delay
-                )
+        # Implement intelligent batching with priority queuing
+        if optimized_params['use_priority_batches']:
+            successful_mockups, failed_mockups = await self._process_priority_batches(
+                interaction, optimal_products, optimized_params
             )
-            all_tasks.append((product_type, task))
+        else:
+            successful_mockups, failed_mockups = await self._process_concurrent_tasks(
+                interaction, optimal_products, optimized_params
+            )
         
-        # Process results as they complete
-        completed_count = 0
-        for product_type, task in all_tasks:
-            try:
-                result = await task
-                completed_count += 1
-                
-                if result and result.get("success"):
-                    successful_mockups.append(product_type)
-                    logger.info(f"Successfully queued {product_type} mockup")
-                else:
-                    failed_mockups.append(product_type)
-                    error_msg = result.get('error_message', 'Unknown error')
-                    REDACTED_SECRETf"Failed to queue {product_type} mockup: {error_msg}")
-                
-                # Only send progress updates at key milestones to reduce spam
-                if self._should_send_progress_update(completed_count, total_products):
-                    await self._send_milestone_update(
-                        interaction, len(successful_mockups), completed_count, 
-                        total_products, description
-                    )
-                        
-            except Exception as e:
-                logger.error(f"Error generating {product_type} mockup: {e}")
-                failed_mockups.append(product_type)
-                completed_count += 1
+        logger.info(f"High-capacity mockup generation completed: {len(successful_mockups)} successful, "
+                   f"{len(failed_mockups)} failed (load: {queue_load_info['load_level']})")
         
-        logger.info(f"Bulk mockup generation completed: {len(successful_mockups)} successful, {len(failed_mockups)} failed")
-        
-        # Send clean final completion status
+        # Send final status with load context
         await self._send_final_completion_status(
             interaction, successful_mockups, failed_mockups, description
         )
@@ -324,6 +298,212 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
             logger.error(f"Error in delayed mockup generation for {product_type}: {e}")
             return {"success": False, "error_message": str(e)}
     
+    async def _assess_queue_load(self) -> dict:
+        """Assess current queue load and system capacity"""
+        try:
+            # Import enhanced queue for load assessment
+            from services.enhanced_mockup_queue import get_enhanced_queue
+            enhanced_queue = await get_enhanced_queue(self.image_service.editing_service)
+            
+            # Get queue status
+            queue_status = getattr(enhanced_queue, 'get_queue_status', lambda: {'pending': 0, 'processing': 0})()
+            pending_jobs = queue_status.get('pending', 0)
+            processing_jobs = queue_status.get('processing', 0)
+            total_active = pending_jobs + processing_jobs
+            
+            # Determine load level
+            if total_active >= 20:
+                load_level = "high"
+            elif total_active >= 10:
+                load_level = "medium"
+            else:
+                load_level = "low"
+            
+            return {
+                'load_level': load_level,
+                'pending_jobs': pending_jobs,
+                'processing_jobs': processing_jobs,
+                'total_active': total_active,
+                'capacity_ratio': min(total_active / 30.0, 1.0)  # Assume 30 is max capacity
+            }
+        except Exception as e:
+            REDACTED_SECRETf"Failed to assess queue load: {e}")
+            return {
+                'load_level': 'unknown',
+                'pending_jobs': 0,
+                'processing_jobs': 0,
+                'total_active': 0,
+                'capacity_ratio': 0.5  # Conservative default
+            }
+    
+    def _calculate_optimal_processing_params(self, product_count: int, queue_load_info: dict) -> dict:
+        """Calculate optimal processing parameters based on load and product count"""
+        load_level = queue_load_info['load_level']
+        capacity_ratio = queue_load_info['capacity_ratio']
+        
+        # Base parameters by load level
+        if load_level == "high":
+            base_delay = 1.0 + (capacity_ratio * 2.0)  # 1-3 seconds
+            max_concurrent = min(2, product_count)
+            use_priority_batches = True
+            batch_size = 1
+        elif load_level == "medium":
+            base_delay = 0.5 + (capacity_ratio * 1.0)  # 0.5-1.5 seconds
+            max_concurrent = min(3, product_count)
+            use_priority_batches = product_count > 3
+            batch_size = 2
+        else:  # low or unknown
+            base_delay = 0.2 + (capacity_ratio * 0.3)  # 0.2-0.5 seconds
+            max_concurrent = product_count
+            use_priority_batches = False
+            batch_size = product_count
+        
+        return {
+            'base_delay': base_delay,
+            'max_concurrent': max_concurrent,
+            'use_priority_batches': use_priority_batches,
+            'batch_size': batch_size,
+            'adaptive_retry': load_level in ["high", "medium"]
+        }
+    
+    async def _process_priority_batches(self, interaction: discord.Interaction, 
+                                      optimal_products: List[str], params: dict) -> tuple:
+        """Process products in priority-ordered batches for high load scenarios"""
+        successful_mockups = []
+        failed_mockups = []
+        
+        # Sort products by priority (fastest first during high load)
+        priority_order = self._get_product_priority_order(optimal_products)
+        
+        # Process in small batches with adaptive delays
+        batch_size = params['batch_size']
+        base_delay = params['base_delay']
+        
+        for i in range(0, len(priority_order), batch_size):
+            batch = priority_order[i:i + batch_size]
+            batch_results = await self._process_batch_with_backoff(
+                interaction, batch, base_delay * (i // batch_size + 1), params['adaptive_retry']
+            )
+            
+            for product_type, result in batch_results:
+                if result and result.get("success"):
+                    successful_mockups.append(product_type)
+                else:
+                    failed_mockups.append(product_type)
+            
+            # Progress update for priority batches
+            if len(successful_mockups) + len(failed_mockups) >= len(priority_order) // 2:
+                await self._send_milestone_update(
+                    interaction, len(successful_mockups), 
+                    len(successful_mockups) + len(failed_mockups), 
+                    len(priority_order)
+                )
+        
+        return successful_mockups, failed_mockups
+    
+    async def _process_concurrent_tasks(self, interaction: discord.Interaction,
+                                      optimal_products: List[str], params: dict) -> tuple:
+        """Process products concurrently for low-medium load scenarios"""
+        successful_mockups = []
+        failed_mockups = []
+        
+        # Create all tasks with optimized delays
+        all_tasks = []
+        base_delay = params['base_delay']
+        
+        for i, product_type in enumerate(optimal_products):
+            delay = i * base_delay
+            task = asyncio.create_task(
+                self._generate_single_mockup_with_delay(interaction, product_type, delay)
+            )
+            all_tasks.append((product_type, task))
+        
+        # Process results as they complete
+        completed_count = 0
+        for product_type, task in all_tasks:
+            try:
+                result = await task
+                completed_count += 1
+                
+                if result and result.get("success"):
+                    successful_mockups.append(product_type)
+                    logger.info(f"Successfully queued {product_type} mockup")
+                else:
+                    failed_mockups.append(product_type)
+                    error_msg = result.get('error_message', 'Unknown error')
+                    REDACTED_SECRETf"Failed to queue {product_type} mockup: {error_msg}")
+                
+                # Milestone updates
+                if self._should_send_progress_update(completed_count, len(optimal_products)):
+                    await self._send_milestone_update(
+                        interaction, len(successful_mockups), completed_count, len(optimal_products)
+                    )
+                        
+            except Exception as e:
+                logger.error(f"Error generating {product_type} mockup: {e}")
+                failed_mockups.append(product_type)
+                completed_count += 1
+        
+        return successful_mockups, failed_mockups
+    
+    def _get_product_priority_order(self, products: List[str]) -> List[str]:
+        """Order products by processing priority (fastest/most reliable first)"""
+        # Priority order based on typical processing time and reliability
+        priority_map = {
+            'sticker': 1,      # Fastest, most reliable
+            'pinback_button': 2,
+            'magnet': 3,
+            'business_card': 4,
+            'atc': 5,
+            'phone_case': 6,
+            'instant_film': 7,
+            'mug': 8,
+            'notebook': 9,
+            'shirt': 10,
+            'hoodie': 11,
+            'poster': 12,
+            'playmat': 13,     # Slowest, most complex
+            'coasters': 14
+        }
+        
+        return sorted(products, key=lambda p: priority_map.get(p, 15))
+    
+    async def _process_batch_with_backoff(self, interaction: discord.Interaction,
+                                        batch: List[str], base_delay: float, 
+                                        adaptive_retry: bool) -> List[tuple]:
+        """Process a batch with intelligent backoff and retry logic"""
+        results = []
+        
+        for i, product_type in enumerate(batch):
+            delay = base_delay + (i * 0.5)  # Stagger within batch
+            
+            # Try with backoff if adaptive retry is enabled
+            max_attempts = 2 if adaptive_retry else 1
+            
+            for attempt in range(max_attempts):
+                try:
+                    if attempt > 0:
+                        # Exponential backoff for retries
+                        retry_delay = delay * (2 ** attempt)
+                        await asyncio.sleep(retry_delay)
+                        logger.info(f"Retrying {product_type} mockup (attempt {attempt + 1})")
+                    
+                    result = await self._generate_single_mockup_with_delay(
+                        interaction, product_type, delay if attempt == 0 else 0
+                    )
+                    
+                    results.append((product_type, result))
+                    break  # Success, no need to retry
+                    
+                except Exception as e:
+                    if attempt == max_attempts - 1:  # Last attempt
+                        logger.error(f"Failed all attempts for {product_type}: {e}")
+                        results.append((product_type, {"success": False, "error_message": str(e)}))
+                    else:
+                        REDACTED_SECRETf"Attempt {attempt + 1} failed for {product_type}: {e}")
+        
+        return results
+    
     def _should_send_progress_update(self, completed_count: int, total_count: int) -> bool:
         """Determine if a progress update should be sent at this milestone"""
         if total_count <= 2:
@@ -335,27 +515,48 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                progress_percentage >= 75 and completed_count == int(total_count * 0.75)
 
     async def _send_batch_start_update(self, interaction: discord.Interaction,
-                                     total_count: int, description: str):
-        """Send clean initial update when batch processing starts"""
+                                     total_count: int, description: str, 
+                                     queue_load_info: dict = None):
+        """Send load-aware initial update when batch processing starts"""
         try:
+            load_level = queue_load_info.get('load_level', 'unknown') if queue_load_info else 'unknown'
+            total_active = queue_load_info.get('total_active', 0) if queue_load_info else 0
+            
+            # Adaptive messaging based on load
+            if load_level == "high":
+                title = f"🔄 Queue Busy - Processing {total_count} Mockups"
+                status_msg = f"⏳ High load detected ({total_active} active jobs). Using priority processing."
+                time_estimate = "~1-3 minutes per mockup"
+                color = 0xffa500  # Orange for high load
+            elif load_level == "medium":
+                title = f"⚡ Processing {total_count} Mockups"
+                status_msg = f"🚀 Medium load ({total_active} active jobs). Optimized batching enabled."
+                time_estimate = "~30-90 seconds per mockup"
+                color = 0x00d4aa  # Teal for medium load
+            else:
+                title = f"🚀 Fast Processing - {total_count} Mockups"
+                status_msg = f"✨ Low load ({total_active} active jobs). Concurrent processing enabled."
+                time_estimate = "~15-45 seconds per mockup"
+                color = 0x00ff00  # Green for low load
+            
             embed = discord.Embed(
-                title=f"🚀 Processing Mockups - {self.aspect_ratio}",
-                description=f"Generating {total_count} mockups for: **{description}**",
-                color=0x00d4aa
+                title=title,
+                description=f"Generating mockups for: **{description}**",
+                color=color
             )
             embed.add_field(
-                name="Status",
-                value="⚡ All mockups submitted to queue for processing",
+                name="Queue Status",
+                value=status_msg,
                 inline=False
             )
             embed.add_field(
                 name="Expected Time",
-                value="~30-60 seconds per mockup",
+                value=time_estimate,
                 inline=True
             )
             embed.add_field(
-                name="Next Update",
-                value="When processing is complete",
+                name="Load Level",
+                value=f"{load_level.title()} ({total_active} jobs)",
                 inline=True
             )
             
@@ -365,7 +566,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
 
     async def _send_milestone_update(self, interaction: discord.Interaction,
                                    successful_count: int, completed_count: int,
-                                   total_count: int, description: str):
+                                   total_count: int):
         """Send milestone progress update to keep interaction alive"""
         try:
             progress_percentage = int((completed_count / total_count) * 100)
