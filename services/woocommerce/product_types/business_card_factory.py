@@ -67,8 +67,8 @@ class BusinessCardFactory(BaseProductFactory):
             {"key": "_paper_weight", "value": "350gsm"},
             {"key": "_finish_type", "value": "matte,gloss,uncoated"},
             {"key": "_standard_size", "value": "3.5x2 inches"},
-            {"key": "_quantity_options", "value": "250,500,1000"},
-            {"key": "_print_sides", "value": "single,double"}
+            {"key": "_quantity_options", "value": "50,100,250"},
+            {"key": "_print_sides", "value": "single"}
         ])
         
         return product_data
@@ -78,7 +78,7 @@ class BusinessCardFactory(BaseProductFactory):
         attributes = [
             {
                 "name": "Quantity",
-                "options": ["250 Cards", "500 Cards", "1000 Cards"],
+                "options": ["50 Cards", "100 Cards", "250 Cards"],
                 "variation": True,
                 "visible": True
             },
@@ -96,8 +96,8 @@ class BusinessCardFactory(BaseProductFactory):
             },
             {
                 "name": "Print Sides",
-                "options": ["Single-sided", "Double-sided"],
-                "variation": True,
+                "options": ["Single-sided"],
+                "variation": False,
                 "visible": True
             },
             {

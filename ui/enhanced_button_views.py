@@ -6,7 +6,7 @@ import logging
 import discord
 import asyncio
 import time
-from typing import List, Dict, Any, Optional
+from typing import List
 from io import BytesIO
 
 from services.image_orchestration_service import ImageOrchestrationService
@@ -141,19 +141,19 @@ class AdaptivePollingStrategy:
         """Mark that a progress update was sent"""
         self.last_progress_update = self.poll_count
 
+
 class EnhancedAspectRatioButtonView(discord.ui.View):
-    """Enhanced aspect ratio button view with timeout resolution"""
+    """Enhanced base class for aspect ratio-specific button views with bulk mockup generation"""
     
     def __init__(self, original_prompt: str, original_user_id: int, 
                  image_service: ImageOrchestrationService, image_bytes: bytes,
                  aspect_ratio: str):
-        super().__init__(timeout=900)  # 15 minutes (Discord maximum)
+        super().__init__(timeout=900)  # 15 minutes
         self.original_prompt = original_prompt
         self.original_user_id = original_user_id
         self.image_service = image_service
         self.image_bytes = image_bytes
         self.aspect_ratio = aspect_ratio
-        self.processing_buttons = set()  # Track which buttons are processing
         
         # Get compatible products for this aspect ratio
         self.product_factory = ExtensibleProductFactory()
@@ -165,472 +165,198 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         self._add_product_buttons()
     
     def _add_product_buttons(self):
-        """Add product buttons based on compatible products for this aspect ratio"""
-        # Product button configurations with display names and styles
-        product_configs = {
-            "playmat": {"label": "Gaming Playmat", "style": discord.ButtonStyle.primary, "emoji": "🎲"},
-            "shirt": {"label": "T-Shirt", "style": discord.ButtonStyle.primary, "emoji": "👕"},
-            "sticker": {"label": "Sticker", "style": discord.ButtonStyle.secondary, "emoji": "🏷️"},
-            "atc": {"label": "Trading Card", "style": discord.ButtonStyle.success, "emoji": "🎨"}
+        """Add only the mockup generator button for bulk processing"""
+        # Only add mockup generator button - handles all optimal products in bulk
+        self._add_mockup_generator_button()
+        
+        logger.info(f"Added mockup generator button for aspect ratio {self.aspect_ratio}")
+
+    def _add_mockup_generator_button(self):
+        """Add mockup generator description button for this aspect ratio"""
+        descriptions = {
+            "16:9": "Gaming Playmats, Business Cards, Stickers, Coffee Mugs",
+            "1:1": "T-Shirts, Hoodies, Button Pins, Magnets",  
+            "9:16": "Trading Cards, Phone Cases, Instant Film",
+            "4:3": "Notebooks, Posters, Canvas Prints"
         }
         
-        # Add buttons only for compatible products
-        button_count = 0
-        row = 0
+        description = descriptions.get(self.aspect_ratio, "Various Products")
         
-        for product_type in self.compatible_products:
-            if product_type in product_configs and button_count < 20:  # Discord limit
-                config = product_configs[product_type]
-                
-                button = discord.ui.Button(
-                    label=config["label"],
-                    style=config["style"],
-                    emoji=config["emoji"],
-                    row=row,
-                    custom_id=f"mockup_{product_type}"
-                )
-                button.callback = self._create_product_callback(product_type, config["label"])
-                self.add_item(button)
-                
-                button_count += 1
-                # Move to next row after 4 buttons (Discord limit per row)
-                if button_count % 4 == 0:
-                    row += 1
-        
-        logger.info(f"Added {button_count} product buttons for aspect ratio {self.aspect_ratio}")
-
-    def _create_product_callback(self, product_type: str, product_name: str):
-        """Create callback function for product button with immediate response"""
-        async def product_callback(interaction: discord.Interaction):
-            await self._handle_product_mockup_immediate(interaction, product_type, product_name)
-        return product_callback
-
-    async def _handle_product_mockup_immediate(self, interaction: discord.Interaction, 
-                                             product_type: str, product_name: str):
-        """Handle product mockup with immediate response to prevent timeout"""
-        # Check if this button is already processing
-        if product_type in self.processing_buttons:
-            embed = discord.Embed(
-                title="⏳ Already Processing",
-                description=f"{product_name} is already being created. Please wait for completion.",
-                color=0xffaa00
-            )
-            await interaction.response.send_message(embed=embed, ephemeral=True)
-            return
-        
-        # Mark button as processing
-        self.processing_buttons.add(product_type)
-        
-        # IMMEDIATE RESPONSE - Acknowledge within 3 seconds
-        embed = discord.Embed(
-            title=f"🚀 Creating {product_name}",
-            description=f"Your {product_name.lower()} is being created! This may take a moment...",
-            color=0x00aaff
+        mockup_button = discord.ui.Button(
+            label=f"Generate Mockups ({self.aspect_ratio})",
+            style=discord.ButtonStyle.success,
+            emoji="🎨",
+            row=0,
+            custom_id=f"mockup_generator_{self.aspect_ratio}"
         )
-        embed.add_field(
-            name="Status",
-            value="✅ Request received\n⏳ Generating mockup\n⏳ Creating product",
-            inline=False
-        )
-        embed.add_field(
-            name="Aspect Ratio",
-            value=f"Optimized for {self.aspect_ratio} format",
-            inline=True
-        )
-        embed.set_footer(text="You can continue using other buttons while this processes!")
-        
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        
-        # Start background processing without blocking
-        asyncio.create_task(self._process_mockup_background(interaction, product_type, product_name))
+        mockup_button.callback = self._create_mockup_generator_callback(description)
+        self.add_item(mockup_button)
 
-    async def _process_mockup_background(self, interaction: discord.Interaction,
-                                       product_type: str, product_name: str):
-        """Process mockup generation in background using enhanced queue system"""
-        try:
-            logger.info(f"Background processing {product_name} mockup for aspect ratio {self.aspect_ratio}")
+    def _create_mockup_generator_callback(self, description: str):
+        """Create callback function for mockup generator button"""
+        async def mockup_generator_callback(interaction: discord.Interaction):
+            await interaction.response.defer()
             
-            # Submit to enhanced queue system
+            # Get optimal product categories for this aspect ratio
+            optimal_products = self._get_optimal_products_for_aspect_ratio(self.aspect_ratio)
+            
+            if not optimal_products:
+                embed = discord.Embed(
+                    title="❌ No Optimal Products",
+                    description=f"No optimal products found for aspect ratio {self.aspect_ratio}",
+                    color=0xff0000
+                )
+                await interaction.followup.send(embed=embed)
+                return
+            
+            # Create initial response
+            embed = discord.Embed(
+                title=f"🎨 Generating Mockups - {self.aspect_ratio}",
+                description=f"Creating mockups for: **{description}**\n\nGenerating {len(optimal_products)} mockups...",
+                color=0x00d4aa
+            )
+            embed.add_field(
+                name="Status",
+                value="⏳ Starting generation...",
+                inline=False
+            )
+            await interaction.followup.send(embed=embed)
+            
+            # Generate mockups for all optimal products in background
+            asyncio.create_task(self._generate_aspect_ratio_mockups(
+                interaction, optimal_products, description
+            ))
+            
+        return mockup_generator_callback
+    
+    def _get_optimal_products_for_aspect_ratio(self, aspect_ratio: str) -> List[str]:
+        """Get optimal product types for the given aspect ratio"""
+        optimal_mappings = {
+            "16:9": ["playmat", "business_card", "sticker", "mug"],
+            "1:1": ["shirt", "hoodie", "pinback_button", "magnet"],  
+            "9:16": ["atc", "phone_case", "instant_film"],
+            "4:3": ["notebook", "poster", "coasters"]
+        }
+        return optimal_mappings.get(aspect_ratio, [])
+    
+    async def _generate_aspect_ratio_mockups(self, interaction: discord.Interaction, 
+                                           optimal_products: List[str], description: str):
+        """Generate mockups for all optimal products for this aspect ratio with queue management"""
+        successful_mockups = []
+        failed_mockups = []
+        
+        # Add staggered delays to prevent queue collisions
+        base_delay = 0.5  # 500ms base delay between submissions
+        batch_size = 2    # Process 2 at a time to avoid overwhelming the queue
+        
+        logger.info(f"Starting bulk mockup generation for {len(optimal_products)} products with queue management")
+        
+        # Process products in batches with delays
+        for i in range(0, len(optimal_products), batch_size):
+            batch = optimal_products[i:i + batch_size]
+            batch_tasks = []
+            
+            for j, product_type in enumerate(batch):
+                # Stagger submissions within batch
+                delay = j * base_delay
+                task = asyncio.create_task(
+                    self._generate_single_mockup_with_delay(
+                        interaction, product_type, delay
+                    )
+                )
+                batch_tasks.append((product_type, task))
+            
+            # Wait for current batch to complete before starting next batch
+            for product_type, task in batch_tasks:
+                try:
+                    result = await task
+                    if result and result.get("success"):
+                        successful_mockups.append(product_type)
+                        logger.info(f"Successfully queued {product_type} mockup")
+                    else:
+                        failed_mockups.append(product_type)
+                        REDACTED_SECRETf"Failed to queue {product_type} mockup: {result.get('error_message', 'Unknown error')}")
+                        
+                except Exception as e:
+                    logger.error(f"Error generating {product_type} mockup: {e}")
+                    failed_mockups.append(product_type)
+            
+            # Add inter-batch delay to further reduce queue pressure
+            if i + batch_size < len(optimal_products):
+                await asyncio.sleep(1.0)  # 1 second between batches
+                logger.debug(f"Completed batch {i//batch_size + 1}, moving to next batch")
+        
+        logger.info(f"Bulk mockup generation completed: {len(successful_mockups)} successful, {len(failed_mockups)} failed")
+        
+        # Send completion status
+        await self._send_mockup_generation_status(
+            interaction, successful_mockups, failed_mockups, description
+        )
+    
+    async def _generate_single_mockup_with_delay(self, interaction: discord.Interaction, 
+                                               product_type: str, delay: float):
+        """Generate a single mockup with optional delay for queue management"""
+        if delay > 0:
+            await asyncio.sleep(delay)
+        
+        try:
+            logger.debug(f"Submitting {product_type} mockup to queue (delay: {delay}s)")
+            
+            # Generate product mockup using the image service with collision prevention
             result = await self.image_service.generate_single_product_mockup(
                 base_image_bytes=self.image_bytes,
                 original_prompt=self.original_prompt,
                 user_name=interaction.user.display_name,
                 user_id=interaction.user.id,
-                product_category=product_type
+                product_category=product_type,
+                priority="normal"  # Use normal priority for bulk operations
             )
             
-            # Handle queue-based response
-            if result and result.get("success"):
-                request_id = result.get("request_id")
-                status = result.get("status", "queued")
-                
-                # Send initial queue notification
-                embed = discord.Embed(
-                    title=f"🎯 {product_name} Queued!",
-                    description=f"Your {product_name.lower()} has been added to the processing queue.",
-                    color=0x00aaff
-                )
-                embed.add_field(
-                    name="Status",
-                    value=f"✅ {status.title()}",
-                    inline=True
-                )
-                embed.add_field(
-                    name="Request ID",
-                    value=f"`{request_id}`",
-                    inline=True
-                )
-                embed.add_field(
-                    name="Processing Info",
-                    value="Enhanced queue system prevents API conflicts and ensures optimal processing.",
-                    inline=False
-                )
-                embed.set_footer(text="You will receive a notification when processing completes!")
-                await interaction.followup.send(embed=embed)
-                
-                # Start polling for completion
-                if request_id and isinstance(request_id, str):
-                    asyncio.create_task(self._poll_queue_completion(interaction, request_id, product_name))
-                else:
-                    REDACTED_SECRETf"Invalid or missing request_id returned for {product_name}: {request_id}, skipping polling")
-                
-            else:
-                # Handle queue errors
-                error_type = result.get("error_type", "unknown")
-                error_message = result.get("error_message", "Unknown error")
-                
-                if error_type == "duplicate":
-                    embed = discord.Embed(
-                        title=f"⚠️ {product_name} Already Processing",
-                        description=f"You already have a {product_name.lower()} request in progress.",
-                        color=0xffaa00
-                    )
-                    embed.add_field(
-                        name="Collision Prevention",
-                        value="Our enhanced queue system prevents duplicate requests to protect API limits.",
-                        inline=False
-                    )
-                elif error_type == "capacity":
-                    embed = discord.Embed(
-                        title=f"⏳ System Busy",
-                        description=f"The processing queue is currently full. Please try again in a moment.",
-                        color=0xffaa00
-                    )
-                    embed.add_field(
-                        name="Queue Status",
-                        value="Enhanced queue system manages load to ensure consistent performance.",
-                        inline=False
-                    )
-                else:
-                    embed = discord.Embed(
-                        title=f"❌ {product_name} Queue Error",
-                        description=f"Failed to queue {product_name.lower()}: {error_message}",
-                        color=0xff0000
-                    )
-                
-                await interaction.followup.send(embed=embed)
-                
+            return result
+            
         except Exception as e:
-            logger.error(f"Background error queueing {product_name} mockup: {e}")
+            logger.error(f"Error in delayed mockup generation for {product_type}: {e}")
+            return {"success": False, "error_message": str(e)}
+    
+    async def _send_mockup_generation_status(self, interaction: discord.Interaction,
+                                           successful_mockups: List[str], 
+                                           failed_mockups: List[str], description: str):
+        """Send final status of mockup generation"""
+        total_mockups = len(successful_mockups) + len(failed_mockups)
+        
+        if successful_mockups and not failed_mockups:
+            # All successful
             embed = discord.Embed(
-                title=f"❌ {product_name} System Error",
-                description=f"An error occurred while queueing {product_name.lower()}.",
-                color=0xff0000
-            )
-            embed.add_field(
-                name="Error Details",
-                value="Enhanced queue system encountered an issue. Please try again later.",
-                inline=False
-            )
-            await interaction.followup.send(embed=embed)
-        finally:
-            # Remove from processing set
-            self.processing_buttons.discard(product_type)
-
-    async def _poll_queue_completion(self, interaction: discord.Interaction, 
-                                   request_id: str, product_name: str):
-        """Enhanced smart polling with adaptive intervals and intelligent backoff"""
-        try:
-            from services.enhanced_mockup_queue import get_enhanced_queue
-            
-            # Get queue instance
-            enhanced_queue = await get_enhanced_queue()
-            
-            # Enhanced polling configuration
-            polling_strategy = AdaptivePollingStrategy(
-                product_type=product_name,
-                request_id=request_id
-            )
-            
-            consecutive_missing_polls = 0
-            max_missing_polls = 3
-            status_change_count = 0
-            last_status = None
-            last_progress = 0
-            stale_status_count = 0  # Track how long status hasn't changed
-            
-            # Get initial queue stats for intelligent decisions
-            queue_stats = enhanced_queue.get_queue_stats()
-            total_pending = queue_stats.get('current_pending_requests', 0)
-            processing_batches = queue_stats.get('current_processing_batches', 0)
-            
-            logger.info(f"Starting adaptive polling for {request_id}: {total_pending} pending, {processing_batches} processing")
-            
-            while not polling_strategy.should_stop():
-                # Calculate adaptive sleep time based on queue state and history
-                sleep_time = polling_strategy.get_next_interval(
-                    queue_load=total_pending + processing_batches,
-                    status_stability=stale_status_count,
-                    consecutive_failures=consecutive_missing_polls
-                )
-                
-                await asyncio.sleep(sleep_time)
-                polling_strategy.increment_poll()
-                
-                # Check status with adaptive timeout
-                status_timeout = polling_strategy.get_status_timeout()
-                try:
-                    status_info = await asyncio.wait_for(
-                        enhanced_queue.get_request_status(request_id), 
-                        timeout=status_timeout
-                    )
-                except asyncio.TimeoutError:
-                    REDACTED_SECRETf"Status check timeout ({status_timeout}s) for {request_id}, poll {polling_strategy.poll_count}")
-                    consecutive_missing_polls += 1
-                    if consecutive_missing_polls >= max_missing_polls:
-                        logger.error(f"Too many consecutive timeouts for {request_id}, stopping polling")
-                        break
-                    continue
-                
-                if not status_info:
-                    consecutive_missing_polls += 1
-                    REDACTED_SECRETf"Request {request_id} not found in queue (attempt {consecutive_missing_polls})")
-                    
-                    # Intelligent missing request handling
-                    if consecutive_missing_polls >= max_missing_polls:
-                        logger.error(f"Request {request_id} missing for {consecutive_missing_polls} consecutive polls, stopping")
-                        await self._send_lost_request_notification(interaction, request_id, product_name)
-                        break
-                    continue
-                else:
-                    # Reset consecutive missing counter
-                    consecutive_missing_polls = 0
-                
-                # Extract status and progress information
-                status = status_info.get('status')
-                progress = status_info.get('progress', 0)
-                
-                # Track status changes for adaptive polling
-                if status != last_status:
-                    status_change_count += 1
-                    stale_status_count = 0
-                    last_status = status
-                    logger.info(f"Poll {polling_strategy.poll_count}: Status change for {request_id}: {status}")
-                else:
-                    stale_status_count += 1
-                
-                # Track progress changes
-                if progress != last_progress:
-                    last_progress = progress
-                    logger.debug(f"Poll {polling_strategy.poll_count}: Progress update for {request_id}: {progress}%")
-                
-                # Send periodic progress updates for long-running jobs  
-                if status and polling_strategy.should_send_progress_update(status):
-                    await self._send_progress_update(interaction, request_id, product_name, status_info, polling_strategy)
-                
-                # Update queue stats periodically for adaptive decisions
-                if polling_strategy.poll_count % 5 == 0:
-                    queue_stats = enhanced_queue.get_queue_stats()
-                    total_pending = queue_stats.get('current_pending_requests', 0)
-                    processing_batches = queue_stats.get('current_processing_batches', 0)
-                
-                # Handle completion statuses
-                if status == 'completed':
-                    # Get result
-                    result = await enhanced_queue.get_request_result(request_id)
-                    if result:
-                        await self._handle_completion_result(interaction, request_id, product_name, result, polling_strategy)
-                    else:
-                        await self._handle_failed_result(interaction, request_id, product_name, "No result data available")
-                    break
-                    
-                elif status == 'failed':
-                    error = status_info.get('error', 'Processing failed')
-                    await self._handle_failed_result(interaction, request_id, product_name, error)
-                    break
-                
-                # Continue polling for pending/processing status
-                
-            else:
-                # Polling stopped due to timeout or max polls
-                await self._handle_polling_timeout(interaction, request_id, product_name, polling_strategy)
-                
-        except Exception as e:
-            logger.error(f"Error in adaptive polling for {request_id}: {e}")
-            await self._handle_polling_error(interaction, request_id, product_name, e)
-
-    async def _send_lost_request_notification(self, interaction: discord.Interaction, 
-                                            request_id: str, product_name: str):
-        """Send notification when request is lost"""
-        embed = discord.Embed(
-            title=f"❌ {product_name} Lost",
-            description=f"Your {product_name.lower()} request was lost in processing. Please try again.",
-            color=0xff0000
-        )
-        embed.add_field(
-            name="Request ID",
-            value=f"`{request_id}`",
-            inline=True
-        )
-        embed.add_field(
-            name="Recommendation",
-            value="Try submitting a new request. If this persists, contact support.",
-            inline=False
-        )
-        await interaction.followup.send(embed=embed)
-
-    async def _send_progress_update(self, interaction: discord.Interaction, request_id: str, 
-                                  product_name: str, status_info: dict, polling_strategy: 'AdaptivePollingStrategy'):
-        """Send periodic progress update to user"""
-        status = status_info.get('status', 'unknown')
-        progress = status_info.get('progress', 0)
-        elapsed_time = time.time() - polling_strategy.start_time
-        
-        embed = discord.Embed(
-            title=f"⏳ {product_name} Progress Update",
-            description=f"Your {product_name.lower()} is still being processed.",
-            color=0x00aaff
-        )
-        embed.add_field(
-            name="Status",
-            value=f"📊 {status.title()}" + (f" ({progress:.0f}%)" if progress > 0 else ""),
-            inline=True
-        )
-        embed.add_field(
-            name="Elapsed Time",
-            value=f"⏱️ {elapsed_time:.0f}s",
-            inline=True
-        )
-        embed.add_field(
-            name="Poll Count",
-            value=f"🔄 {polling_strategy.poll_count}",
-            inline=True
-        )
-        embed.add_field(
-            name="Adaptive Polling",
-            value="Smart intervals reduce system load while monitoring your request.",
-            inline=False
-        )
-        
-        await interaction.followup.send(embed=embed)
-        polling_strategy.mark_progress_update_sent()
-
-    async def _handle_completion_result(self, interaction: discord.Interaction, request_id: str,
-                                      product_name: str, result: dict | None, polling_strategy: 'AdaptivePollingStrategy'):
-        """Handle successful completion result"""
-        elapsed_time = time.time() - polling_strategy.start_time
-        
-        if result and result.get('success'):
-            embed = discord.Embed(
-                title=f"✅ {product_name} Complete!",
-                description=f"Your {product_name.lower()} mockup has been successfully created.",
+                title=f"✅ All Mockups Generated - {self.aspect_ratio}",
+                description=f"Successfully created {len(successful_mockups)} mockups for: **{description}**",
                 color=0x00ff00
             )
-            embed.add_field(
-                name="Processing Time",
-                value=f"⏱️ {elapsed_time:.1f}s ({polling_strategy.poll_count} polls)",
-                inline=True
+        elif successful_mockups and failed_mockups:
+            # Partial success
+            embed = discord.Embed(
+                title=f"⚠️ Partial Success - {self.aspect_ratio}",
+                description=f"Created {len(successful_mockups)}/{total_mockups} mockups for: **{description}**",
+                color=0xffa500
             )
             embed.add_field(
-                name="Adaptive Efficiency",
-                value=f"🎯 Smart polling optimized for {product_name.lower()}",
-                inline=True
+                name="Failed Products",
+                value=', '.join(failed_mockups),
+                inline=False
             )
-            
-            # Check if mockup image is available in the result
-            mockup_image_bytes = result.get('image_bytes')
-            if mockup_image_bytes:
-                # Create Discord file from image bytes
-                image_file = discord.File(
-                    BytesIO(mockup_image_bytes), 
-                    filename=f"{product_name.lower().replace(' ', '_')}_mockup.png"
-                )
-                embed.set_image(url=f"attachment://{product_name.lower().replace(' ', '_')}_mockup.png")
-                await interaction.followup.send(embed=embed, file=image_file)
-            else:
-                await interaction.followup.send(embed=embed)
         else:
-            await self._handle_failed_result(
-                interaction, request_id, product_name, 
-                result.get('error_message', 'Unknown error') if result else 'No result data'
+            # All failed
+            embed = discord.Embed(
+                title=f"❌ Generation Failed - {self.aspect_ratio}",
+                description=f"Failed to create mockups for: **{description}**",
+                color=0xff0000
             )
-
-    async def _handle_failed_result(self, interaction: discord.Interaction, request_id: str,
-                                  product_name: str, error: str):
-        """Handle failed result"""
-        embed = discord.Embed(
-            title=f"❌ {product_name} Failed",
-            description=f"Failed to create {product_name.lower()}: {error}",
-            color=0xff0000
-        )
-        embed.add_field(
-            name="Request ID",
-            value=f"`{request_id}`",
-            inline=True
-        )
-        await interaction.followup.send(embed=embed)
-
-    async def _handle_polling_timeout(self, interaction: discord.Interaction, request_id: str,
-                                    product_name: str, polling_strategy: 'AdaptivePollingStrategy'):
-        """Handle polling timeout"""
-        elapsed_time = time.time() - polling_strategy.start_time
-        expected_time = polling_strategy.expected_duration
         
-        embed = discord.Embed(
-            title=f"⏳ {product_name} Still Processing",
-            description=f"Your {product_name.lower()} is taking longer than expected but may complete in the background.",
-            color=0xffaa00
-        )
         embed.add_field(
-            name="Request ID",
-            value=f"`{request_id}`",
-            inline=True
-        )
-        embed.add_field(
-            name="Processing Time",
-            value=f"⏱️ {elapsed_time:.0f}s (expected ~{expected_time:.0f}s)",
-            inline=True
-        )
-        embed.add_field(
-            name="Smart Polling Complete",
-            value=f"🎯 Adaptive system completed {polling_strategy.poll_count} optimized checks",
+            name="Processing Status",
+            value="All requested mockups have been processed and are being synced to WooCommerce",
             inline=False
         )
-        embed.add_field(
-            name="Note", 
-            value="Complex mockups can take longer during high demand periods.",
-            inline=False
-        )
-        await interaction.followup.send(embed=embed)
-
-    async def _handle_polling_error(self, interaction: discord.Interaction, request_id: str,
-                                  product_name: str, error: Exception):
-        """Handle polling system error"""
-        embed = discord.Embed(
-            title=f"❌ {product_name} System Error",
-            description="A system error occurred during smart polling.",
-            color=0xff0000
-        )
-        embed.add_field(
-            name="Request ID",
-            value=f"`{request_id}`",
-            inline=True
-        )
-        embed.add_field(
-            name="Error Type",
-            value="Adaptive polling system error",
-            inline=True
-        )
+        
         await interaction.followup.send(embed=embed)
 
 
