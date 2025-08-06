@@ -249,41 +249,54 @@ class SubscriptionCreditService:
                 # Admin has unlimited credits, just return success with usage tracking
                 return True, f"Admin bypass: Generation costs {cost} credit (unlimited for admin)", cost
             
+            cost = self._get_command_cost(command_type, user)
+            
+            # Get user's credit information (this includes existing credits that may have been added by admin)
             credit_info = self.get_user_credits_info(discord_id, user)
             tier = credit_info["tier"]
-            cost = self._get_command_cost(command_type, user)
             remaining = credit_info["remaining"]
             
-            # Special handling for sticker command on free tier
+            # Check if user has credits available (bypass subscription role requirement)
+            if remaining >= cost:
+                cost_desc = self._get_cost_description(command_type, cost)
+                if tier["tier_name"] == "Free User":
+                    # User has credits but no subscription - allow usage
+                    return True, f"Using available credits: {cost_desc}, you have {remaining} remaining", cost
+                else:
+                    # User has subscription and credits
+                    return True, f"{cost_desc}, you have {remaining} remaining", cost
+            
+            # Special handling for sticker command on free tier when no credits
             if command_type == "sticker" and tier["tier_name"] == "Free User":
                 return self._handle_free_sticker_usage(discord_id, user)
             
-            if remaining >= cost:
-                cost_desc = self._get_cost_description(command_type, cost)
-                return True, f"{cost_desc}, you have {remaining} remaining", cost
+            # User doesn't have enough credits
+            tier_name = tier["tier_name"]
+            monthly_cost = tier["monthly_cost"]
+            
+            if tier_name == "Free User":
+                return False, (
+                    f"❌ **Subscription or Credits Required!**\n\n"
+                    f"🎨 **Option 1: Join our Discord server to subscribe and get monthly credits:**\n"
+                    f"• **Supporter** ($4/month): 57 credits\n"
+                    f"• **Supporter+** ($5/month): 71 credits\n" 
+                    f"• **Super Supporter** ($10/month): 143 credits\n\n"
+                    f"💰 **Option 2: Purchase individual credits**\n"
+                    f"• Contact an admin to purchase credits directly\n"
+                    f"• Use credits without subscription requirement\n\n"
+                    f"🔗 **[Join Our Discord Server]({self.server_invite_url})**\n"
+                    f"💡 *Look for the subscription options in the server!*"
+                ), cost
             else:
-                tier_name = tier["tier_name"]
-                monthly_cost = tier["monthly_cost"]
+                next_reset = credit_info["next_reset"]
+                days_until_reset = (next_reset - datetime.now(timezone.utc)).days
                 
-                if tier_name == "Free User":
-                    return False, (
-                        f"❌ **Subscription Required!**\n\n"
-                        f"🎨 **Join our Discord server to subscribe and get monthly credits:**\n"
-                        f"• **Supporter** ($4/month): 57 credits\n"
-                        f"• **Supporter+** ($5/month): 71 credits\n" 
-                        f"• **Super Supporter** ($10/month): 143 credits\n\n"
-                        f"🔗 **[Join Our Discord Server]({self.server_invite_url})**\n"
-                        f"💡 *Look for the subscription options in the server!*"
-                    ), cost
-                else:
-                    next_reset = credit_info["next_reset"]
-                    days_until_reset = (next_reset - datetime.now(timezone.utc)).days
-                    
-                    return False, (
-                        f"❌ No credits remaining this month!\n"
-                        f"💎 **{tier_name}** ({monthly_cost}/month): {credit_info['used_this_month']}/{credit_info['monthly_allowance']} used\n"
-                        f"📅 Credits reset in **{days_until_reset} days** ({next_reset.strftime('%B %d')})"
-                    ), cost
+                return False, (
+                    f"❌ No credits remaining this month!\n"
+                    f"💎 **{tier_name}** ({monthly_cost}/month): {credit_info['used_this_month']}/{credit_info['monthly_allowance']} used\n"
+                    f"📅 Credits reset in **{days_until_reset} days** ({next_reset.strftime('%B %d')})\n\n"
+                    f"💰 **Need more credits?** Contact an admin to purchase additional credits!"
+                ), cost
                     
         except Exception as e:
             logger.error(f"Error checking generation affordability: {e}")
@@ -348,11 +361,18 @@ class SubscriptionCreditService:
             
             # Current month status
             if tier["tier_name"] == "Free User":
-                embed.add_field(
-                    name="💳 Current Status",
-                    value="**No active subscription**\nSubscribe to get monthly credits!",
-                    inline=False
-                )
+                if credit_info['remaining'] > 0:
+                    embed.add_field(
+                        name="💳 Available Credits",
+                        value=f"**{credit_info['remaining']}** credits available\n*You can use these without a subscription!*",
+                        inline=False
+                    )
+                else:
+                    embed.add_field(
+                        name="💳 Current Status",
+                        value="**No active subscription**\nSubscribe to get monthly credits!",
+                        inline=False
+                    )
             else:
                 embed.add_field(
                     name="💳 This Month's Credits",
@@ -460,7 +480,8 @@ class SubscriptionCreditService:
                 db_user.monthly_credits_reset = datetime.now(timezone.utc)
             
             # Subtract from used credits (effectively adding available credits)
-            db_user.monthly_credits_used = max(0, db_user.monthly_credits_used - amount)
+            # For free users, this can go negative, creating available credits
+            db_user.monthly_credits_used = db_user.monthly_credits_used - amount
             self.db.db.session.commit()
             
             logger.info(f"Admin {admin_user.name} added {amount} credits to user {discord_id}")
@@ -518,7 +539,8 @@ class SubscriptionCreditService:
             
             # Set used credits to achieve the desired available amount
             # available = monthly_allowance - used, so used = monthly_allowance - available
-            db_user.monthly_credits_used = max(0, monthly_allowance - amount)
+            # For free users, this can be negative to create available credits
+            db_user.monthly_credits_used = monthly_allowance - amount
             self.db.db.session.commit()
             
             logger.info(f"Admin {admin_user.name} set user {discord_id} credits to {amount}")
