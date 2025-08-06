@@ -9,7 +9,7 @@ from typing import List, Optional
 from .models import MockupConfiguration
 from .core import MockupOrchestrator, MockupExecutor
 from .registry import MockupRegistry
-from .queue import MockupQueue
+# MockupQueue is now handled by the unified job queue system
 from .validators import MockupValidator
 from .processors import MockupImageProcessor, MockupMetadataProcessor
 from .interfaces import MockupGeneratorInterface
@@ -46,10 +46,11 @@ class MockupSystemFactory:
             # Create core components
             registry = MockupRegistry()
             validator = MockupValidator()
-            queue = MockupQueue(
-                max_size=1000,
-                max_concurrent=config.max_concurrent_jobs
-            )
+            # Queue creation is now handled by the unified job queue system
+            # queue = MockupQueue(
+            #     max_size=1000,
+            #     max_concurrent=config.max_concurrent_jobs
+            # )
             executor = MockupExecutor(
                 registry=registry,
                 validator=validator
@@ -60,7 +61,7 @@ class MockupSystemFactory:
                 registry=registry,
                 executor=executor,
                 validator=validator,
-                queue=queue
+                config=config
             )
             
             # Register all generators

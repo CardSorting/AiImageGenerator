@@ -5,7 +5,7 @@ from .session_management_service import SessionManagementService
 from .metadata_service import MetadataService
 from .image_editing_service import ImageEditingService
 from .image_editing_adapter import ImageEditingAdapter
-from .mockup_system_v2 import MockupSystemV2
+# MockupSystemV2 removed - now using unified queue system
 from .queue_manager import get_queue_manager
 from .woocommerce_service_v2 import WooCommerceService
 

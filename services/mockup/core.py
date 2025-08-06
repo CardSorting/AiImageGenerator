@@ -19,7 +19,7 @@ from .models import (
 )
 from .registry import MockupRegistry
 from .validators import MockupValidator, MockupJobValidator
-from .queue import MockupQueue
+# MockupQueue is now handled by the unified job queue system
 
 logger = logging.getLogger(__name__)
 
@@ -155,12 +155,10 @@ class MockupOrchestrator(MockupOrchestratorInterface):
     def __init__(self, 
                  registry: MockupRegistryInterface,
                  executor: MockupExecutorInterface,
-                 queue: MockupQueue,
                  validator: MockupValidatorInterface,
                  config: MockupConfiguration):
         self.registry = registry
         self.executor = executor
-        self.queue = queue
         self.validator = validator
         self.config = config
         self.system_metrics = MockupSystemMetrics()
@@ -249,19 +247,18 @@ class MockupOrchestrator(MockupOrchestratorInterface):
             # Create job
             job = MockupJob.create(context)
             
-            # Enqueue job
-            job_id = await self.queue.enqueue_job(job)
-            logger.info(f"Mockup job {job_id} enqueued for processing")
-            
-            return job_id
+            # Note: Job queueing is now handled by the unified job queue system
+            # This method is deprecated - use the unified queue manager instead
+            raise NotImplementedError("Mockup job queueing is now handled by the unified job queue system")
             
         except Exception as e:
             logger.error(f"Failed to enqueue mockup: {str(e)}")
             raise
     
     async def get_job_result(self, job_id: str) -> Optional[MockupResult]:
-        """Get result for a specific job"""
-        return await self.queue.get_job_result(job_id)
+        """Get result for a specific job - DEPRECATED"""
+        # Job result retrieval is now handled by the unified job queue system
+        raise NotImplementedError("Job result retrieval is now handled by the unified job queue system")
     
     def get_orchestration_metrics(self) -> Dict[str, Any]:
         """Get comprehensive orchestration metrics"""
@@ -271,7 +268,8 @@ class MockupOrchestrator(MockupOrchestratorInterface):
         self.system_metrics.system_uptime = uptime
         self.system_metrics.last_updated = current_time
         self.system_metrics.active_generators = len(self.registry.get_all_generators())
-        self.system_metrics.jobs_in_queue = self.queue.get_queue_size()
+        # Queue metrics are now handled by the unified job queue system
+        self.system_metrics.jobs_in_queue = 0  # Placeholder - get from unified queue
         
         # Get executor metrics
         if hasattr(self.executor, 'get_all_metrics'):
@@ -280,7 +278,7 @@ class MockupOrchestrator(MockupOrchestratorInterface):
         return {
             'system_metrics': self.system_metrics,
             'registry_info': self.registry.get_registry_info(),
-            'queue_stats': self.queue.get_queue_stats(),
+            'queue_stats': {},  # Queue stats now handled by unified job queue system
             'configuration': self.config
         }
     

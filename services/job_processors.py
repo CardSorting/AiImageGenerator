@@ -128,12 +128,9 @@ class JobProcessors:
         aspect_ratio = input_data.get('aspect_ratio', '1:1')
         
         try:
-            # Import and create mockup service
-            from .simple_mockup_service import SimpleMockupService
-            mockup_service = SimpleMockupService(self._editing_service)
-            
-            # Generate mockup
-            result = await mockup_service.generate_mockup(
+            # Use a simplified mockup approach without the complex queue system
+            # This is a temporary solution until the mockup system is fully migrated
+            result = await self._create_simple_mockup(
                 image_bytes=base_image_bytes,
                 product_category=product_category,
                 user_prompt=user_prompt,
@@ -153,8 +150,152 @@ class JobProcessors:
             logger.error(f"Mockup creation failed: {e}")
             return {
                 'success': False,
-                'error': str(e)
+                'error': str(e),
+                'image_bytes': None,
+                'mockup_result': None,
+                'product_category': product_category
             }
+    
+    async def _create_simple_mockup(self, image_bytes, product_category, user_prompt, user_id, user_name, aspect_ratio):
+        """Simplified mockup creation using direct executor approach"""
+        logger.info(f"Creating {product_category} mockup for user {user_name}")
+        
+        try:
+            # Import required components directly without queue dependency
+            from .mockup.models import MockupCategory, AspectRatio, MockupConfiguration
+            from .mockup.core import MockupExecutor
+            from .mockup.registry import MockupRegistry
+            from .mockup.validators import MockupValidator
+            
+            # Create basic components
+            registry = MockupRegistry()
+            validator = MockupValidator()
+            executor = MockupExecutor(registry, validator)
+            
+            # Register generators
+            await self._register_mockup_generators(registry)
+            
+            # Convert category to enum
+            try:
+                category_enum = MockupCategory(product_category.lower())
+            except ValueError:
+                REDACTED_SECRETf"Unsupported product category: {product_category}, using general")
+                category_enum = MockupCategory.GENERAL
+            
+            # Convert aspect ratio to enum
+            try:
+                aspect_ratio_enum = AspectRatio(aspect_ratio)
+            except ValueError:
+                REDACTED_SECRETf"Unsupported aspect ratio {aspect_ratio}, using 1:1")
+                aspect_ratio_enum = AspectRatio.RATIO_1_1
+            
+            # Create context for mockup generation
+            context = self._create_mockup_context(
+                image_bytes, user_prompt, user_id, user_name, 
+                aspect_ratio_enum, category_enum
+            )
+            
+            # Execute mockup generation directly
+            result = await executor.execute_mockup(self._create_mockup_job(context))
+            
+            return {
+                'success': result.success,
+                'image_bytes': result.image_bytes,
+                'message': f'{product_category} mockup created successfully' if result.success else result.error_message,
+                'product_category': product_category,
+                'user_prompt': user_prompt,
+                'metadata': result.metadata,
+                'generator_id': result.generator_id
+            }
+            
+        except Exception as e:
+            logger.error(f"Mockup creation failed: {e}")
+            return {
+                'success': False,
+                'image_bytes': None,
+                'message': f'Failed to create {product_category} mockup: {str(e)}',
+                'product_category': product_category,
+                'user_prompt': user_prompt
+            }
+    
+    async def _register_mockup_generators(self, registry):
+        """Register mockup generators with the registry"""
+        try:
+            # Import and register core generators
+            from .mockup.generators.general_generator import GeneralProductGenerator
+            
+            # Register general generator as fallback
+            general_gen = GeneralProductGenerator(self._editing_service)
+            registry.register_generator(general_gen)
+            logger.info("Registered general mockup generator")
+            
+            # Try to register specific generators
+            try:
+                from .mockup.generators.apparel_generators import ShirtMockupGenerator, HoodieMockupGenerator
+                from .mockup.generators.accessory_generators import PhoneCaseMockupGenerator, MugMockupGenerator
+                
+                generators = [
+                    ShirtMockupGenerator(self._editing_service),
+                    HoodieMockupGenerator(self._editing_service),
+                    PhoneCaseMockupGenerator(self._editing_service),
+                    MugMockupGenerator(self._editing_service)
+                ]
+                
+                for gen in generators:
+                    registry.register_generator(gen)
+                    logger.info(f"Registered {gen.get_generator_id()}")
+                    
+            except ImportError as ie:
+                REDACTED_SECRETf"Could not import specific generators: {ie}")
+                
+        except Exception as e:
+            logger.error(f"Failed to register generators: {e}")
+    
+    def _create_mockup_context(self, image_bytes, prompt, user_id, user_name, aspect_ratio, category):
+        """Create a mockup context object"""
+        class MockupContext:
+            def __init__(self, image_bytes, prompt, user_id, user_name, aspect_ratio, category):
+                self._base_image_bytes = image_bytes
+                self._original_prompt = prompt
+                self._user_id = user_id
+                self._user_name = user_name
+                self._aspect_ratio = aspect_ratio
+                self._category = category
+                self._metadata = {}
+            
+            @property
+            def base_image_bytes(self):
+                return self._base_image_bytes
+            
+            @property
+            def original_prompt(self):
+                return self._original_prompt
+            
+            @property
+            def aspect_ratio(self):
+                return self._aspect_ratio
+            
+            @property
+            def category(self):
+                return self._category
+            
+            @property
+            def metadata(self):
+                return self._metadata
+            
+            @property
+            def user_info(self):
+                return type('UserInfo', (), {
+                    'user_id': self._user_id,
+                    'user_name': self._user_name
+                })()
+        
+        return MockupContext(image_bytes, prompt, user_id, user_name, aspect_ratio, category)
+    
+    def _create_mockup_job(self, context):
+        """Create a mockup job from context"""
+        from .mockup.models import MockupJob
+        return MockupJob.create(context)
     
     async def process_sticker_creation(self, input_data: Dict[str, Any], metadata: Dict[str, Any]) -> Dict[str, Any]:
         """Process sticker creation job"""

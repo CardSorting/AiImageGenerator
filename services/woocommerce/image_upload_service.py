@@ -12,7 +12,7 @@ import asyncio
 from typing import Optional, Dict, Any, List, Tuple
 from datetime import datetime
 from ..wordpress_media_service import WordPressMediaService
-from ..wordpress_upload_queue import WordPressUploadQueue
+# WordPressUploadQueue removed - now using unified job queue system
 from .authentication_cache import AuthenticationCache
 
 logger = logging.getLogger(__name__)
@@ -73,11 +73,11 @@ class ImageUploadService:
             else:
                 REDACTED_SECRET"WordPress credentials not provided - media uploads will use fallback")
         
-        # Initialize WordPress upload queue for collision prevention
-        self.wp_upload_queue = WordPressUploadQueue(
-            wordpress_media_service=self.media_service,
-            max_concurrent_uploads=2  # Limit concurrent uploads to prevent collisions
-        )
+        # WordPress upload queue removed - now using unified job queue system
+        # self.wp_upload_queue = WordPressUploadQueue(
+        #     wordpress_media_service=self.media_service,
+        #     max_concurrent_uploads=2  # Limit concurrent uploads to prevent collisions
+        # )
         
         # Initialize authentication cache
         self.auth_cache = AuthenticationCache()
