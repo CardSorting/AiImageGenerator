@@ -6,7 +6,7 @@ from .metadata_service import MetadataService
 from .image_editing_service import ImageEditingService
 from .image_editing_adapter import ImageEditingAdapter
 from .mockup_system_v2 import MockupSystemV2
-from .sync_queue import SyncQueue
+from .queue_manager import get_queue_manager
 from .woocommerce_service_v2 import WooCommerceService
 
 logger = logging.getLogger(__name__)
@@ -44,8 +44,9 @@ class ImageOrchestrationService:
             self.mockup_system = None
             logger.info("Image editing and mockup services disabled - no API key provided")
         
-        # Initialize sync queue for WooCommerce operations
-        self.sync_queue = SyncQueue(woocommerce_service) if woocommerce_service else None
+        # Initialize unified queue manager reference for WooCommerce operations
+        self.queue_manager = get_queue_manager()
+        self.sync_queue = self.queue_manager  # Compatibility alias
         
         # Store WooCommerce service reference
         self.woocommerce_service = woocommerce_service
@@ -357,15 +358,14 @@ class ImageOrchestrationService:
                 "sync_type": "category_product"
             }
             
-            # Queue the sync operation
-            if self.sync_queue:
-                await self.sync_queue.add_sync_job(
+            # Queue the sync operation using unified queue
+            if self.queue_manager:
+                await self.queue_manager.sync_image_with_category_detection(
+                    user_id=user_id,
+                    user_name=user_name,
                     image_bytes=image_bytes,
                     prompt=prompt,
-                    user_name=user_name,
-                    user_id=user_id,
-                    aspect_ratio="1:1",
-                    product_type=product_category
+                    aspect_ratio=aspect_ratio
                 )
                 logger.info(f"Queued {product_category} product sync for user {user_name}")
             
@@ -381,27 +381,25 @@ class ImageOrchestrationService:
         return self.session_service.end_session(user_id, channel_id)
     
     async def start_sync_queue(self):
-        """Start the WooCommerce sync queue worker"""
-        if self.sync_queue:
-            await self.sync_queue.start_worker()
-            logger.info("WooCommerce sync queue started")
+        """Start the WooCommerce sync queue worker (unified queue compatibility)"""
+        # Unified queue starts automatically when initialized
+        logger.info("WooCommerce sync queue (unified) is already running")
     
     async def stop_sync_queue(self):
-        """Stop the WooCommerce sync queue worker"""
-        if self.sync_queue:
-            await self.sync_queue.stop_worker()
-            logger.info("WooCommerce sync queue stopped")
+        """Stop the WooCommerce sync queue worker (unified queue compatibility)"""
+        # Unified queue managed by bot shutdown, no individual stopping needed
+        logger.info("WooCommerce sync queue (unified) will stop with bot shutdown")
     
-    def get_sync_status(self, job_id: str) -> Optional[Dict]:
+    async def get_sync_status(self, job_id: str) -> Optional[Dict]:
         """Get status of a WooCommerce sync job"""
-        if self.sync_queue:
-            return self.sync_queue.get_job_status(job_id)
+        if self.queue_manager:
+            return await self.queue_manager.get_job_status(job_id)
         return None
     
     def get_sync_stats(self) -> Dict:
         """Get WooCommerce sync queue statistics"""
-        if self.sync_queue:
-            return self.sync_queue.get_stats()
+        if self.queue_manager:
+            return self.queue_manager.get_queue_stats()
         return {}
     
     def get_service_stats(self) -> Dict:
@@ -429,15 +427,15 @@ class ImageOrchestrationService:
         Returns:
             Sync job ID if queued successfully, None otherwise
         """
-        if not self.sync_queue:
+        if not self.queue_manager:
             return None
         
         try:
-            job_id = await self.sync_queue.add_sync_job(
+            job_id = await self.queue_manager.sync_image_with_category_detection(
+                user_id=user_id,
+                user_name=user_name,
                 image_bytes=image_bytes,
                 prompt=prompt,
-                user_name=user_name,
-                user_id=user_id,
                 aspect_ratio=aspect_ratio
             )
             return job_id

@@ -11,6 +11,7 @@ from io import BytesIO
 
 from services.image_orchestration_service import ImageOrchestrationService
 from services.woocommerce.extensible_product_factory import ExtensibleProductFactory
+from services.button_queue_adapter import get_button_queue_adapter
 
 logger = logging.getLogger(__name__)
 
@@ -282,17 +283,36 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         try:
             logger.debug(f"Submitting {product_type} mockup to queue (delay: {delay}s)")
             
-            # Generate product mockup using the image service with collision prevention
-            result = await self.image_service.generate_single_product_mockup(
-                base_image_bytes=self.image_bytes,
-                original_prompt=self.original_prompt,
-                user_name=interaction.user.display_name,
+            # Generate product mockup using unified queue adapter
+            enhanced_queue = get_button_queue_adapter()
+            request_id = await enhanced_queue.submit_mockup_request(
                 user_id=interaction.user.id,
+                user_name=interaction.user.display_name,
                 product_category=product_type,
-                priority="normal"  # Use normal priority for bulk operations
+                base_image_bytes=self.image_bytes,
+                original_prompt=self.original_prompt
             )
             
-            return result
+            # Wait for mockup completion (use shorter timeout for button responses)
+            timeout = 60.0  # 1 minute timeout for button interactions
+            start_time = asyncio.get_event_loop().time()
+            
+            while (asyncio.get_event_loop().time() - start_time) < timeout:
+                status = await enhanced_queue.get_request_status(request_id)
+                
+                if not status:
+                    break
+                
+                if status['status'] == 'completed':
+                    result = await enhanced_queue.get_request_result(request_id)
+                    return result if result else {"success": False, "error_message": "No result available"}
+                elif status['status'] == 'failed':
+                    return {"success": False, "error_message": status.get('error', 'Mockup generation failed')}
+                
+                await asyncio.sleep(2)  # Poll every 2 seconds
+            
+            # Timeout case
+            return {"success": False, "error_message": "Mockup generation timed out"}
             
         except Exception as e:
             logger.error(f"Error in delayed mockup generation for {product_type}: {e}")
@@ -301,14 +321,13 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
     async def _assess_queue_load(self) -> dict:
         """Assess current queue load and system capacity"""
         try:
-            # Import enhanced queue for load assessment
-            from services.enhanced_mockup_queue import get_enhanced_queue
-            enhanced_queue = await get_enhanced_queue(self.image_service.editing_service)
+            # Use button queue adapter for load assessment
+            enhanced_queue = get_button_queue_adapter()
             
             # Get queue status
-            queue_status = getattr(enhanced_queue, 'get_queue_status', lambda: {'pending': 0, 'processing': 0})()
-            pending_jobs = queue_status.get('pending', 0)
-            processing_jobs = queue_status.get('processing', 0)
+            queue_status = enhanced_queue.get_queue_stats()
+            pending_jobs = queue_status.get('current_pending_requests', 0)
+            processing_jobs = queue_status.get('current_processing_batches', 0)
             total_active = pending_jobs + processing_jobs
             
             # Determine load level

@@ -17,6 +17,7 @@ from button_system import StreamlinedProductMockupButtonView
 from ui.enhanced_button_views import get_enhanced_button_view_for_aspect_ratio
 from ui.aspect_ratio_button_views import get_button_view_for_aspect_ratio
 from services.persistent_session_service import PersistentSessionService
+from services.queue_manager import get_queue_manager
 from main import app
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -140,34 +141,42 @@ class AIImageBot(commands.Bot):
         server_invite_url = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
         self.credit_service = SubscriptionCreditService(self.database_service, server_invite_url)
         
+        # Initialize unified queue manager
+        self.queue_manager = get_queue_manager()
+        
     async def setup_hook(self):
         """Called when the bot is starting up"""
         logger.info("Bot is starting up...")
         
-        # Start WooCommerce sync queue if available
-        if self.image_service.sync_queue:
-            await self.image_service.start_sync_queue()
-            logger.info("WooCommerce sync queue started")
-        
-        # Initialize enhanced mockup queue to ensure background workers are running
+        # Initialize unified queue manager with services
         try:
-            from services.enhanced_mockup_queue import get_enhanced_queue
             from services.image_editing_service import ImageEditingService
-            from services.image_editing_adapter import ImageEditingAdapter
-            from services.simple_mockup_service import SimpleMockupService
+            from services.seo_optimization_service import SEOOptimizationService
             
-            # Create editing service for the queue using FAL AI
+            # Create editing service using FAL AI
             editing_service = ImageEditingService(self.config.fal_api_key)
-            editing_adapter = ImageEditingAdapter(editing_service)
-            mockup_service = SimpleMockupService(editing_adapter)
             
-            # Initialize and start the enhanced mockup queue with the mockup service
-            enhanced_queue = await get_enhanced_queue(mockup_service)
-            logger.info("Enhanced mockup queue initialized and started")
+            # Create SEO service
+            seo_service = SEOOptimizationService()
+            
+            # Initialize queue manager with all services
+            await self.queue_manager.initialize(
+                image_service=self.image_service,
+                woocommerce_service=self.image_service.woocommerce_service,
+                editing_service=editing_service,
+                seo_service=seo_service,
+                wordpress_media_service=getattr(self.image_service, 'wordpress_media_service', None)
+            )
+            logger.info("Unified queue manager initialized successfully")
             
         except Exception as e:
-            logger.error(f"Failed to initialize enhanced mockup queue: {e}")
-            # Don't crash the bot if mockup queue fails to start
+            logger.error(f"Failed to initialize unified queue manager: {e}")
+            # Don't crash the bot if queue manager fails to start
+        
+        # Legacy: Start WooCommerce sync queue if available (will be replaced by unified queue)
+        if hasattr(self.image_service, 'sync_queue') and self.image_service.sync_queue:
+            await self.image_service.start_sync_queue()
+            logger.info("Legacy WooCommerce sync queue started")
         
     async def on_ready(self):
         """Called when the bot is ready"""
@@ -185,10 +194,17 @@ class AIImageBot(commands.Bot):
         """Called when bot is shutting down"""
         logger.info("Bot is shutting down...")
         
-        # Stop WooCommerce sync queue
-        if self.image_service.sync_queue:
+        # Stop unified queue manager
+        try:
+            await self.queue_manager.shutdown()
+            logger.info("Unified queue manager stopped")
+        except Exception as e:
+            logger.error(f"Error stopping queue manager: {e}")
+        
+        # Stop legacy WooCommerce sync queue
+        if hasattr(self.image_service, 'sync_queue') and self.image_service.sync_queue:
             await self.image_service.stop_sync_queue()
-            logger.info("WooCommerce sync queue stopped")
+            logger.info("Legacy WooCommerce sync queue stopped")
         
         await super().close()
 
@@ -276,10 +292,25 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
         primary_image = processed_images[0]
         mask_file_id = processed_images[1]['file_id'] if len(processed_images) > 1 else None
         
-        # Edit the image
-        image_bytes, metadata, _ = await bot.image_service.edit_image_with_reference(
-            user_id, interaction.channel_id, prompt, [primary_image], mask_file_id
+        # Use unified queue for image editing
+        job_id = await bot.queue_manager.edit_image(
+            user_id=user_id,
+            user_name=interaction.user.display_name,
+            prompt=prompt,
+            processed_images=[primary_image],
+            channel_id=interaction.channel_id,
+            mask_file_id=mask_file_id
         )
+        
+        # Wait for job completion
+        result = await bot.queue_manager.wait_for_job_completion(job_id, timeout=120.0)
+        
+        if not result or not result.get('success'):
+            error_msg = result.get('error', 'Failed to edit image') if result else 'Job timed out'
+            raise ValueError(error_msg)
+        
+        image_bytes = result['image_bytes']
+        metadata = result.get('metadata', {})
         
         if not image_bytes:
             embed = bot.discord_service.create_error_embed(
@@ -587,48 +618,28 @@ async def sticker_command(interaction: discord.Interaction, prompt: str):
     await interaction.response.defer()
     
     try:
-        import replicate
-        import aiohttp
         from io import BytesIO
         
-        # Run the sticker maker model with text prompt
+        # Use unified queue for sticker creation
         logger.info(f"Creating sticker for user {interaction.user.name} with prompt: {prompt}")
         
-        output = replicate.run(
-            "fofr/sticker-maker:4acb778eb059772225ec213948f0660867b2e03f277448f18cf1800b96a65a1a",
-            input={
-                "steps": 17,
-                "width": 1152,
-                "height": 1152,
-                "prompt": prompt,
-                "output_format": "webp",
-                "output_quality": 100,
-                "negative_prompt": "",
-                "number_of_images": 1
-            }
+        job_id = await bot.queue_manager.create_sticker(
+            user_id=user_id,
+            user_name=interaction.user.display_name,
+            prompt=prompt
         )
         
-        if not output or len(output) == 0:
-            embed = bot.discord_service.create_error_embed(
-                "Failed to generate sticker. Please try again with a different prompt."
-            )
+        # Wait for job completion
+        result = await bot.queue_manager.wait_for_job_completion(job_id, timeout=120.0)
+        
+        if not result or not result.get('success'):
+            error_msg = result.get('error', 'Failed to generate sticker') if result else 'Job timed out'
+            embed = bot.discord_service.create_error_embed(error_msg)
             await interaction.followup.send(embed=embed)
             bot.collision_prevention.complete_request(user_id)
             return
         
-        # Download the generated sticker
-        sticker_url = output[0].url()
-        async with aiohttp.ClientSession() as session:
-            async with session.get(sticker_url) as response:
-                if response.status != 200:
-                    embed = bot.discord_service.create_error_embed(
-                        "Failed to download the generated sticker. Please try again."
-                    )
-                    await interaction.followup.send(embed=embed)
-                    bot.collision_prevention.complete_request(user_id)
-                    return
-                
-                sticker_data = await response.read()
+        sticker_data = result['image_bytes']
         
         # Create Discord file
         sticker_file = discord.File(fp=BytesIO(sticker_data), filename="sticker.webp")
@@ -794,10 +805,25 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         return
     
     try:
-        # Create image with specific aspect ratio
-        image_bytes, metadata, is_edit = await bot.image_service.create_new_image(
-            user_id, channel_id, prompt, interaction.user.display_name, aspect_ratio
+        # Use unified queue for image generation
+        job_id = await bot.queue_manager.create_image(
+            user_id=user_id,
+            user_name=interaction.user.display_name,
+            prompt=prompt,
+            channel_id=channel_id,
+            aspect_ratio=aspect_ratio
         )
+        
+        # Wait for job completion
+        result = await bot.queue_manager.wait_for_job_completion(job_id, timeout=120.0)
+        
+        if not result or not result.get('success'):
+            error_msg = result.get('error', 'Failed to generate image') if result else 'Job timed out'
+            raise ValueError(error_msg)
+        
+        image_bytes = result['image_bytes']
+        metadata = result.get('metadata', {})
+        is_edit = result.get('is_edit', False)
         
         if not image_bytes:
             # Check if metadata contains error information
