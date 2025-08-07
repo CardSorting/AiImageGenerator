@@ -229,7 +229,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     value="⏳ Processing your request...",
                     inline=False
                 )
-                await interaction.followup.send(embed=embed)
+                await interaction.followup.send(embed=embed, ephemeral=True)
                 
                 # Generate single mockup using unified queue adapter
                 enhanced_queue = get_button_queue_adapter()
@@ -261,7 +261,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                                 description=f"Your **{product_type.replace('_', ' ').title()}** mockup has been created and posted to Discord!",
                                 color=0x00ff00
                             )
-                            await interaction.followup.send(embed=success_embed)
+                            await interaction.followup.send(embed=success_embed, ephemeral=True)
                         else:
                             error_msg = result.get('error_message', 'Unknown error')
                             error_embed = discord.Embed(
@@ -269,7 +269,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                                 description=f"Failed to create mockup: {error_msg}",
                                 color=0xff0000
                             )
-                            await interaction.followup.send(embed=error_embed)
+                            await interaction.followup.send(embed=error_embed, ephemeral=True)
                         return
                         
                     elif status['status'] == 'failed':
@@ -279,7 +279,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                             description=f"Error: {error_msg}",
                             color=0xff0000
                         )
-                        await interaction.followup.send(embed=error_embed)
+                        await interaction.followup.send(embed=error_embed, ephemeral=True)
                         return
                     
                     await asyncio.sleep(3)  # Poll every 3 seconds
@@ -290,7 +290,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     description="The mockup is taking longer than expected. It may still complete in the background.",
                     color=0xffaa00
                 )
-                await interaction.followup.send(embed=timeout_embed)
+                await interaction.followup.send(embed=timeout_embed, ephemeral=True)
                 
             except Exception as e:
                 logger.error(f"Error in single mockup generation for {product_type}: {e}")
@@ -299,7 +299,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     description=f"An unexpected error occurred: {str(e)}",
                     color=0xff0000
                 )
-                await interaction.followup.send(embed=error_embed)
+                await interaction.followup.send(embed=error_embed, ephemeral=True)
                 
         return single_mockup_callback
 
