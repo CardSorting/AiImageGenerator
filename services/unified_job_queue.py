@@ -118,6 +118,22 @@ class UnifiedJob:
         
         hash_string = json.dumps(key_data, sort_keys=True)
         return hashlib.sha256(hash_string.encode()).hexdigest()[:16]
+    
+    def get_resource_hash(self) -> REDACTED_SECRET:
+        """Generate hash for resource locking to prevent collisions"""
+        if self.job_type == JobType.MOCKUP_CREATION:
+            # Lock based on base image to prevent concurrent processing of same image
+            image_bytes = self.input_data.get('base_image_bytes', b'')
+            if image_bytes:
+                return hashlib.md5(image_bytes).hexdigest()[:16]
+        elif self.job_type == JobType.IMAGE_EDITING:
+            # Lock based on processed images to prevent concurrent editing
+            processed_images = self.input_data.get('processed_images', [])
+            if processed_images:
+                image_data = str(processed_images[0]).encode() if processed_images else b''
+                return hashlib.md5(image_data).hexdigest()[:16]
+        
+        return None
 
 
 class UnifiedJobQueue:
@@ -166,6 +182,10 @@ class UnifiedJobQueue:
         
         # Thread safety
         self._lock = asyncio.Lock()
+        
+        # Resource locking for collision prevention
+        self._resource_locks: Dict[str, asyncio.Lock] = {}  # resource_hash -> lock
+        self._active_resources: Dict[str, str] = {}  # resource_hash -> job_id
         
         logger.info(f"Unified job queue initialized: max_concurrent={max_concurrent_jobs}, max_queue_size={max_queue_size}")
     
@@ -427,8 +447,33 @@ class UnifiedJobQueue:
             return None
     
     async def _process_job(self, job: UnifiedJob, worker_id: str):
-        """Process a single job"""
+        """Process a single job with resource locking"""
         logger.info(f"Worker {worker_id} processing {job.job_type.value} job: {job.job_id}")
+        
+        # Check if job needs resource locking
+        resource_hash = job.get_resource_hash()
+        resource_lock = None
+        
+        if resource_hash:
+            # Acquire resource lock to prevent collisions
+            async with self._lock:
+                if resource_hash not in self._resource_locks:
+                    self._resource_locks[resource_hash] = asyncio.Lock()
+                resource_lock = self._resource_locks[resource_hash]
+                
+                # Check if resource is already in use
+                if resource_hash in self._active_resources:
+                    active_job = self._active_resources[resource_hash]
+                    logger.info(f"Job {job.job_id} waiting for resource {resource_hash} (used by {active_job})")
+            
+            # Acquire the resource lock
+            await resource_lock.acquire()
+            
+            # Mark resource as active
+            async with self._lock:
+                self._active_resources[resource_hash] = job.job_id
+            
+            logger.info(f"Job {job.job_id} acquired resource lock {resource_hash}")
         
         try:
             # Get processor for job type
@@ -467,6 +512,16 @@ class UnifiedJobQueue:
             # Handle job failure
             async with self._lock:
                 await self._handle_job_failure(job, str(e), worker_id)
+        finally:
+            # Always release resource lock
+            if resource_hash and resource_lock:
+                async with self._lock:
+                    # Remove from active resources
+                    if resource_hash in self._active_resources and self._active_resources[resource_hash] == job.job_id:
+                        del self._active_resources[resource_hash]
+                
+                resource_lock.release()
+                logger.info(f"Job {job.job_id} released resource lock {resource_hash}")
     
     async def _handle_job_failure(self, job: UnifiedJob, error: str, worker_id: str):
         """Handle job failure with retry logic"""
@@ -596,12 +651,28 @@ class UnifiedJobQueue:
         for job_id in jobs_to_remove:
             job = self._jobs[job_id]
             dedup_hash = job.get_dedup_hash()
+            resource_hash = job.get_resource_hash()
             
             del self._jobs[job_id]
             if dedup_hash in self._job_hashes and self._job_hashes[dedup_hash] == job_id:
                 del self._job_hashes[dedup_hash]
             if job_id in self._completed:
                 del self._completed[job_id]
+            
+            # Clean up resource locks if no longer needed
+            if resource_hash and resource_hash in self._active_resources:
+                if self._active_resources[resource_hash] == job_id:
+                    del self._active_resources[resource_hash]
+                    
+            # Clean up unused resource locks
+            if resource_hash and resource_hash in self._resource_locks:
+                # Check if any remaining jobs use this resource
+                resource_in_use = any(
+                    j.get_resource_hash() == resource_hash 
+                    for j in self._jobs.values()
+                )
+                if not resource_in_use:
+                    del self._resource_locks[resource_hash]
         
         if jobs_to_remove:
             logger.info(f"Cleaned up {len(jobs_to_remove)} old jobs")

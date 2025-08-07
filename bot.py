@@ -770,7 +770,10 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
             server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
             view = SubscriptionButtonView(server_invite)
         
-        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+        if view:
+            await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+        else:
+            await interaction.followup.send(embed=embed, ephemeral=True)
         return
     
     # Check for concurrent requests

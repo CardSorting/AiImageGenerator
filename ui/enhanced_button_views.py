@@ -262,7 +262,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 interaction, optimal_products, optimized_params
             )
         else:
-            successful_mockups, failed_mockups = await self._process_concurrent_tasks(
+            successful_mockups, failed_mockups = await self._process_sequential_tasks(
                 interaction, optimal_products, optimized_params
             )
         
@@ -372,10 +372,10 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
             use_priority_batches = product_count > 3
             batch_size = 2
         else:  # low or unknown
-            base_delay = 0.2 + (capacity_ratio * 0.3)  # 0.2-0.5 seconds
-            max_concurrent = product_count
+            base_delay = 1.0 + (capacity_ratio * 1.0)  # 1-2 seconds between mockups
+            max_concurrent = 1  # Sequential processing
             use_priority_batches = False
-            batch_size = product_count
+            batch_size = 1
         
         return {
             'base_delay': base_delay,
@@ -420,29 +420,23 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         
         return successful_mockups, failed_mockups
     
-    async def _process_concurrent_tasks(self, interaction: discord.Interaction,
+    async def _process_sequential_tasks(self, interaction: discord.Interaction,
                                       optimal_products: List[str], params: dict) -> tuple:
-        """Process products concurrently for low-medium load scenarios"""
+        """Process products sequentially to avoid collisions"""
         successful_mockups = []
         failed_mockups = []
         
-        # Create all tasks with optimized delays
-        all_tasks = []
+        # Process sequentially instead of concurrently to avoid collisions
         base_delay = params['base_delay']
         
         for i, product_type in enumerate(optimal_products):
-            delay = i * base_delay
-            task = asyncio.create_task(
-                self._generate_single_mockup_with_delay(interaction, product_type, delay)
-            )
-            all_tasks.append((product_type, task))
-        
-        # Process results as they complete
-        completed_count = 0
-        for product_type, task in all_tasks:
             try:
-                result = await task
-                completed_count += 1
+                # Wait for previous mockup to complete before starting next
+                if i > 0:
+                    await asyncio.sleep(base_delay)
+                
+                logger.info(f"Processing {product_type} mockup ({i+1}/{len(optimal_products)})")
+                result = await self._generate_single_mockup_with_delay(interaction, product_type, 0)
                 
                 if result and result.get("success"):
                     successful_mockups.append(product_type)
@@ -453,6 +447,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     REDACTED_SECRETf"Failed to queue {product_type} mockup: {error_msg}")
                 
                 # Milestone updates
+                completed_count = i + 1
                 if self._should_send_progress_update(completed_count, len(optimal_products)):
                     await self._send_milestone_update(
                         interaction, len(successful_mockups), completed_count, len(optimal_products)
@@ -461,7 +456,6 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
             except Exception as e:
                 logger.error(f"Error generating {product_type} mockup: {e}")
                 failed_mockups.append(product_type)
-                completed_count += 1
         
         return successful_mockups, failed_mockups
     
@@ -553,9 +547,9 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 time_estimate = "~30-90 seconds per mockup"
                 color = 0x00d4aa  # Teal for medium load
             else:
-                title = f"🚀 Fast Processing - {total_count} Mockups"
-                status_msg = f"✨ Low load ({total_active} active jobs). Concurrent processing enabled."
-                time_estimate = "~15-45 seconds per mockup"
+                title = f"🚀 Sequential Processing - {total_count} Mockups"
+                status_msg = f"✨ Low load ({total_active} active jobs). Sequential processing for reliability."
+                time_estimate = "~30-60 seconds per mockup"
                 color = 0x00ff00  # Green for low load
             
             embed = discord.Embed(

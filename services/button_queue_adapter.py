@@ -43,7 +43,7 @@ class ButtonQueueAdapter:
                 product_category=product_category,
                 user_prompt=original_prompt,
                 aspect_ratio=aspect_ratio,
-                priority=JobPriority.HIGH  # Button requests get high priority
+                priority=JobPriority.NORMAL  # Normal priority to prevent queue jumping
             )
             
             logger.info(f"Submitted mockup request via button adapter: {job_id}")

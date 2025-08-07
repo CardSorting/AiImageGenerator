@@ -35,10 +35,10 @@ class ImageOrchestrationService:
         if fal_api_key:
             fal_service = ImageEditingService(fal_api_key)
             self.editing_service = ImageEditingAdapter(fal_service)
-            from .simple_mockup_service import SimpleMockupService
-            self.mockup_system = SimpleMockupService(self.editing_service)
+            # Mockup functionality handled by unified queue system
+            self.mockup_system = None  # Mockup functionality handled by unified queue
             logger.info("FAL AI FLUX.1 Kontext image editing service initialized")
-            logger.info("Simplified mockup system initialized using existing SOLID architecture")
+            logger.info("Mockup functionality integrated with unified queue system")
         else:
             self.editing_service = None
             self.mockup_system = None
@@ -257,7 +257,7 @@ class ImageOrchestrationService:
                                            user_name: str, user_id: int, product_category: str, 
                                            priority: str = "normal") -> Dict:
         """
-        Generate a single product mockup using enhanced queue system with collision prevention
+        Generate a single product mockup using unified queue system
         
         Args:
             base_image_bytes: Original image bytes
@@ -271,38 +271,22 @@ class ImageOrchestrationService:
             Dict with success status, request_id for tracking
         """
         try:
-            # Import enhanced queue system
-            from .enhanced_mockup_queue import get_enhanced_queue, BatchJobPriority
-            
-            # Get enhanced queue instance
-            enhanced_queue = await get_enhanced_queue(self.editing_service)
-            
-            # Convert priority string to enum
-            priority_map = {
-                "low": BatchJobPriority.LOW,
-                "normal": BatchJobPriority.NORMAL,
-                "high": BatchJobPriority.HIGH,
-                "urgent": BatchJobPriority.URGENT
-            }
-            priority_enum = priority_map.get(priority.lower(), BatchJobPriority.NORMAL)
-            
-            # Submit request to enhanced queue
-            request_id = await enhanced_queue.submit_mockup_request(
+            # Use unified queue system for mockup generation
+            job_id = await self.queue_manager.create_mockup(
                 user_id=user_id,
                 user_name=user_name,
-                product_category=product_category,
                 base_image_bytes=base_image_bytes,
-                original_prompt=original_prompt,
-                aspect_ratio="1:1",  # Default for individual mockups
-                priority=priority_enum
+                product_category=product_category,
+                user_prompt=original_prompt,
+                aspect_ratio="1:1"
             )
             
-            logger.info(f"Submitted mockup request {request_id} to enhanced queue for {product_category}")
+            logger.info(f"Submitted mockup job {job_id} to unified queue for {product_category}")
             
             # Return immediate success with tracking ID
             return {
                 'success': True,
-                'request_id': request_id,
+                'request_id': job_id,
                 'status': 'queued',
                 'message': f'{product_category} mockup queued for processing'
             }
@@ -365,7 +349,7 @@ class ImageOrchestrationService:
                     user_name=user_name,
                     image_bytes=image_bytes,
                     prompt=prompt,
-                    aspect_ratio=aspect_ratio
+                    aspect_ratio="1:1"  # Default aspect ratio for category products
                 )
                 logger.info(f"Queued {product_category} product sync for user {user_name}")
             
@@ -409,7 +393,7 @@ class ImageOrchestrationService:
             "session_service": True,
             "metadata_service": True,
             "editing_service": self.editing_service is not None,
-            "mockup_system": self.mockup_system is not None,
+            "mockup_system": True,  # Now integrated with unified queue system
             "sync_queue": self.sync_queue is not None,
             "woocommerce_service": self.woocommerce_service is not None
         }
