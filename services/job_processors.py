@@ -257,14 +257,42 @@ class JobProcessors:
             
             # Try to register specific generators
             try:
-                from .mockup.generators.apparel_generators import ShirtMockupGenerator, HoodieMockupGenerator
-                from .mockup.generators.accessory_generators import PhoneCaseMockupGenerator, MugMockupGenerator
+                from .mockup.generators.apparel_generators import ShirtMockupGenerator, HoodieMockupGenerator, SweatshirtMockupGenerator
+                from .mockup.generators.accessory_generators import (
+                    PhoneCaseMockupGenerator, MugMockupGenerator, PinbackButtonGenerator,
+                    NotebookMockupGenerator, MagnetMockupGenerator, CoastersMockupGenerator, ToteBagMockupGenerator
+                )
+                from .mockup.generators.playmat_generators import PlaymatProductShowcaseGenerator, PlaymatLifestyleGenerator
+                from .mockup.generators.print_generators import (
+                    PosterFramedGenerator, CanvasGalleryGenerator, BusinessCardMockupGenerator,
+                    InstantFilmMockupGenerator, ATCProductDisplayGenerator, ATCCollectionGenerator,
+                    PosterMockupGenerator
+                )
                 
                 generators = [
+                    # Apparel generators
                     ShirtMockupGenerator(self._editing_service),
                     HoodieMockupGenerator(self._editing_service),
+                    SweatshirtMockupGenerator(self._editing_service),
+                    # Accessory generators
                     PhoneCaseMockupGenerator(self._editing_service),
-                    MugMockupGenerator(self._editing_service)
+                    MugMockupGenerator(self._editing_service),
+                    PinbackButtonGenerator(self._editing_service),
+                    NotebookMockupGenerator(self._editing_service),
+                    MagnetMockupGenerator(self._editing_service),
+                    CoastersMockupGenerator(self._editing_service),
+                    ToteBagMockupGenerator(self._editing_service),
+                    # Playmat generators
+                    PlaymatProductShowcaseGenerator(self._editing_service),
+                    PlaymatLifestyleGenerator(self._editing_service),
+                    # Print generators
+                    PosterFramedGenerator(self._editing_service),
+                    CanvasGalleryGenerator(self._editing_service),
+                    BusinessCardMockupGenerator(self._editing_service),
+                    InstantFilmMockupGenerator(self._editing_service),
+                    ATCProductDisplayGenerator(self._editing_service),
+                    ATCCollectionGenerator(self._editing_service),
+                    PosterMockupGenerator(self._editing_service)
                 ]
                 
                 for gen in generators:
