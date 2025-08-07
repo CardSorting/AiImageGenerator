@@ -122,7 +122,7 @@ class UnifiedJob:
     def get_resource_hash(self) -> REDACTED_SECRET:
         """Generate hash for resource locking to prevent collisions"""
         if self.job_type == JobType.MOCKUP_CREATION:
-            # Lock based on base image to prevent concurrent processing of same image
+            # Lock based on base image to ensure sequential processing (API doesn't support concurrent requests)
             image_bytes = self.input_data.get('base_image_bytes', b'')
             if image_bytes:
                 return hashlib.md5(image_bytes).hexdigest()[:16]

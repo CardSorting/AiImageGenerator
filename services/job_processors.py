@@ -198,6 +198,19 @@ class JobProcessors:
             # Execute mockup generation directly
             result = await executor.execute_mockup(self._create_mockup_job(context))
             
+            # If mockup was successful, trigger follow-up jobs
+            if result.success and result.image_bytes:
+                await self._trigger_post_mockup_jobs(
+                    mockup_image_bytes=result.image_bytes,
+                    original_image_bytes=image_bytes,
+                    user_id=user_id,
+                    user_name=user_name,
+                    product_category=product_category,
+                    user_prompt=user_prompt,
+                    metadata=result.metadata,
+                    generator_id=result.generator_id
+                )
+            
             return {
                 'success': result.success,
                 'image_bytes': result.image_bytes,
@@ -515,6 +528,105 @@ class JobProcessors:
                 'success': False,
                 'error': str(e)
             }
+
+    async def _trigger_post_mockup_jobs(self, mockup_image_bytes: bytes, original_image_bytes: bytes,
+                                       user_id: int, user_name: str, product_category: str,
+                                       user_prompt: str, metadata: dict, generator_id: str):
+        """
+        Trigger follow-up jobs after successful mockup completion:
+        1. Discord posting with mockup image
+        2. WooCommerce sync with both original and mockup images  
+        3. WordPress upload
+        """
+        try:
+            logger.info(f"Triggering post-mockup jobs for {product_category} mockup by {user_name}")
+            
+            # Get the unified queue to submit follow-up jobs
+            from .unified_job_queue import get_unified_queue
+            queue = get_unified_queue()
+            
+            # 1. Post mockup result to Discord immediately
+            await self._post_mockup_to_discord(mockup_image_bytes, product_category, user_name, user_prompt)
+            
+            # 2. Queue WooCommerce sync job with both images
+            from .unified_job_queue import JobType, JobPriority
+            
+            woocommerce_job_id = await queue.submit_job(
+                job_type=JobType.WOOCOMMERCE_SYNC,
+                input_data={
+                    'mockup_image_bytes': mockup_image_bytes,
+                    'original_image_bytes': original_image_bytes,
+                    'user_id': user_id,
+                    'user_name': user_name,
+                    'product_category': product_category,
+                    'user_prompt': user_prompt,
+                    'generator_id': generator_id
+                },
+                metadata=metadata,
+                priority=JobPriority.NORMAL
+            )
+            
+            logger.info(f"Queued WooCommerce sync job: {woocommerce_job_id}")
+            
+            # 3. Queue WordPress upload job (depends on WooCommerce sync)
+            wordpress_job_id = await queue.submit_job(
+                job_type=JobType.WORDPRESS_UPLOAD,
+                input_data={
+                    'mockup_image_bytes': mockup_image_bytes,
+                    'original_image_bytes': original_image_bytes,
+                    'user_id': user_id,
+                    'user_name': user_name,
+                    'product_category': product_category,
+                    'user_prompt': user_prompt,
+                    'generator_id': generator_id
+                },
+                metadata=metadata,
+                priority=JobPriority.LOW,
+                depends_on=[woocommerce_job_id]  # Wait for WooCommerce sync to complete
+            )
+            
+            logger.info(f"Queued WordPress upload job: {wordpress_job_id}")
+            
+        except Exception as e:
+            logger.error(f"Failed to trigger post-mockup jobs: {e}")
+            # Don't re-raise - mockup was successful, post-processing failures shouldn't fail the mockup
+    
+    async def _post_mockup_to_discord(self, mockup_image_bytes: bytes, product_category: str, 
+                                     user_name: str, user_prompt: str):
+        """Post mockup result to Discord channel immediately"""
+        try:
+            import discord
+            import io
+            import os
+            from bot import bot
+            
+            # Get the channel from bot configuration
+            channel_id = int(os.getenv('DISCORD_CHANNEL_ID', '0'))
+            if channel_id == 0:
+                REDACTED_SECRET"No Discord channel ID configured for mockup posting")
+                return
+            
+            channel = bot.get_channel(channel_id)
+            if not channel:
+                REDACTED_SECRETf"Could not find Discord channel {channel_id}")
+                return
+            
+            # Create embed
+            embed = discord.Embed(
+                title=f"🎨 {product_category.replace('_', ' ').title()} Mockup Complete!",
+                description=f"**Artist:** {user_name}\n**Prompt:** {user_prompt[:100]}{'...' if len(user_prompt) > 100 else ''}",
+                color=0x00ff00
+            )
+            
+            # Attach mockup image
+            image_file = discord.File(io.BytesIO(mockup_image_bytes), filename=f"{product_category}_mockup.png")
+            embed.set_image(url=f"attachment://{product_category}_mockup.png")
+            
+            await channel.send(embed=embed, file=image_file)
+            logger.info(f"Posted {product_category} mockup to Discord for {user_name}")
+            
+        except Exception as e:
+            logger.error(f"Failed to post mockup to Discord: {e}")
 
 
 # Global processors instance

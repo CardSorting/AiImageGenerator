@@ -293,8 +293,8 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 original_prompt=self.original_prompt
             )
             
-            # Wait for mockup completion (use shorter timeout for button responses)
-            timeout = 60.0  # 1 minute timeout for button interactions
+            # Wait for mockup completion (API calls can take several minutes)
+            timeout = 300.0  # 5 minutes timeout to allow for API processing time
             start_time = asyncio.get_event_loop().time()
             
             while (asyncio.get_event_loop().time() - start_time) < timeout:
@@ -360,22 +360,11 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         load_level = queue_load_info['load_level']
         capacity_ratio = queue_load_info['capacity_ratio']
         
-        # Base parameters by load level
-        if load_level == "high":
-            base_delay = 1.0 + (capacity_ratio * 2.0)  # 1-3 seconds
-            max_concurrent = min(2, product_count)
-            use_priority_batches = True
-            batch_size = 1
-        elif load_level == "medium":
-            base_delay = 0.5 + (capacity_ratio * 1.0)  # 0.5-1.5 seconds
-            max_concurrent = min(3, product_count)
-            use_priority_batches = product_count > 3
-            batch_size = 2
-        else:  # low or unknown
-            base_delay = 1.0 + (capacity_ratio * 1.0)  # 1-2 seconds between mockups
-            max_concurrent = 1  # Sequential processing
-            use_priority_batches = False
-            batch_size = 1
+        # API requires sequential processing - force sequential mode regardless of load
+        base_delay = 2.0  # 2 seconds between mockups to avoid API rate limits
+        max_concurrent = 1  # Always sequential processing due to API limitations
+        use_priority_batches = False  # Disable batching due to API constraints
+        batch_size = 1
         
         return {
             'base_delay': base_delay,
