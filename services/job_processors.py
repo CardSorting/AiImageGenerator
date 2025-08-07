@@ -587,7 +587,7 @@ class JobProcessors:
             queue = await get_unified_queue()
             
             # 1. Post mockup result to Discord immediately (non-blocking)
-            asyncio.create_task(self._post_mockup_to_discord(mockup_image_bytes, product_category, user_name, user_prompt))
+            asyncio.create_task(self._post_mockup_to_discord(mockup_image_bytes, product_category, user_name, user_prompt, metadata))
             
             # 2. Queue WooCommerce sync job with both images
             from .unified_job_queue import JobType, JobPriority
@@ -633,7 +633,7 @@ class JobProcessors:
             # Don't re-raise - mockup was successful, post-processing failures shouldn't fail the mockup
     
     async def _post_mockup_to_discord(self, mockup_image_bytes: bytes, product_category: str, 
-                                     user_name: str, user_prompt: str):
+                                     user_name: str, user_prompt: str, metadata: dict = None):
         """Post mockup result to Discord channel immediately"""
         try:
             import discord
@@ -642,7 +642,7 @@ class JobProcessors:
             from bot import bot
             
             # Get the channel ID from job metadata (passed from Discord interaction)
-            channel_id = metadata.get('discord_channel_id')
+            channel_id = metadata.get('discord_channel_id') if metadata else None
             if not channel_id:
                 REDACTED_SECRET"No Discord channel ID provided in job metadata for mockup posting")
                 return
