@@ -452,13 +452,17 @@ class JobProcessors:
         if not self._woocommerce_service:
             raise ValueError("WooCommerce service not configured")
         
-        # Extract input data
-        image_bytes = input_data['image_bytes']
-        prompt = input_data['prompt']
+        # Extract input data - handle both regular sync and mockup sync formats
+        image_bytes = input_data.get('image_bytes') or input_data.get('mockup_image_bytes')
+        prompt = input_data.get('prompt') or input_data.get('user_prompt', '')
         user_name = input_data['user_name']
         user_id = input_data['user_id']
-        product_type = input_data.get('product_type')
+        product_type = input_data.get('product_type') or input_data.get('product_category')
         aspect_ratio = input_data.get('aspect_ratio')
+        
+        # Debug logging for WooCommerce sync data
+        logger.info(f"WooCommerce sync - image_bytes: {len(image_bytes) if image_bytes else 'None'}, prompt: '{prompt}', product_type: '{product_type}'")
+        logger.info(f"WooCommerce sync input_data keys: {list(input_data.keys())}")
         
         try:
             # Use product category mapping if no explicit product type
@@ -591,8 +595,8 @@ class JobProcessors:
             from .unified_job_queue import get_unified_queue
             queue = await get_unified_queue()
             
-            # 1. Post mockup result to Discord immediately (non-blocking)
-            asyncio.create_task(self._post_mockup_to_discord(mockup_image_bytes, product_category, user_name, user_prompt, metadata))
+            # Note: Discord posting now happens from the button view using interaction.followup.send()
+            # This ensures proper Discord context and avoids worker thread issues
             
             # 2. Queue WooCommerce sync job with both images
             from .unified_job_queue import JobType, JobPriority
@@ -652,10 +656,20 @@ class JobProcessors:
                 REDACTED_SECRET"No Discord channel ID provided in job metadata for mockup posting")
                 return
             
+            # Debug the channel lookup
+            logger.info(f"Looking for Discord channel {channel_id}")
+            logger.info(f"Bot guilds: {[guild.name for guild in bot.guilds]}")
+            
             channel = bot.get_channel(channel_id)
             if not channel:
                 REDACTED_SECRETf"Could not find Discord channel {channel_id}")
-                return
+                # Try to fetch the channel if it's not in cache
+                try:
+                    channel = await bot.fetch_channel(channel_id)
+                    logger.info(f"Successfully fetched channel {channel_id} from API")
+                except Exception as fetch_error:
+                    logger.error(f"Failed to fetch Discord channel {channel_id}: {fetch_error}")
+                    return
             
             # Create embed
             embed = discord.Embed(
@@ -665,11 +679,13 @@ class JobProcessors:
             )
             
             # Attach mockup image
+            logger.info(f"Creating Discord file with {len(mockup_image_bytes)} bytes for {product_category} mockup")
             image_file = discord.File(io.BytesIO(mockup_image_bytes), filename=f"{product_category}_mockup.png")
             embed.set_image(url=f"attachment://{product_category}_mockup.png")
             
+            logger.info(f"Sending mockup to channel {channel.name} ({channel.id})")
             await channel.send(embed=embed, file=image_file)
-            logger.info(f"Posted {product_category} mockup to Discord for {user_name}")
+            logger.info(f"Successfully posted {product_category} mockup to Discord for {user_name}")
             
         except Exception as e:
             logger.error(f"Failed to post mockup to Discord: {e}")

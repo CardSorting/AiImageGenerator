@@ -262,12 +262,36 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     if status['status'] == 'completed':
                         result = await enhanced_queue.get_request_result(request_id)
                         if result and result.get("success"):
-                            success_embed = discord.Embed(
-                                title=f"✅ {product_type.title()} Mockup Complete!",
-                                description=f"Your **{product_type.replace('_', ' ').title()}** mockup has been created and posted to Discord!",
-                                color=0x00ff00
-                            )
-                            await interaction.followup.send(embed=success_embed, ephemeral=True)
+                            # Get the mockup image bytes and post directly to the channel
+                            mockup_image_bytes = result.get('image_bytes')
+                            if mockup_image_bytes:
+                                # Create the mockup result embed and post to channel (not ephemeral)
+                                import io
+                                mockup_embed = discord.Embed(
+                                    title=f"🎨 {product_type.replace('_', ' ').title()} Mockup Complete!",
+                                    description=f"**Artist:** {interaction.user.display_name}\n**Prompt:** {self.original_prompt[:100]}{'...' if len(self.original_prompt) > 100 else ''}",
+                                    color=0x00ff00
+                                )
+                                mockup_file = discord.File(io.BytesIO(mockup_image_bytes), filename=f"{product_type}_mockup.png")
+                                mockup_embed.set_image(url=f"attachment://{product_type}_mockup.png")
+                                
+                                # Post mockup to channel (visible to everyone)
+                                await interaction.followup.send(embed=mockup_embed, file=mockup_file)
+                                
+                                # Send ephemeral success confirmation
+                                success_embed = discord.Embed(
+                                    title=f"✅ {product_type.title()} Mockup Complete!",
+                                    description=f"Your **{product_type.replace('_', ' ').title()}** mockup has been posted above!",
+                                    color=0x00ff00
+                                )
+                                await interaction.followup.send(embed=success_embed, ephemeral=True)
+                            else:
+                                success_embed = discord.Embed(
+                                    title=f"✅ {product_type.title()} Mockup Complete!",
+                                    description=f"Your **{product_type.replace('_', ' ').title()}** mockup has been created successfully!",
+                                    color=0x00ff00
+                                )
+                                await interaction.followup.send(embed=success_embed, ephemeral=True)
                         else:
                             error_msg = result.get('error_message', 'Unknown error')
                             error_embed = discord.Embed(
