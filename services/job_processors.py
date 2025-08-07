@@ -558,8 +558,8 @@ class JobProcessors:
             from .unified_job_queue import get_unified_queue
             queue = await get_unified_queue()
             
-            # 1. Post mockup result to Discord immediately
-            await self._post_mockup_to_discord(mockup_image_bytes, product_category, user_name, user_prompt)
+            # 1. Post mockup result to Discord immediately (non-blocking)
+            asyncio.create_task(self._post_mockup_to_discord(mockup_image_bytes, product_category, user_name, user_prompt))
             
             # 2. Queue WooCommerce sync job with both images
             from .unified_job_queue import JobType, JobPriority

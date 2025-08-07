@@ -172,25 +172,136 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         logger.info(f"Added mockup generator button for aspect ratio {self.aspect_ratio}")
 
     def _add_mockup_generator_button(self):
-        """Add mockup generator description button for this aspect ratio"""
-        descriptions = {
-            "16:9": "Gaming Playmats, Business Cards, Coffee Mugs",
-            "1:1": "T-Shirts, Hoodies, Button Pins, Magnets",  
-            "9:16": "Trading Cards, Phone Cases, Instant Film",
-            "4:3": "Notebooks, Posters"
+        """Add individual product mockup buttons for this aspect ratio"""
+        product_mappings = {
+            "16:9": [
+                {"product": "playmat", "label": "Gaming Playmat", "emoji": "🎮"},
+                {"product": "business_card", "label": "Business Card", "emoji": "💼"}, 
+                {"product": "mug", "label": "Coffee Mug", "emoji": "☕"}
+            ],
+            "1:1": [
+                {"product": "shirt", "label": "T-Shirt", "emoji": "👕"},
+                {"product": "hoodie", "label": "Hoodie", "emoji": "🧥"},
+                {"product": "pinback_button", "label": "Button Pin", "emoji": "📍"},
+                {"product": "magnet", "label": "Magnet", "emoji": "🧲"}
+            ],
+            "9:16": [
+                {"product": "atc", "label": "Trading Card", "emoji": "🃏"},
+                {"product": "phone_case", "label": "Phone Case", "emoji": "📱"},
+                {"product": "instant_film", "label": "Instant Film", "emoji": "📷"}
+            ],
+            "4:3": [
+                {"product": "notebook", "label": "Notebook", "emoji": "📓"},
+                {"product": "poster", "label": "Poster", "emoji": "🖼️"},
+                {"product": "coasters", "label": "Coasters", "emoji": "🥤"}
+            ]
         }
         
-        description = descriptions.get(self.aspect_ratio, "Various Products")
+        products = product_mappings.get(self.aspect_ratio, [])
         
-        mockup_button = discord.ui.Button(
-            label=f"Generate Mockups ({self.aspect_ratio})",
-            style=discord.ButtonStyle.success,
-            emoji="🎨",
-            row=0,
-            custom_id=f"mockup_generator_{self.aspect_ratio}"
-        )
-        mockup_button.callback = self._create_mockup_generator_callback(description)
-        self.add_item(mockup_button)
+        for i, product_info in enumerate(products):
+            button = discord.ui.Button(
+                label=product_info["label"],
+                style=discord.ButtonStyle.secondary,
+                emoji=product_info["emoji"],
+                row=i // 3,  # 3 buttons per row
+                custom_id=f"single_mockup_{product_info['product']}_{self.aspect_ratio}"
+            )
+            button.callback = self._create_single_mockup_callback(product_info["product"])
+            self.add_item(button)
+
+    def _create_single_mockup_callback(self, product_type: str):
+        """Create callback function for individual product mockup button"""
+        async def single_mockup_callback(interaction: discord.Interaction):
+            await interaction.response.defer()
+            
+            try:
+                logger.info(f"Creating single {product_type} mockup for {interaction.user.display_name}")
+                
+                # Create loading response
+                embed = discord.Embed(
+                    title=f"🎨 Creating {product_type.title()} Mockup",
+                    description=f"Generating your **{product_type.replace('_', ' ').title()}** mockup...",
+                    color=0x00d4aa
+                )
+                embed.add_field(
+                    name="Status",
+                    value="⏳ Processing your request...",
+                    inline=False
+                )
+                await interaction.followup.send(embed=embed)
+                
+                # Generate single mockup using unified queue adapter
+                enhanced_queue = get_button_queue_adapter()
+                request_id = await enhanced_queue.submit_mockup_request(
+                    user_id=interaction.user.id,
+                    user_name=interaction.user.display_name,
+                    product_category=product_type,
+                    base_image_bytes=self.image_bytes,
+                    original_prompt=self.original_prompt,
+                    aspect_ratio=self.aspect_ratio,
+                    discord_channel_id=interaction.channel_id
+                )
+                
+                # Wait for completion with reasonable timeout
+                timeout = 120.0  # 2 minutes for single mockup
+                start_time = asyncio.get_event_loop().time()
+                
+                while (asyncio.get_event_loop().time() - start_time) < timeout:
+                    status = await enhanced_queue.get_request_status(request_id)
+                    
+                    if not status:
+                        break
+                    
+                    if status['status'] == 'completed':
+                        result = await enhanced_queue.get_request_result(request_id)
+                        if result and result.get("success"):
+                            success_embed = discord.Embed(
+                                title=f"✅ {product_type.title()} Mockup Complete!",
+                                description=f"Your **{product_type.replace('_', ' ').title()}** mockup has been created and posted to Discord!",
+                                color=0x00ff00
+                            )
+                            await interaction.followup.send(embed=success_embed)
+                        else:
+                            error_msg = result.get('error_message', 'Unknown error')
+                            error_embed = discord.Embed(
+                                title=f"❌ {product_type.title()} Mockup Failed",
+                                description=f"Failed to create mockup: {error_msg}",
+                                color=0xff0000
+                            )
+                            await interaction.followup.send(embed=error_embed)
+                        return
+                        
+                    elif status['status'] == 'failed':
+                        error_msg = status.get('error', 'Mockup generation failed')
+                        error_embed = discord.Embed(
+                            title=f"❌ {product_type.title()} Mockup Failed",
+                            description=f"Error: {error_msg}",
+                            color=0xff0000
+                        )
+                        await interaction.followup.send(embed=error_embed)
+                        return
+                    
+                    await asyncio.sleep(3)  # Poll every 3 seconds
+                
+                # Timeout case
+                timeout_embed = discord.Embed(
+                    title=f"⏰ {product_type.title()} Mockup Timeout",
+                    description="The mockup is taking longer than expected. It may still complete in the background.",
+                    color=0xffaa00
+                )
+                await interaction.followup.send(embed=timeout_embed)
+                
+            except Exception as e:
+                logger.error(f"Error in single mockup generation for {product_type}: {e}")
+                error_embed = discord.Embed(
+                    title=f"❌ {product_type.title()} Mockup Error",
+                    description=f"An unexpected error occurred: {str(e)}",
+                    color=0xff0000
+                )
+                await interaction.followup.send(embed=error_embed)
+                
+        return single_mockup_callback
 
     def _create_mockup_generator_callback(self, description: str):
         """Create callback function for mockup generator button"""
@@ -212,12 +323,12 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
             # Create initial response
             embed = discord.Embed(
                 title=f"🎨 Generating Mockups - {self.aspect_ratio}",
-                description=f"Creating mockups for: **{description}**\n\nGenerating {len(optimal_products)} mockups...",
+                description=f"Creating mockups for: **{description}**\n\nGenerating {len(optimal_products)} mockups sequentially...",
                 color=0x00d4aa
             )
             embed.add_field(
                 name="Status",
-                value="⏳ Starting generation...",
+                value="⏳ Starting generation...\n*Note: Mockups are processed one at a time due to API limitations*",
                 inline=False
             )
             await interaction.followup.send(embed=embed)
@@ -295,11 +406,13 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 discord_channel_id=interaction.channel_id
             )
             
-            # Wait for mockup completion (API calls can take several minutes)
-            timeout = 300.0  # 5 minutes timeout to allow for API processing time
+            # Wait for mockup completion (sequential processing due to API limitations)
+            timeout = 180.0  # 3 minutes timeout to account for queue position
             start_time = asyncio.get_event_loop().time()
+            last_update_time = start_time
             
             while (asyncio.get_event_loop().time() - start_time) < timeout:
+                current_time = asyncio.get_event_loop().time()
                 status = await enhanced_queue.get_request_status(request_id)
                 
                 if not status:
@@ -311,7 +424,13 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 elif status['status'] == 'failed':
                     return {"success": False, "error_message": status.get('error', 'Mockup generation failed')}
                 
-                await asyncio.sleep(2)  # Poll every 2 seconds
+                # Provide periodic status updates (every 30 seconds)
+                if current_time - last_update_time >= 30:
+                    elapsed = int(current_time - start_time)
+                    logger.info(f"{product_type} mockup still processing after {elapsed}s (queue: {status.get('status', 'pending')})")
+                    last_update_time = current_time
+                
+                await asyncio.sleep(3)  # Poll every 3 seconds to reduce system load
             
             # Timeout case
             return {"success": False, "error_message": "Mockup generation timed out"}
@@ -363,7 +482,7 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
         capacity_ratio = queue_load_info['capacity_ratio']
         
         # API requires sequential processing - force sequential mode regardless of load
-        base_delay = 2.0  # 2 seconds between mockups to avoid API rate limits
+        base_delay = 0.5  # Minimal delay since resource locking prevents API collisions
         max_concurrent = 1  # Always sequential processing due to API limitations
         use_priority_batches = False  # Disable batching due to API constraints
         batch_size = 1
