@@ -610,7 +610,9 @@ class JobProcessors:
                     'original_image_bytes': original_image_bytes,
                     'product_category': product_category,
                     'user_prompt': user_prompt,
-                    'generator_id': generator_id
+                    'generator_id': generator_id,
+                    'user_name': user_name,
+                    'user_id': user_id
                 },
                 metadata=metadata,
                 priority=JobPriority.NORMAL
@@ -628,7 +630,9 @@ class JobProcessors:
                     'original_image_bytes': original_image_bytes,
                     'product_category': product_category,
                     'user_prompt': user_prompt,
-                    'generator_id': generator_id
+                    'generator_id': generator_id,
+                    'user_name': user_name,
+                    'user_id': user_id
                 },
                 metadata=metadata,
                 priority=JobPriority.LOW,
