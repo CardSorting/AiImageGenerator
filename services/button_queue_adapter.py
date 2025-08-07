@@ -28,7 +28,8 @@ class ButtonQueueAdapter:
                                   product_category: str,
                                   base_image_bytes: bytes,
                                   original_prompt: str,
-                                  aspect_ratio: str = "1:1") -> str:
+                                  aspect_ratio: str = "1:1",
+                                  discord_channel_id: Optional[int] = None) -> str:
         """
         Submit a mockup request to the unified queue
         
@@ -43,7 +44,8 @@ class ButtonQueueAdapter:
                 product_category=product_category,
                 user_prompt=original_prompt,
                 aspect_ratio=aspect_ratio,
-                priority=JobPriority.NORMAL  # Normal priority to prevent queue jumping
+                priority=JobPriority.NORMAL,  # Normal priority to prevent queue jumping
+                discord_channel_id=discord_channel_id
             )
             
             logger.info(f"Submitted mockup request via button adapter: {job_id}")

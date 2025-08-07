@@ -148,7 +148,8 @@ class QueueManager:
                            product_category: str,
                            user_prompt: str = '',
                            aspect_ratio: str = '1:1',
-                           priority: JobPriority = JobPriority.NORMAL) -> str:
+                           priority: JobPriority = JobPriority.NORMAL,
+                           discord_channel_id: Optional[int] = None) -> str:
         """
         Create product mockup - replaces enhanced_mockup_queue
         
@@ -163,7 +164,8 @@ class QueueManager:
             'base_image_bytes': base_image_bytes,
             'product_category': product_category,
             'user_prompt': user_prompt,
-            'aspect_ratio': aspect_ratio
+            'aspect_ratio': aspect_ratio,
+            'discord_channel_id': discord_channel_id
         }
         
         return await self._queue.submit_job(

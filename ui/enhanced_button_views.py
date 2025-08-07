@@ -290,7 +290,9 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 user_name=interaction.user.display_name,
                 product_category=product_type,
                 base_image_bytes=self.image_bytes,
-                original_prompt=self.original_prompt
+                original_prompt=self.original_prompt,
+                aspect_ratio=self.aspect_ratio,
+                discord_channel_id=interaction.channel_id
             )
             
             # Wait for mockup completion (API calls can take several minutes)

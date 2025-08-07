@@ -561,6 +561,13 @@ async def image_tall_command(interaction: discord.Interaction, prompt: str):
     await _create_aspect_ratio_image(interaction, prompt, "9:16", "portrait")
 
 
+@bot.tree.command(name="image-classic", description="Create a classic (4:3) image optimized for notebooks, posters, and canvas prints")
+@app_commands.describe(prompt="Describe the classic format image you want to create")
+async def image_classic_command(interaction: discord.Interaction, prompt: str):
+    """Create a new classic format image optimized for specific products"""
+    await _create_aspect_ratio_image(interaction, prompt, "4:3", "classic")
+
+
 @bot.tree.command(name="sticker", description="Create a sticker from a text prompt with transparent background")
 @app_commands.describe(prompt="Describe the sticker you want to create (e.g., 'a cute cat')")
 async def sticker_command(interaction: discord.Interaction, prompt: str):

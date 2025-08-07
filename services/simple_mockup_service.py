@@ -167,8 +167,16 @@ class SimpleMockupService:
             try:
                 aspect_ratio_enum = AspectRatio(aspect_ratio)
             except ValueError:
-                REDACTED_SECRETf"Unsupported aspect ratio {aspect_ratio}, using 1:1")
-                aspect_ratio_enum = AspectRatio.RATIO_1_1
+                # Use category-specific default aspect ratios
+                category_defaults = {
+                    MockupCategory.PLAYMAT: AspectRatio.RATIO_16_9,
+                    MockupCategory.BUSINESS_CARD: AspectRatio.RATIO_16_9,
+                    MockupCategory.POSTER: AspectRatio.RATIO_16_9,
+                    MockupCategory.ATC: AspectRatio.RATIO_9_16,
+                }
+                default_ratio = category_defaults.get(category_enum, AspectRatio.RATIO_1_1)
+                REDACTED_SECRETf"Unsupported aspect ratio {aspect_ratio}, using {default_ratio.value} for category {category_enum.value}")
+                aspect_ratio_enum = default_ratio
             
             # Create user info object that matches validator expectations
             class SimpleUserInfo:

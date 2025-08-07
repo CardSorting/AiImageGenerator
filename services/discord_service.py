@@ -405,6 +405,7 @@ class DiscordService:
                 "**`/image-wide <description>`** - 16:9 widescreen for playmats, business cards\n"
                 "**`/image-square <description>`** - 1:1 square for shirts, mugs, social media\n"
                 "**`/image-tall <description>`** - 9:16 portrait for phone cases, trading cards\n"
+                "**`/image-classic <description>`** - 4:3 classic for notebooks, posters, canvas prints\n"
                 "*Each format shows only compatible product buttons for optimal results*"
             ),
             inline=False

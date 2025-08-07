@@ -126,7 +126,7 @@ class BusinessCardMockupGenerator(BaseMockupGenerator):
         return [MockupCategory.BUSINESS_CARD]
     
     def get_supported_aspect_ratios(self) -> List[AspectRatio]:
-        return [AspectRatio.RATIO_16_9, AspectRatio.RATIO_1_1, AspectRatio.RATIO_4_3]
+        return [AspectRatio.RATIO_16_9, AspectRatio.RATIO_4_3]
 
 
 class InstantFilmMockupGenerator(BaseMockupGenerator):

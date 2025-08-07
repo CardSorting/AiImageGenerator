@@ -186,8 +186,16 @@ class JobProcessors:
             try:
                 aspect_ratio_enum = AspectRatio(aspect_ratio)
             except ValueError:
-                REDACTED_SECRETf"Unsupported aspect ratio {aspect_ratio}, using 1:1")
-                aspect_ratio_enum = AspectRatio.RATIO_1_1
+                # Use category-specific default aspect ratios
+                category_defaults = {
+                    MockupCategory.PLAYMAT: AspectRatio.RATIO_16_9,
+                    MockupCategory.BUSINESS_CARD: AspectRatio.RATIO_16_9,
+                    MockupCategory.POSTER: AspectRatio.RATIO_16_9,
+                    MockupCategory.ATC: AspectRatio.RATIO_9_16,
+                }
+                default_ratio = category_defaults.get(category_enum, AspectRatio.RATIO_1_1)
+                REDACTED_SECRETf"Unsupported aspect ratio {aspect_ratio}, using {default_ratio.value} for category {category_enum.value}")
+                aspect_ratio_enum = default_ratio
             
             # Create context for mockup generation
             context = self._create_mockup_context(
@@ -200,6 +208,11 @@ class JobProcessors:
             
             # If mockup was successful, trigger follow-up jobs
             if result.success and result.image_bytes:
+                # Add discord_channel_id to metadata for Discord posting
+                enhanced_metadata = result.metadata.copy() if result.metadata else {}
+                if input_data.get('discord_channel_id'):
+                    enhanced_metadata['discord_channel_id'] = input_data['discord_channel_id']
+                
                 await self._trigger_post_mockup_jobs(
                     mockup_image_bytes=result.image_bytes,
                     original_image_bytes=image_bytes,
@@ -207,7 +220,7 @@ class JobProcessors:
                     user_name=user_name,
                     product_category=product_category,
                     user_prompt=user_prompt,
-                    metadata=result.metadata,
+                    metadata=enhanced_metadata,
                     generator_id=result.generator_id
                 )
             
@@ -543,7 +556,7 @@ class JobProcessors:
             
             # Get the unified queue to submit follow-up jobs
             from .unified_job_queue import get_unified_queue
-            queue = get_unified_queue()
+            queue = await get_unified_queue()
             
             # 1. Post mockup result to Discord immediately
             await self._post_mockup_to_discord(mockup_image_bytes, product_category, user_name, user_prompt)
@@ -553,11 +566,11 @@ class JobProcessors:
             
             woocommerce_job_id = await queue.submit_job(
                 job_type=JobType.WOOCOMMERCE_SYNC,
+                user_id=user_id,
+                user_name=user_name,
                 input_data={
                     'mockup_image_bytes': mockup_image_bytes,
                     'original_image_bytes': original_image_bytes,
-                    'user_id': user_id,
-                    'user_name': user_name,
                     'product_category': product_category,
                     'user_prompt': user_prompt,
                     'generator_id': generator_id
@@ -571,11 +584,11 @@ class JobProcessors:
             # 3. Queue WordPress upload job (depends on WooCommerce sync)
             wordpress_job_id = await queue.submit_job(
                 job_type=JobType.WORDPRESS_UPLOAD,
+                user_id=user_id,
+                user_name=user_name,
                 input_data={
                     'mockup_image_bytes': mockup_image_bytes,
                     'original_image_bytes': original_image_bytes,
-                    'user_id': user_id,
-                    'user_name': user_name,
                     'product_category': product_category,
                     'user_prompt': user_prompt,
                     'generator_id': generator_id
@@ -600,10 +613,10 @@ class JobProcessors:
             import os
             from bot import bot
             
-            # Get the channel from bot configuration
-            channel_id = int(os.getenv('DISCORD_CHANNEL_ID', '0'))
-            if channel_id == 0:
-                REDACTED_SECRET"No Discord channel ID configured for mockup posting")
+            # Get the channel ID from job metadata (passed from Discord interaction)
+            channel_id = metadata.get('discord_channel_id')
+            if not channel_id:
+                REDACTED_SECRET"No Discord channel ID provided in job metadata for mockup posting")
                 return
             
             channel = bot.get_channel(channel_id)
