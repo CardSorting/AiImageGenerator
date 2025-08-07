@@ -9,6 +9,7 @@ from typing import Dict, Tuple, Optional
 import discord
 from services.database_service import DatabaseService
 from services.database_context_manager import with_db_context, ensure_db_context
+from models import db
 
 logger = logging.getLogger(__name__)
 
@@ -86,14 +87,14 @@ class SubscriptionCreditService:
             if not hasattr(db_user, 'free_stickers_used_this_month'):
                 db_user.free_stickers_used_this_month = 0
                 db_user.free_stickers_reset = self._get_month_start()
-                self.db.db.session.commit()
+                db.session.commit()
             
             # Reset free sticker count if it's a new month
             current_month_start = self._get_month_start()
             if not db_user.free_stickers_reset or current_month_start > db_user.free_stickers_reset:
                 db_user.free_stickers_used_this_month = 0
                 db_user.free_stickers_reset = current_month_start
-                self.db.db.session.commit()
+                db.session.commit()
             
             # Check if user has exceeded free tier limit (3 stickers per month)
             free_limit = 3
@@ -192,13 +193,13 @@ class SubscriptionCreditService:
             if not hasattr(db_user, 'monthly_credits_used'):
                 db_user.monthly_credits_used = 0
                 db_user.monthly_credits_reset = current_month_start
-                self.db.db.session.commit()
+                db.session.commit()
             
             # Reset monthly credits if it's a new month
             if self._should_reset_monthly_credits(db_user):
                 db_user.monthly_credits_used = 0
                 db_user.monthly_credits_reset = current_month_start
-                self.db.db.session.commit()
+                db.session.commit()
                 logger.info(f"Reset monthly credits for user {discord_id}")
             
             # Calculate remaining credits
@@ -321,14 +322,14 @@ class SubscriptionCreditService:
                     if not hasattr(db_user, 'free_stickers_used_this_month'):
                         db_user.free_stickers_used_this_month = 0
                     db_user.free_stickers_used_this_month = (db_user.free_stickers_used_this_month or 0) + 1
-                    self.db.db.session.commit()
+                    db.session.commit()
                     logger.info(f"Free tier user {discord_id} used 1 free sticker. Total used: {db_user.free_stickers_used_this_month}")
                     return True
             
             # Deduct credits from database for paid users or standard commands
             if cost > 0:
                 db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) + cost
-                self.db.db.session.commit()
+                db.session.commit()
             
             # For admin users, we track usage but don't limit based on remaining credits
             if self.is_admin(user):
@@ -449,7 +450,7 @@ class SubscriptionCreditService:
         # Initialize admin credit tracking if not exists (admin gets unlimited credits but we still track usage)
         if not hasattr(db_user, 'monthly_credits_used'):
             db_user.monthly_credits_used = 0
-            self.db.db.session.commit()
+            db.session.commit()
     
     @with_db_context
     def add_credits(self, discord_id: str, amount: int, admin_user: discord.User) -> Tuple[bool, str]:
@@ -482,7 +483,7 @@ class SubscriptionCreditService:
             # Subtract from used credits (effectively adding available credits)
             # For free users, this can go negative, creating available credits
             db_user.monthly_credits_used = db_user.monthly_credits_used - amount
-            self.db.db.session.commit()
+            db.session.commit()
             
             logger.info(f"Admin {admin_user.name} added {amount} credits to user {discord_id}")
             return True, f"✅ Successfully added {amount} credits to user <@{discord_id}>"
@@ -541,7 +542,7 @@ class SubscriptionCreditService:
             # available = monthly_allowance - used, so used = monthly_allowance - available
             # For free users, this can be negative to create available credits
             db_user.monthly_credits_used = monthly_allowance - amount
-            self.db.db.session.commit()
+            db.session.commit()
             
             logger.info(f"Admin {admin_user.name} set user {discord_id} credits to {amount}")
             return True, f"✅ Successfully set <@{discord_id}>'s available credits to {amount}"

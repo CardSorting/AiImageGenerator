@@ -246,11 +246,17 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 # Wait for completion with reasonable timeout
                 timeout = 120.0  # 2 minutes for single mockup
                 start_time = asyncio.get_event_loop().time()
+                max_polls = 40  # Maximum 40 polls (2 minutes at 3 second intervals)
+                poll_count = 0
                 
-                while (asyncio.get_event_loop().time() - start_time) < timeout:
+                while (asyncio.get_event_loop().time() - start_time) < timeout and poll_count < max_polls:
                     status = await enhanced_queue.get_request_status(request_id)
                     
+                    # Debug logging for infinite polling issue
+                    logger.info(f"Polling status for {request_id}: {status}")
+                    
                     if not status:
+                        logger.info(f"No status returned for {request_id}, breaking")
                         break
                     
                     if status['status'] == 'completed':
@@ -282,12 +288,25 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                         await interaction.followup.send(embed=error_embed, ephemeral=True)
                         return
                     
+                    # Check for unknown status and break to avoid infinite loop
+                    elif status['status'] not in ['pending', 'processing']:
+                        REDACTED_SECRETf"Unknown status '{status['status']}' for job {request_id}, breaking polling")
+                        error_embed = discord.Embed(
+                            title=f"⚠️ {product_type.title()} Mockup Status Unknown",
+                            description=f"Job status: {status['status']}. Please check if your mockup completed in the background.",
+                            color=0xffaa00
+                        )
+                        await interaction.followup.send(embed=error_embed, ephemeral=True)
+                        return
+                    
                     await asyncio.sleep(3)  # Poll every 3 seconds
+                    poll_count += 1
                 
                 # Timeout case
+                elapsed = asyncio.get_event_loop().time() - start_time
                 timeout_embed = discord.Embed(
                     title=f"⏰ {product_type.title()} Mockup Timeout",
-                    description="The mockup is taking longer than expected. It may still complete in the background.",
+                    description=f"The mockup is taking longer than expected ({elapsed:.1f}s, {poll_count} polls). It may still complete in the background.",
                     color=0xffaa00
                 )
                 await interaction.followup.send(embed=timeout_embed, ephemeral=True)

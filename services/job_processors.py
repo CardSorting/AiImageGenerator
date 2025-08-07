@@ -127,6 +127,10 @@ class JobProcessors:
         user_name = input_data['user_name']
         aspect_ratio = input_data.get('aspect_ratio', '1:1')
         
+        # Debug logging for prompt issue
+        logger.info(f"Mockup creation - user_prompt: '{user_prompt}' (len: {len(user_prompt) if user_prompt else 0})")
+        logger.info(f"Input data keys: {list(input_data.keys())}")
+        
         try:
             # Use a simplified mockup approach without the complex queue system
             # This is a temporary solution until the mockup system is fully migrated
@@ -136,7 +140,8 @@ class JobProcessors:
                 user_prompt=user_prompt,
                 user_id=user_id,
                 user_name=user_name,
-                aspect_ratio=aspect_ratio
+                aspect_ratio=aspect_ratio,
+                discord_channel_id=input_data.get('discord_channel_id')
             )
             
             return {
@@ -156,7 +161,7 @@ class JobProcessors:
                 'product_category': product_category
             }
     
-    async def _create_simple_mockup(self, image_bytes, product_category, user_prompt, user_id, user_name, aspect_ratio):
+    async def _create_simple_mockup(self, image_bytes, product_category, user_prompt, user_id, user_name, aspect_ratio, discord_channel_id=None):
         """Simplified mockup creation using direct executor approach"""
         logger.info(f"Creating {product_category} mockup for user {user_name}")
         
@@ -210,8 +215,8 @@ class JobProcessors:
             if result.success and result.image_bytes:
                 # Add discord_channel_id to metadata for Discord posting
                 enhanced_metadata = result.metadata.copy() if result.metadata else {}
-                if input_data.get('discord_channel_id'):
-                    enhanced_metadata['discord_channel_id'] = input_data['discord_channel_id']
+                if discord_channel_id:
+                    enhanced_metadata['discord_channel_id'] = discord_channel_id
                 
                 await self._trigger_post_mockup_jobs(
                     mockup_image_bytes=result.image_bytes,

@@ -37,6 +37,9 @@ class ButtonQueueAdapter:
             request_id: Job ID for tracking
         """
         try:
+            # Debug logging for prompt issue
+            logger.info(f"Button adapter - original_prompt: '{original_prompt}' (len: {len(original_prompt) if original_prompt else 0})")
+            
             job_id = await self._queue_manager.create_mockup(
                 user_id=user_id,
                 user_name=user_name,
