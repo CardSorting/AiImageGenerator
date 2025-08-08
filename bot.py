@@ -357,6 +357,111 @@ async def credits_command(interaction: discord.Interaction):
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
 
+@bot.tree.command(name="daily-bonus", description="Claim your daily login bonus and build your streak!")
+async def claim_daily_bonus_command(interaction: discord.Interaction):
+    """Claim daily login bonus"""
+    success, message = bot.credit_service.claim_daily_bonus(str(interaction.user.id), interaction.user)
+    
+    if success:
+        embed = discord.Embed(
+            title="🌟 Daily Bonus Claimed!",
+            description=message,
+            color=0x00ff00
+        )
+    else:
+        embed = discord.Embed(
+            title="☀️ Daily Bonus",
+            description=message,
+            color=0xff9900
+        )
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+@bot.tree.command(name="claim-weekly-bonus", description="Claim your weekly bonus credits (free tier only)")
+async def claim_weekly_bonus_command(interaction: discord.Interaction):
+    """Claim weekly bonus credits for new free tier users"""
+    success, message = bot.credit_service.claim_weekly_bonus(str(interaction.user.id), interaction.user)
+    
+    if success:
+        embed = discord.Embed(
+            title="🎉 Weekly Bonus Claimed!",
+            description=message,
+            color=0x00ff00
+        )
+    else:
+        embed = discord.Embed(
+            title="🎁 Weekly Bonus",
+            description=message,
+            color=0xff9900
+        )
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+@bot.tree.command(name="get-referral-code", description="Get your referral code to invite friends to the server!")
+async def get_referral_code_command(interaction: discord.Interaction):
+    """Get user's referral code for inviting friends"""
+    referral_code = bot.credit_service.get_referral_code(str(interaction.user.id), interaction.user)
+    
+    embed = discord.Embed(
+        title="🤝 Your Referral Code",
+        description=(
+            f"**Your Code:** `{referral_code}`\n\n"
+            f"🌟 **Share this code with friends** who want to join our creative server!\n\n"
+            f"💰 **When they use it, you both get 5 bonus credits!**\n\n"
+            f"📋 **How it works:**\n"
+            f"1. Share your code: `{referral_code}`\n"
+            f"2. They join the server and use `/use-referral-code {referral_code}`\n"
+            f"3. You both earn 5 credits instantly!\n\n"
+            f"🏆 **Referral Achievement:** Get your first referral for bonus rewards!"
+        ),
+        color=0x00D4AA
+    )
+    
+    # Get referral stats
+    try:
+        credit_info = bot.credit_service.get_user_credits_info(str(interaction.user.id), interaction.user)
+        db_user = bot.credit_service.db.get_or_create_user(str(interaction.user.id), interaction.user.display_name)
+        referral_count = getattr(db_user, 'referral_count', 0) or 0
+        
+        embed.add_field(
+            name="📈 Your Referral Stats",
+            value=f"🎯 Friends referred: **{referral_count}**",
+            inline=False
+        )
+    except:
+        embed.add_field(
+            name="📈 Your Referral Stats", 
+            value="🎯 Friends referred: **0**",
+            inline=False
+        )
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
+@bot.tree.command(name="use-referral-code", description="Use a referral code after joining the server to earn bonus credits!")
+@app_commands.describe(code="The referral code from your friend")
+async def use_referral_code_command(interaction: discord.Interaction, code: str):
+    """Use a referral code for bonus credits"""
+    success, message = bot.credit_service.use_referral_code(str(interaction.user.id), interaction.user.display_name, code.upper())
+    
+    if success:
+        embed = discord.Embed(
+            title="🎉 Referral Success!",
+            description=message,
+            color=0x00ff00
+        )
+    else:
+        embed = discord.Embed(
+            title="🤝 Referral Code",
+            description=message,
+            color=0xff9900
+        )
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+
 @bot.tree.command(name="subscribe", description="Get information about subscribing for monthly credits")
 async def subscribe_command(interaction: discord.Interaction):
     """Display subscription information and server invite"""
@@ -369,17 +474,43 @@ async def subscribe_command(interaction: discord.Interaction):
     )
     
     embed.add_field(
+        name="✨ Free Creator Benefits (Always Available!)",
+        value=(
+            "🎨 **10 image generations** per month\n"
+            "🏷️ **15 stickers** per month\n"
+            "🌅 **Daily login bonuses** (up to 3 credits/day!)\n"
+            "🏆 **Achievement rewards** for milestones\n"
+            "🎁 **First creation bonus** (3 credits)\n"
+            "🤝 **Referral system** (5 credits for you & friend)\n"
+            "📅 **Weekly bonuses** for new users (first month)"
+        ),
+        inline=False
+    )
+    
+    embed.add_field(
         name="💎 Subscription Tiers",
         value=(
             "**Supporter** - $4/month\n"
-            "• 40 monthly credits\n"
-            "• Access to all image generation features\n\n"
+            "• 57 monthly credits\n"
+            "• Unlimited stickers at reduced cost\n\n"
             "**Supporter+** - $5/month\n"
-            "• 50 monthly credits\n"
+            "• 71 monthly credits\n"
             "• All Supporter benefits\n\n"
             "**Super Supporter** - $10/month\n"
-            "• 100 monthly credits\n"
+            "• 143 monthly credits\n"
             "• Premium support access"
+        ),
+        inline=False
+    )
+    
+    embed.add_field(
+        name="🤝 Grow the Community & Earn Credits",
+        value=(
+            "**Share the creative love and get rewarded!**\n\n"
+            "🎯 Use `/get-referral-code` to get your unique code\n"
+            "📢 Share it with friends who want to create art\n"
+            "🎉 When they join and use your code, you both get 5 credits!\n"
+            "🏆 First referral unlocks the Community Builder achievement"
         ),
         inline=False
     )
@@ -973,6 +1104,71 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
             "❌ An unexpected error occurred. Please try again later.",
             ephemeral=True
         )
+
+
+@bot.event
+async def on_member_join(member):
+    """Welcome new members and prompt for referral codes"""
+    try:
+        # Wait a moment for the member to settle in
+        await asyncio.sleep(2)
+        
+        # Send welcome DM with referral code prompt
+        welcome_embed = discord.Embed(
+            title="🎨 Welcome to the Creative Community!",
+            description=(
+                f"Hey **{member.display_name}**! Welcome to our amazing creative server! 🎉\n\n"
+                f"✨ **Get started with FREE credits:**\n"
+                f"• 10 monthly credits as a Free Creator\n"
+                f"• 15 monthly stickers\n"
+                f"• Daily login bonuses (up to 3 credits/day!)\n"
+                f"• Achievement rewards\n\n"
+                f"🤝 **Were you referred by a friend?**\n"
+                f"If someone shared a referral code with you, use:\n"
+                f"`/use-referral-code YOUR_CODE`\n"
+                f"*Both you and your friend will get 5 bonus credits!*\n\n"
+                f"🚀 **Ready to create?**\n"
+                f"• `/credits` - Check your available credits\n"
+                f"• `/daily-bonus` - Claim daily bonuses\n"
+                f"• `/image` - Start creating amazing art!\n"
+                f"• `/subscribe` - See all the benefits\n\n"
+                f"Need help? Just ask in the server - our community is here to help! 💫"
+            ),
+            color=0x00D4AA
+        )
+        
+        welcome_embed.set_footer(text="🌟 Start your creative journey today!")
+        
+        # Try to send DM
+        try:
+            await member.send(embed=welcome_embed)
+            logger.info(f"Sent welcome DM to new member: {member.display_name} ({member.id})")
+        except discord.Forbidden:
+            # If DM fails, try to find a general channel to post a welcome
+            logger.info(f"Couldn't DM {member.display_name}, DMs may be disabled")
+            
+            # Find a suitable channel for welcome message
+            general_channel = None
+            for channel in member.guild.text_channels:
+                if any(keyword in channel.name.lower() for keyword in ['general', 'welcome', 'chat']):
+                    if channel.permissions_for(member.guild.me).send_messages:
+                        general_channel = channel
+                        break
+            
+            if general_channel:
+                welcome_msg = (
+                    f"🎉 Welcome **{member.display_name}** to our creative community!\n\n"
+                    f"🎁 **Got a referral code?** Use `/use-referral-code YOUR_CODE` to get bonus credits!\n"
+                    f"✨ **Get started:** Use `/credits` to see your free creator benefits!\n"
+                    f"🚀 **Start creating:** Try `/image` to make your first masterpiece!"
+                )
+                
+                await general_channel.send(welcome_msg, delete_after=300)  # Auto-delete after 5 minutes
+                logger.info(f"Sent welcome message to {general_channel.name} for {member.display_name}")
+        
+    except Exception as e:
+        logger.error(f"Error in on_member_join for {member.display_name}: {e}")
+
 
 def main():
     """Main entry point with proper startup sequence"""

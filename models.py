@@ -37,6 +37,26 @@ class User(db.Model):
     free_stickers_used_this_month = Column(Integer, default=0)
     free_stickers_reset = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     
+    # Weekly bonus tracking for new users
+    weekly_bonus_claimed_count = Column(Integer, default=0)  # How many weekly bonuses claimed
+    last_weekly_bonus_claim = Column(DateTime, default=None)  # When last weekly bonus was claimed
+    
+    # Daily engagement tracking
+    daily_login_streak = Column(Integer, default=0)  # Current consecutive daily logins
+    longest_login_streak = Column(Integer, default=0)  # Longest streak achieved
+    last_daily_bonus = Column(DateTime, default=None)  # Last daily bonus claim
+    total_generations = Column(Integer, default=0)  # Lifetime generations count
+    
+    # Achievement tracking
+    achievements_earned = Column(JSON, default=list)  # List of achievement IDs earned
+    first_generation_bonus = Column(Boolean, default=False)  # One-time bonus for first generation
+    
+    # Referral system
+    referred_by = Column(String(20), default=None)  # Discord ID of referrer
+    referral_count = Column(Integer, default=0)  # How many users they've referred
+    referral_bonus_credits = Column(Integer, default=0)  # Credits earned from referrals
+    referral_code = Column(String(10), unique=True, default=None)  # User's unique referral code
+    
     def __repr__(self):
         return f'<User {self.username}:{self.discord_id}>'
 

@@ -44,10 +44,10 @@ class SubscriptionCreditService:
                 "monthly_cost": "$4"
             },
             "free": {
-                "tier_name": "Free User",
-                "monthly_credits": 0,       # No free credits
+                "tier_name": "Free Creator",
+                "monthly_credits": 10,      # Increased to 10 free credits per month
                 "generation_cost": 1,
-                "color": 0x808080,         # Gray
+                "color": 0x00D4AA,         # Bright teal instead of gray
                 "monthly_cost": "Free"
             }
         }
@@ -96,8 +96,8 @@ class SubscriptionCreditService:
                 db_user.free_stickers_reset = current_month_start
                 db.session.commit()
             
-            # Check if user has exceeded free tier limit (3 stickers per month)
-            free_limit = 3
+            # Check if user has exceeded free tier limit (15 stickers per month - increased!)
+            free_limit = 15
             used_this_month = db_user.free_stickers_used_this_month or 0
             
             if used_this_month >= free_limit:
@@ -176,6 +176,365 @@ class SubscriptionCreditService:
         
         return current_month_start > last_reset_month_start
     
+    def _check_weekly_bonus_eligibility(self, db_user, tier_info: Dict) -> Tuple[bool, int]:
+        """Check if user is eligible for weekly bonus credits (first month only)"""
+        if tier_info["tier_name"] != "Free User":
+            return False, 0  # Only for free users
+            
+        now = datetime.now(timezone.utc)
+        
+        # Only during first month of account
+        account_age_days = (now - db_user.created_at).days
+        if account_age_days > 30:
+            return False, 0  # After first month
+            
+        # Check if already claimed 4 weekly bonuses (max for first month)
+        bonus_count = getattr(db_user, 'weekly_bonus_claimed_count', 0) or 0
+        if bonus_count >= 4:
+            return False, 0  # Max bonuses reached
+            
+        # Check if a week has passed since last claim
+        last_claim = getattr(db_user, 'last_weekly_bonus_claim', None)
+        if last_claim:
+            days_since_claim = (now - last_claim).days
+            if days_since_claim < 7:
+                return False, 0  # Too soon
+                
+        return True, 2  # Eligible for 2 bonus credits
+    
+    def _get_achievements_definitions(self) -> Dict:
+        """Define all available achievements"""
+        return {
+            "first_generation": {
+                "name": "🎨 First Creation",
+                "description": "Created your first image",
+                "reward_credits": 3,
+                "emoji": "🎨"
+            },
+            "streak_3": {
+                "name": "🔥 3-Day Streak", 
+                "description": "Logged in for 3 consecutive days",
+                "reward_credits": 2,
+                "emoji": "🔥"
+            },
+            "streak_7": {
+                "name": "⚡ Week Warrior",
+                "description": "Logged in for 7 consecutive days", 
+                "reward_credits": 5,
+                "emoji": "⚡"
+            },
+            "streak_14": {
+                "name": "💎 Two Week Champion",
+                "description": "Logged in for 14 consecutive days",
+                "reward_credits": 10,
+                "emoji": "💎"
+            },
+            "generations_10": {
+                "name": "🚀 Creative Explorer",
+                "description": "Generated 10 images",
+                "reward_credits": 3,
+                "emoji": "🚀"
+            },
+            "generations_25": {
+                "name": "🌟 Art Enthusiast", 
+                "description": "Generated 25 images",
+                "reward_credits": 5,
+                "emoji": "🌟"
+            },
+            "generations_50": {
+                "name": "👑 Master Creator",
+                "description": "Generated 50 images", 
+                "reward_credits": 10,
+                "emoji": "👑"
+            },
+            "referral_1": {
+                "name": "🤝 Community Builder",
+                "description": "Referred your first friend",
+                "reward_credits": 5,
+                "emoji": "🤝"
+            }
+        }
+    
+    def _check_daily_login_bonus(self, db_user) -> Tuple[bool, int, str]:
+        """Check if user is eligible for daily login bonus"""
+        now = datetime.now(timezone.utc)
+        today = now.date()
+        
+        # Check if already claimed today
+        last_bonus = getattr(db_user, 'last_daily_bonus', None)
+        if last_bonus and last_bonus.date() == today:
+            return False, 0, "Already claimed today"
+            
+        # Calculate streak bonus
+        streak = getattr(db_user, 'daily_login_streak', 0) or 0
+        
+        if streak >= 14:
+            bonus = 3  # Premium bonus for 2+ week streaks
+            message = f"🔥 STREAK MASTER! Day {streak + 1} bonus"
+        elif streak >= 7:
+            bonus = 2  # Good bonus for 1+ week streaks
+            message = f"⚡ Week Warrior! Day {streak + 1} bonus"
+        elif streak >= 3:
+            bonus = 1  # Small bonus for 3+ day streaks
+            message = f"🔥 Building streak! Day {streak + 1} bonus"
+        else:
+            bonus = 1  # Base daily bonus
+            message = f"☀️ Good morning! Daily login bonus"
+            
+        return True, bonus, message
+    
+    @with_db_context 
+    def claim_daily_bonus(self, discord_id: str, user: discord.User) -> Tuple[bool, str]:
+        """Claim daily login bonus and update streak"""
+        try:
+            db_user = self.db.get_or_create_user(discord_id, user.display_name)
+            
+            eligible, bonus_amount, message = self._check_daily_login_bonus(db_user)
+            
+            if not eligible:
+                return False, "❌ Daily bonus already claimed today! Come back tomorrow 😊"
+            
+            now = datetime.now(timezone.utc)
+            yesterday = now - timedelta(days=1)
+            
+            # Update streak
+            last_bonus = getattr(db_user, 'last_daily_bonus', None)
+            current_streak = getattr(db_user, 'daily_login_streak', 0) or 0
+            
+            if last_bonus and last_bonus.date() == yesterday.date():
+                # Consecutive day - continue streak
+                new_streak = current_streak + 1
+            else:
+                # Start new streak
+                new_streak = 1
+                
+            # Update user data
+            db_user.daily_login_streak = new_streak
+            db_user.longest_login_streak = max(getattr(db_user, 'longest_login_streak', 0) or 0, new_streak)
+            db_user.last_daily_bonus = now
+            
+            # Award bonus credits
+            db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) - bonus_amount
+            db.session.commit()
+            
+            # Check for streak achievements
+            achievement_msg = self._check_and_award_achievements(db_user, discord_id, user)
+            
+            full_message = f"🎉 **{message}**\n✨ Earned **{bonus_amount}** credits!\n🔥 Current streak: **{new_streak}** days"
+            
+            if achievement_msg:
+                full_message += f"\n\n{achievement_msg}"
+                
+            logger.info(f"User {discord_id} claimed daily bonus: {bonus_amount} credits, streak: {new_streak}")
+            return True, full_message
+            
+        except Exception as e:
+            logger.error(f"Error claiming daily bonus: {e}")
+            return False, "❌ Error claiming daily bonus. Please try again!"
+    
+    def _check_and_award_achievements(self, db_user, discord_id: str, user: discord.User) -> str:
+        """Check and award any new achievements"""
+        try:
+            achievements_def = self._get_achievements_definitions()
+            current_achievements = getattr(db_user, 'achievements_earned', None) or []
+            if isinstance(current_achievements, str):
+                import json
+                current_achievements = json.loads(current_achievements) if current_achievements else []
+            elif not isinstance(current_achievements, list):
+                current_achievements = []
+                
+            new_achievements = []
+            total_bonus = 0
+            
+            # Check streak achievements
+            streak = getattr(db_user, 'daily_login_streak', 0) or 0
+            if streak >= 14 and 'streak_14' not in current_achievements:
+                new_achievements.append('streak_14')
+            elif streak >= 7 and 'streak_7' not in current_achievements:
+                new_achievements.append('streak_7')
+            elif streak >= 3 and 'streak_3' not in current_achievements:
+                new_achievements.append('streak_3')
+            
+            # Check generation achievements
+            total_gens = getattr(db_user, 'total_generations', 0) or 0
+            if total_gens >= 50 and 'generations_50' not in current_achievements:
+                new_achievements.append('generations_50')
+            elif total_gens >= 25 and 'generations_25' not in current_achievements:
+                new_achievements.append('generations_25')
+            elif total_gens >= 10 and 'generations_10' not in current_achievements:
+                new_achievements.append('generations_10')
+            elif total_gens >= 1 and 'first_generation' not in current_achievements:
+                new_achievements.append('first_generation')
+            
+            # Check referral achievements
+            referral_count = getattr(db_user, 'referral_count', 0) or 0
+            if referral_count >= 1 and 'referral_1' not in current_achievements:
+                new_achievements.append('referral_1')
+            
+            # Award new achievements
+            if new_achievements:
+                for achievement_id in new_achievements:
+                    achievement = achievements_def[achievement_id]
+                    current_achievements.append(achievement_id)
+                    total_bonus += achievement['reward_credits']
+                
+                # Update database
+                db_user.achievements_earned = current_achievements
+                db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) - total_bonus
+                db.session.commit()
+                
+                # Build achievement message
+                achievement_msgs = []
+                for achievement_id in new_achievements:
+                    ach = achievements_def[achievement_id]
+                    achievement_msgs.append(f"{ach['emoji']} **{ach['name']}** (+{ach['reward_credits']} credits)")
+                
+                return f"🏆 **ACHIEVEMENT UNLOCKED!**\n" + "\n".join(achievement_msgs)
+            
+            return ""
+            
+        except Exception as e:
+            logger.error(f"Error checking achievements: {e}")
+            return ""
+    
+    @with_db_context
+    def track_generation(self, discord_id: str, user: discord.User) -> str:
+        """Track a generation and check for achievements"""
+        try:
+            db_user = self.db.get_or_create_user(discord_id, user.display_name)
+            
+            # Increment total generations
+            total_gens = getattr(db_user, 'total_generations', 0) or 0
+            db_user.total_generations = total_gens + 1
+            
+            # Check for first generation bonus
+            first_gen_bonus = getattr(db_user, 'first_generation_bonus', False)
+            bonus_message = ""
+            
+            if not first_gen_bonus and total_gens == 0:  # First ever generation
+                db_user.first_generation_bonus = True
+                db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) - 3  # 3 credit welcome bonus
+                bonus_message = "\n🎉 **WELCOME BONUS!** +3 credits for your first creation!"
+            
+            db.session.commit()
+            
+            # Check for achievements
+            achievement_msg = self._check_and_award_achievements(db_user, discord_id, user)
+            
+            return bonus_message + ("\n" + achievement_msg if achievement_msg else "")
+            
+        except Exception as e:
+            logger.error(f"Error tracking generation: {e}")
+            return ""
+    
+    def _generate_referral_code(self, discord_id: str) -> str:
+        """Generate a unique referral code for a user"""
+        import hashlib
+        # Create a short, unique code based on user ID
+        hash_input = f"ref_{discord_id}_{discord_id[-4:]}"
+        code_hash = hashlib.md5(hash_input.encode()).hexdigest()[:6].upper()
+        return f"BEE{code_hash}"
+    
+    @with_db_context
+    def get_referral_code(self, discord_id: str, user: discord.User) -> str:
+        """Get or generate user's referral code"""
+        try:
+            db_user = self.db.get_or_create_user(discord_id, user.display_name)
+            referral_code = getattr(db_user, 'referral_code', None)
+            
+            if not referral_code:
+                # Generate new referral code
+                referral_code = self._generate_referral_code(discord_id)
+                db_user.referral_code = referral_code
+                db.session.commit()
+                
+            return referral_code
+            
+        except Exception as e:
+            logger.error(f"Error getting referral code: {e}")
+            return self._generate_referral_code(discord_id)
+    
+    @with_db_context 
+    def use_referral_code(self, new_user_id: str, new_username: str, referral_code: str) -> Tuple[bool, str]:
+        """Use a referral code when joining the server"""
+        try:
+            # Check if user already has referral
+            new_user = self.db.get_or_create_user(new_user_id, new_username)
+            if getattr(new_user, 'referred_by', None):
+                return False, "❌ You've already used a referral code!"
+            
+            # Find referrer by referral code
+            referrer = self.db.session.query(self.db.User).filter_by(referral_code=referral_code).first()
+            if not referrer:
+                return False, "❌ Invalid referral code! Please check and try again."
+                
+            if referrer.discord_id == new_user_id:
+                return False, "❌ You cannot use your own referral code!"
+            
+            # Register the referral
+            new_user.referred_by = referrer.discord_id
+            
+            # Give bonuses to both users
+            new_user.monthly_credits_used = (new_user.monthly_credits_used or 0) - 5  # 5 credits for new user
+            
+            referrer.referral_count = (getattr(referrer, 'referral_count', 0) or 0) + 1
+            referrer.monthly_credits_used = (referrer.monthly_credits_used or 0) - 5  # 5 credits for referrer
+            
+            db.session.commit()
+            
+            # Check for achievements for referrer
+            achievement_msg = self._check_and_award_achievements(referrer, referrer.discord_id, None)
+            
+            logger.info(f"Referral code {referral_code} used: {new_user_id} referred by {referrer.discord_id}")
+            
+            return True, (
+                f"🎉 **Welcome to the community!**\n\n"
+                f"✨ You've been referred by **{referrer.username}**!\n"
+                f"🎁 Both of you earned **5 bonus credits**!\n\n"
+                f"🌟 Use `/credits` to see your rewards\n"
+                f"🚀 Start creating with `/image` commands!"
+                + (f"\n\n{achievement_msg}" if achievement_msg else "")
+            )
+            
+        except Exception as e:
+            logger.error(f"Error using referral code: {e}")
+            return False, "❌ Error processing referral code. Please try again."
+    
+    @with_db_context
+    def claim_weekly_bonus(self, discord_id: str, user: discord.User) -> Tuple[bool, str]:
+        """Claim weekly bonus credits for free tier users in first month"""
+        try:
+            tier_info = self.get_user_subscription_tier(user)
+            db_user = self.db.get_or_create_user(discord_id, user.display_name)
+            
+            eligible, bonus_amount = self._check_weekly_bonus_eligibility(db_user, tier_info)
+            
+            if not eligible:
+                return False, "❌ No weekly bonus available. Check back later!"
+                
+            # Initialize bonus tracking if needed
+            if not hasattr(db_user, 'weekly_bonus_claimed_count') or db_user.weekly_bonus_claimed_count is None:
+                db_user.weekly_bonus_claimed_count = 0
+                
+            # Claim the bonus by reducing used credits (effectively adding available credits)
+            db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) - bonus_amount
+            db_user.weekly_bonus_claimed_count += 1
+            db_user.last_weekly_bonus_claim = datetime.now(timezone.utc)
+            db.session.commit()
+            
+            remaining_bonuses = 4 - db_user.weekly_bonus_claimed_count
+            
+            logger.info(f"User {discord_id} claimed weekly bonus: {bonus_amount} credits")
+            return True, (
+                f"🎉 **Weekly Bonus Claimed!**\n"
+                f"✨ Added {bonus_amount} credits to your account\n"
+                f"🗓️ {remaining_bonuses} weekly bonuses remaining this month"
+            )
+            
+        except Exception as e:
+            logger.error(f"Error claiming weekly bonus: {e}")
+            return False, "❌ Error claiming bonus. Please try again."
+    
     @with_db_context
     def get_user_credits_info(self, discord_id: str, user: discord.User) -> Dict:
         """Get comprehensive monthly credit information for a user"""
@@ -211,6 +570,9 @@ class SubscriptionCreditService:
             next_month = current_month_start + timedelta(days=32)
             next_reset = self._get_month_start(next_month)
             
+            # Check weekly bonus eligibility
+            weekly_bonus_eligible, weekly_bonus_amount = self._check_weekly_bonus_eligibility(db_user, tier_info)
+            
             return {
                 "tier": tier_info,
                 "monthly_allowance": monthly_allowance,
@@ -218,7 +580,10 @@ class SubscriptionCreditService:
                 "remaining": remaining_credits,
                 "reset_date": db_user.monthly_credits_reset,
                 "next_reset": next_reset,
-                "has_credits": remaining_credits > 0
+                "has_credits": remaining_credits > 0,
+                "weekly_bonus_eligible": weekly_bonus_eligible,
+                "weekly_bonus_amount": weekly_bonus_amount,
+                "weekly_bonuses_claimed": getattr(db_user, 'weekly_bonus_claimed_count', 0) or 0
             }
             
         except Exception as e:
@@ -230,12 +595,15 @@ class SubscriptionCreditService:
         tier_info = self.subscription_tiers["free"]
         return {
             "tier": tier_info,
-            "monthly_allowance": 0,
+            "monthly_allowance": 10,  # Updated to reflect improved free tier
             "used_this_month": 0,
-            "remaining": 0,
+            "remaining": 10,
             "reset_date": datetime.now(timezone.utc),
             "next_reset": self._get_month_start(datetime.now(timezone.utc) + timedelta(days=32)),
-            "has_credits": False
+            "has_credits": True,
+            "weekly_bonus_eligible": True,
+            "weekly_bonus_amount": 2,
+            "weekly_bonuses_claimed": 0
         }
     
     def can_afford_generation(self, discord_id: str, user: discord.User, command_type: str = "standard") -> Tuple[bool, str, int]:
@@ -275,19 +643,32 @@ class SubscriptionCreditService:
             tier_name = tier["tier_name"]
             monthly_cost = tier["monthly_cost"]
             
-            if tier_name == "Free User":
-                return False, (
-                    f"❌ **Subscription or Credits Required!**\n\n"
-                    f"🎨 **Option 1: Join our Discord server to subscribe and get monthly credits:**\n"
-                    f"• **Supporter** ($4/month): 57 credits\n"
-                    f"• **Supporter+** ($5/month): 71 credits\n" 
-                    f"• **Super Supporter** ($10/month): 143 credits\n\n"
-                    f"💰 **Option 2: Purchase individual credits**\n"
-                    f"• Contact an admin to purchase credits directly\n"
-                    f"• Use credits without subscription requirement\n\n"
-                    f"🔗 **[Join Our Discord Server]({self.server_invite_url})**\n"
-                    f"💡 *Look for the subscription options in the server!*"
-                ), cost
+            if tier_name == "Free Creator":
+                next_reset = credit_info["next_reset"]
+                days_until_reset = (next_reset - datetime.now(timezone.utc)).days
+                
+                # Check if they can claim daily bonus
+                daily_eligible, daily_amount, daily_msg = self._check_daily_login_bonus(self.db.get_or_create_user(discord_id, user.display_name))
+                
+                message = f"🎨 **Hey Creative Soul!** You've used your {credit_info['monthly_allowance']} monthly credits!\n\n"
+                
+                # Encourage daily bonus if available
+                if daily_eligible:
+                    message += f"🌟 **GOOD NEWS!** Claim your daily bonus now!\n• Use `/daily-bonus` to get {daily_amount} credits\n• Keep your streak going! 🔥\n\n"
+                
+                message += (
+                    f"💡 **More ways to earn FREE credits:**\n"
+                    f"• 🌅 Daily login bonuses (up to 3 credits/day!)\n"
+                    f"• 🏆 Unlock achievements for bonus credits\n"
+                    f"• 🤝 Refer friends for 5 credits each\n\n"
+                    f"🚀 **Ready to create without limits?**\n"
+                    f"• **Supporter** ($4/month): 57 credits + perks\n"
+                    f"• **Supporter+** ($5/month): 71 credits + more perks\n" 
+                    f"• **Super Supporter** ($10/month): 143 credits + VIP status\n\n"
+                    f"📅 Your credits reset in **{days_until_reset} days**! 🎉\n"
+                    f"🔗 **[Level up your creativity here!]({self.server_invite_url})**"
+                )
+                return False, message, cost
             else:
                 next_reset = credit_info["next_reset"]
                 days_until_reset = (next_reset - datetime.now(timezone.utc)).days
@@ -333,20 +714,29 @@ class SubscriptionCreditService:
             
             # For admin users, we track usage but don't limit based on remaining credits
             if self.is_admin(user):
+                achievement_msg = ""
+                if command_type != "sticker":
+                    achievement_msg = self.track_generation(discord_id, user)
                 logger.info(f"Admin {user.name} used {cost} credit for {command_type} (usage tracking only). Total used: {db_user.monthly_credits_used}")
-                return True
+                return True, achievement_msg if achievement_msg else ""
+            
+            # Track generation and check for achievements/bonuses (except for stickers and free tier specials)
+            achievement_msg = ""
+            if command_type != "sticker":
+                achievement_msg = self.track_generation(discord_id, user)
             
             if cost > 0:
                 remaining = self.get_user_credits_info(discord_id, user)["remaining"]
                 logger.info(f"Deducted {cost} credit from user {discord_id} for {command_type}. {remaining} remaining.")
             else:
                 logger.info(f"User {discord_id} used free {command_type} service.")
-                
-            return True
+            
+            # Return achievement message if any
+            return True, achievement_msg if achievement_msg else ""
             
         except Exception as e:
             logger.error(f"Error deducting credits: {e}")
-            return False
+            return False, ""
     
     def create_subscription_embed(self, user: discord.User) -> discord.Embed:
         """Create embed showing subscription and credit information"""
@@ -361,17 +751,52 @@ class SubscriptionCreditService:
             )
             
             # Current month status
-            if tier["tier_name"] == "Free User":
+            if tier["tier_name"] == "Free Creator":
+                # Get daily bonus info
+                db_user = self.db.get_or_create_user(str(user.id), user.display_name)
+                daily_eligible, daily_amount, daily_msg = self._check_daily_login_bonus(db_user)
+                streak = getattr(db_user, 'daily_login_streak', 0) or 0
+                total_gens = getattr(db_user, 'total_generations', 0) or 0
+                
                 if credit_info['remaining'] > 0:
                     embed.add_field(
-                        name="💳 Available Credits",
-                        value=f"**{credit_info['remaining']}** credits available\n*You can use these without a subscription!*",
+                        name="💎 Your Creative Power",
+                        value=f"**{credit_info['remaining']} credits** ready to create magic! ✨\n*{total_gens} masterpieces created so far!*",
                         inline=False
                     )
                 else:
                     embed.add_field(
-                        name="💳 Current Status",
-                        value="**No active subscription**\nSubscribe to get monthly credits!",
+                        name="🎨 Creative Energy Status", 
+                        value=f"You've created **{total_gens} amazing images** this month!\n*Time to recharge your creative energy! 🔋*",
+                        inline=False
+                    )
+                
+                # Daily bonus status
+                if daily_eligible:
+                    embed.add_field(
+                        name="🌟 Daily Bonus Ready!",
+                        value=f"**{daily_msg}** - Get **{daily_amount} credits** now!\n🔥 Current streak: **{streak} days**\nUse `/daily-bonus` to claim!",
+                        inline=False
+                    )
+                elif streak > 0:
+                    embed.add_field(
+                        name="🔥 Streak Master!",
+                        value=f"Amazing **{streak}-day streak!** Come back tomorrow for more bonus credits!",
+                        inline=False
+                    )
+                
+                # Show weekly bonus info for free users
+                if credit_info.get('weekly_bonus_eligible', False):
+                    embed.add_field(
+                        name="🎁 Weekly Bonus Available!",
+                        value=f"Claim **{credit_info.get('weekly_bonus_amount', 0)} bonus credits** this week!\nUse `/claim-weekly-bonus` command",
+                        inline=False
+                    )
+                elif credit_info.get('weekly_bonuses_claimed', 0) < 4:
+                    remaining = 4 - credit_info.get('weekly_bonuses_claimed', 0)
+                    embed.add_field(
+                        name="🎁 New Creator Bonuses",
+                        value=f"**{remaining}** weekly bonuses remaining in your first month!\n*Welcome to the creative community! 🎨*",
                         inline=False
                     )
             else:
@@ -397,14 +822,18 @@ class SubscriptionCreditService:
             )
             
             # Subscription tiers
-            if tier["tier_name"] == "Free User":
+            if tier["tier_name"] == "Free Creator":
                 embed.add_field(
-                    name="🚀 Available Subscriptions",
+                    name="🚀 Level Up Your Creativity!",
                     value=(
-                        "**Supporter** ($4/month): 57 monthly credits\n"
-                        "**Supporter+** ($5/month): 71 monthly credits\n"
-                        "**Super Supporter** ($10/month): 143 monthly credits\n\n"
-                        "*1 credit = 1 image generation*"
+                        "🌟 **Supporter** ($4/month): 57 credits + unlimited stickers\n"
+                        "⭐ **Supporter+** ($5/month): 71 credits + premium features\n"
+                        "💎 **Super Supporter** ($10/month): 143 credits + VIP status\n\n"
+                        "🎁 **Current Free Creator benefits:**\n"
+                        "• 10 monthly credits + 15 stickers\n"
+                        "• Daily login bonuses (up to 3/day!)\n"
+                        "• Achievement rewards & first creation bonus\n"
+                        "• Referral bonuses (5 credits per friend!)"
                     ),
                     inline=False
                 )
@@ -416,17 +845,19 @@ class SubscriptionCreditService:
                 )
             
             embed.add_field(
-                name="ℹ️ How It Works",
+                name="✨ How to Maximize Your Credits",
                 value=(
-                    "• Each image generation costs **1 credit**\n"
-                    "• Credits reset on the 1st of each month\n"
-                    "• No rollover - use them or lose them!\n"
-                    "• Based on $0.07 per generation cost"
+                    "🎨 **1 credit = 1 amazing creation**\n"
+                    "🔄 **Monthly reset:** Fresh credits every 1st\n"
+                    "🌅 **Daily bonuses:** Login for up to 3 credits/day\n"
+                    "🏆 **Achievements:** Earn bonus credits for milestones\n"
+                    "🤝 **Referrals:** 5 credits for each friend you bring\n"
+                    "🎁 **First creation bonus:** Extra 3 credits welcome gift"
                 ),
                 inline=False
             )
             
-            embed.set_footer(text="🐝 Thank you for supporting the creative hive!")
+            embed.set_footer(text="🎨 Keep creating amazing art! You're doing fantastic! ✨")
             
             return embed
             
