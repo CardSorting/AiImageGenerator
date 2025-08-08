@@ -50,6 +50,11 @@ class WooCommerceService:
             logger.info("WordPress media upload will use fallback method")
         logger.info("Enhanced image metadata generation enabled")
     
+    @property
+    def wordpress_media_service(self):
+        """Expose WordPress media service for unified queue system"""
+        return self.orchestrator.image_upload_service.media_service
+    
     async def sync_image_as_product(self, image_bytes: bytes, prompt: str, user_name: str, 
                                    user_id: int, aspect_ratio: REDACTED_SECRET = None) -> Optional[Dict[str, Any]]:
         """

@@ -53,6 +53,13 @@ class ImageOrchestrationService:
         
         logger.info("Using SOLID Compliant WooCommerce service v2.0")
     
+    @property
+    def wordpress_media_service(self):
+        """Expose WordPress media service for unified queue system"""
+        if self.woocommerce_service:
+            return self.woocommerce_service.wordpress_media_service
+        return None
+    
     async def create_new_image(self, user_id: int, channel_id: int, prompt: str, 
                               user_name: str = None, aspect_ratio: str = "16:9") -> Tuple[Optional[bytes], Optional[Dict], bool]:
         """
