@@ -164,7 +164,13 @@ class SubscriptionCreditService:
         """Get the start of the current month"""
         if date is None:
             date = datetime.now(timezone.utc)
-        return date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        # Ensure timezone is preserved
+        result = date.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        if date.tzinfo and not result.tzinfo:
+            result = result.replace(tzinfo=date.tzinfo)
+        elif not result.tzinfo:
+            result = result.replace(tzinfo=timezone.utc)
+        return result
     
     def _should_reset_monthly_credits(self, user_record) -> bool:
         """Check if monthly credits should be reset"""

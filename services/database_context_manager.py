@@ -206,20 +206,20 @@ class DatabaseContextManager:
         """
         try:
             # Check for negative monthly_credits_used (which would mean unlimited credits)
-            negative_credits = session.execute("""
+            negative_credits = session.execute(text("""
                 SELECT COUNT(*) FROM users 
                 WHERE monthly_credits_used < -1000
-            """).scalar()
+            """)).scalar()
             
             if negative_credits > 0:
                 logger.error("SECURITY VIOLATION: Users with excessive negative credits detected")
                 raise ValueError("Credit constraint violation: Excessive negative credits")
             
             # Check for impossible credit usage patterns
-            impossible_usage = session.execute("""
+            impossible_usage = session.execute(text("""
                 SELECT COUNT(*) FROM users 
                 WHERE monthly_credits_used > 10000
-            """).scalar()
+            """)).scalar()
             
             if impossible_usage > 0:
                 REDACTED_SECRET"High credit usage detected - may need investigation")
