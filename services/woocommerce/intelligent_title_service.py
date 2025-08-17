@@ -212,8 +212,11 @@ class IntelligentTitleService:
             # Apply final optimizations
             optimized_title = self._apply_final_optimizations(generated_title, product_type, market_context)
             
+            # Sanitize the title to remove special characters
+            sanitized_title = self._sanitize_title(optimized_title)
+            
             # Cache the result
-            self.title_cache[cache_key] = optimized_title
+            self.title_cache[cache_key] = sanitized_title
             
             # Generate A/B variants if needed
             if should_ab_test:
@@ -231,7 +234,7 @@ class IntelligentTitleService:
             generation_time = time.time() - start_time
             self._update_performance_metrics(generation_time)
             
-            return self._generate_safe_fallback_title(base_name, enhanced_metadata)
+            return self._sanitize_title(self._generate_safe_fallback_title(base_name, enhanced_metadata))
     
     def _generate_ai_contextual_title(self,
                                     product_type: str,
@@ -940,6 +943,89 @@ class IntelligentTitleService:
             return f"{base_name} - {style} Collection"
         
         return f"{base_name} - Designer Collection"
+    
+    def _sanitize_title(self, title: str) -> str:
+        """
+        Sanitize title by removing special characters and ensuring WordPress compatibility
+        
+        Args:
+            title: Original title
+            
+        Returns:
+            Sanitized title safe for WordPress/WooCommerce
+        """
+        if not title:
+            return "Custom Product"
+        
+        # Remove or replace problematic characters
+        import re
+        
+        # Replace common special characters with safe alternatives
+        replacements = {
+            '"': '"',  # Smart quotes to regular quotes
+            '"': '"',
+            ''': "'",  # Smart apostrophes to regular apostrophes
+            ''': "'",
+            '–': '-',  # En dash to hyphen
+            '—': '-',  # Em dash to hyphen
+            '…': '...',  # Ellipsis to three dots
+            '®': '(R)',  # Registered trademark
+            '™': '(TM)',  # Trademark
+            '©': '(C)',  # Copyright
+            '°': ' degrees',  # Degree symbol
+            '×': 'x',  # Multiplication symbol
+            '÷': '/',  # Division symbol
+            '±': '+/-',  # Plus-minus symbol
+            '≤': '<=',  # Less than or equal
+            '≥': '>=',  # Greater than or equal
+            '≠': '!=',  # Not equal
+            '≈': '~',  # Approximately equal
+            '∞': 'infinity',  # Infinity symbol
+            '√': 'sqrt',  # Square root
+            '²': '2',  # Superscript 2
+            '³': '3',  # Superscript 3
+            '¼': '1/4',  # Fraction
+            '½': '1/2',
+            '¾': '3/4',
+            '⅓': '1/3',
+            '⅔': '2/3',
+            '⅕': '1/5',
+            '⅖': '2/5',
+            '⅗': '3/5',
+            '⅘': '4/5',
+            '⅙': '1/6',
+            '⅚': '5/6',
+            '⅐': '1/7',
+            '⅛': '1/8',
+            '⅜': '3/8',
+            '⅝': '5/8',
+            '⅞': '7/8',
+            '⅑': '1/9',
+            '⅒': '1/10',
+        }
+        
+        # Apply replacements
+        sanitized = title
+        for old_char, new_char in replacements.items():
+            sanitized = sanitized.replace(old_char, new_char)
+        
+        # Remove other special characters that could cause issues
+        # Keep alphanumeric, spaces, hyphens, apostrophes, quotes, parentheses, and common punctuation
+        sanitized = re.sub(r'[^\w\s\-\.\,\!\?\:\;\(\)\[\]\{\}\&\|\+\=\#\@\%\*\/\\\'\"\`]', '', sanitized)
+        
+        # Remove excessive whitespace
+        sanitized = ' '.join(sanitized.split())
+        
+        # Limit length to prevent issues
+        if len(sanitized) > 200:
+            sanitized = sanitized[:197] + "..."
+        
+        # Ensure it's not empty after sanitization
+        if not sanitized.strip():
+            return "Custom Product"
+        
+        logger.info(f"Sanitized title: '{title}' -> '{sanitized}'")
+        return sanitized.strip()
     
     def _generate_cache_key(self, product_type: str, base_name: str, enhanced_metadata: Optional[Dict[str, Any]] = None, original_prompt: REDACTED_SECRET = None) -> str:
         """Generate cache key for title caching"""

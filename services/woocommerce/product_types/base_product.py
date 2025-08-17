@@ -218,7 +218,9 @@ class BaseProductFactory(ABC):
                     original_prompt=prompt  # Pass the original prompt for AI rewriting
                 )
                 logger.info(f"Generated sophisticated title: {sophisticated_title}")
-                return sophisticated_title
+                # Sanitize the title to remove special characters
+                sanitized_title = self._sanitize_product_name(sophisticated_title)
+                return sanitized_title
             except Exception as e:
                 logger.error(f"Error generating sophisticated title: {e}")
         
@@ -226,10 +228,12 @@ class BaseProductFactory(ABC):
         if enhanced_metadata:
             style_title = self._generate_style_based_title(enhanced_metadata)
             if style_title:
-                return f"{config.name} - {style_title}"
+                fallback_title = f"{config.name} - {style_title}"
+                return self._sanitize_product_name(fallback_title)
         
         # Final fallback to clean, simple title
-        return f"{config.name} - Designer Collection"
+        fallback_title = f"{config.name} - Designer Collection"
+        return self._sanitize_product_name(fallback_title)
     
     def _generate_style_based_title(self, enhanced_metadata: Dict[str, Any]) -> REDACTED_SECRET:
         """Generate elegant title based on enhanced metadata"""
@@ -302,6 +306,89 @@ class BaseProductFactory(ABC):
         except Exception as e:
             REDACTED_SECRETf"Error generating style-based title: {e}")
             return None
+    
+    def _sanitize_product_name(self, product_name: str) -> str:
+        """
+        Sanitize product name by removing special characters and ensuring WordPress compatibility
+        
+        Args:
+            product_name: Original product name
+            
+        Returns:
+            Sanitized product name safe for WordPress/WooCommerce
+        """
+        if not product_name:
+            return "Custom Product"
+        
+        # Remove or replace problematic characters
+        import re
+        
+        # Replace common special characters with safe alternatives
+        replacements = {
+            '"': '"',  # Smart quotes to regular quotes
+            '"': '"',
+            ''': "'",  # Smart apostrophes to regular apostrophes
+            ''': "'",
+            '–': '-',  # En dash to hyphen
+            '—': '-',  # Em dash to hyphen
+            '…': '...',  # Ellipsis to three dots
+            '®': '(R)',  # Registered trademark
+            '™': '(TM)',  # Trademark
+            '©': '(C)',  # Copyright
+            '°': ' degrees',  # Degree symbol
+            '×': 'x',  # Multiplication symbol
+            '÷': '/',  # Division symbol
+            '±': '+/-',  # Plus-minus symbol
+            '≤': '<=',  # Less than or equal
+            '≥': '>=',  # Greater than or equal
+            '≠': '!=',  # Not equal
+            '≈': '~',  # Approximately equal
+            '∞': 'infinity',  # Infinity symbol
+            '√': 'sqrt',  # Square root
+            '²': '2',  # Superscript 2
+            '³': '3',  # Superscript 3
+            '¼': '1/4',  # Fraction
+            '½': '1/2',
+            '¾': '3/4',
+            '⅓': '1/3',
+            '⅔': '2/3',
+            '⅕': '1/5',
+            '⅖': '2/5',
+            '⅗': '3/5',
+            '⅘': '4/5',
+            '⅙': '1/6',
+            '⅚': '5/6',
+            '⅐': '1/7',
+            '⅛': '1/8',
+            '⅜': '3/8',
+            '⅝': '5/8',
+            '⅞': '7/8',
+            '⅑': '1/9',
+            '⅒': '1/10',
+        }
+        
+        # Apply replacements
+        sanitized = product_name
+        for old_char, new_char in replacements.items():
+            sanitized = sanitized.replace(old_char, new_char)
+        
+        # Remove other special characters that could cause issues
+        # Keep alphanumeric, spaces, hyphens, apostrophes, quotes, parentheses, and common punctuation
+        sanitized = re.sub(r'[^\w\s\-\.\,\!\?\:\;\(\)\[\]\{\}\&\|\+\=\#\@\%\*\/\\\'\"\`]', '', sanitized)
+        
+        # Remove excessive whitespace
+        sanitized = ' '.join(sanitized.split())
+        
+        # Limit length to prevent issues
+        if len(sanitized) > 200:
+            sanitized = sanitized[:197] + "..."
+        
+        # Ensure it's not empty after sanitization
+        if not sanitized.strip():
+            return "Custom Product"
+        
+        logger.info(f"Sanitized product name: '{product_name}' -> '{sanitized}'")
+        return sanitized.strip()
     
     def generate_sku(self, user_id: int, user_name: str) -> str:
         """

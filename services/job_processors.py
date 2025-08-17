@@ -416,9 +416,21 @@ class JobProcessors:
         if not self._wordpress_media_service:
             raise ValueError("WordPress media service not configured")
         
-        # Extract input data
-        image_bytes = input_data['image_bytes']
-        filename = input_data['filename']
+        # Extract input data - handle both regular uploads and mockup uploads
+        image_bytes = input_data.get('image_bytes') or input_data.get('mockup_image_bytes')
+        if not image_bytes:
+            logger.error(f"WordPress upload failed - missing image data. Available keys: {list(input_data.keys())}")
+            raise ValueError("No image_bytes or mockup_image_bytes found in input_data")
+        
+        # Generate filename if not provided
+        filename = input_data.get('filename')
+        if not filename:
+            # Generate filename from product category or use default
+            product_category = input_data.get('product_category', 'product')
+            filename = f"{product_category}_mockup.png"
+        
+        logger.info(f"WordPress upload - image_bytes size: {len(image_bytes)}, filename: {filename}, product_category: {input_data.get('product_category')}")
+        
         alt_text = input_data.get('alt_text')
         title = input_data.get('title')
         
