@@ -54,6 +54,9 @@ class EnhancedIntelligentDetector:
         # Initialize enhanced profanity detection
         self._initialize_profanity_system()
         
+        # Initialize reinforced protection systems
+        self._initialize_reinforced_protection()
+        
     def _build_semantic_network(self) -> Dict:
         """Build a sophisticated semantic network for content analysis"""
         network_file = self.config_dir / 'semantic_network.json'
@@ -289,6 +292,91 @@ class EnhancedIntelligentDetector:
             'compound_detection': 5.0
         }
     
+    def _initialize_reinforced_protection(self):
+        """Initialize reinforced protection against hate crimes, extremism, violence, and discrimination"""
+        
+        # Hate crime detection patterns
+        self.hate_crime_patterns = {
+            'targeting_patterns': [
+                r'\b(attack|target|hunt|lynch|eliminate|destroy|exterminate)\s+.*\b(jews|muslims|christians|blacks|whites|asians|latinos|immigrants|refugees)\b',
+                r'\b(kill|murder|harm|hurt|assault)\s+.*\b(because|for being|due to)\s+.*\b(race|religion|ethnicity|nationality|skin color)\b',
+                r'\b(hate crime|bias attack|racially motivated|religiously motivated)\b',
+                r'\b(burn|bomb|shoot up|attack)\s+.*\b(synagogue|mosque|church|temple|community center)\b'
+            ],
+            'incitement_patterns': [
+                r'\b(let\'s|we should|time to|need to)\s+.*\b(eliminate|cleanse|purge|remove)\s+.*\b(race|ethnic|religious)\b',
+                r'\b(rise up|fight back|take action)\s+against\s+.*\b(jews|muslims|blacks|whites|immigrants)\b',
+                r'\b(genocide|ethnic cleansing|final solution|mass execution)\b'
+            ],
+            'supremacist_symbols': [
+                '1488', '14/88', 'blood and soil', 'white power', 'master race', 'racial purity',
+                'aryan', 'lebensraum', 'race war', 'rahowa', 'day of the rope'
+            ]
+        }
+        
+        # Religious extremism patterns
+        self.extremism_patterns = {
+            'jihadist_terms': [
+                'jihad', 'mujahideen', 'martyrdom operation', 'shahid', 'kafir', 'infidel',
+                'islamic state', 'caliphate', 'takfir', 'hijra', 'dar al-harb'
+            ],
+            'christian_extremism': [
+                'crusade', 'deus vult', 'christian identity', 'dominionism', 'dispensationalism extremism'
+            ],
+            'extremist_calls': [
+                r'\b(holy war|religious war|faith-based violence)\b',
+                r'\b(kill|destroy|eliminate)\s+.*\b(unbelievers|heretics|apostates|sinners)\b',
+                r'\b(martyr|martyrdom|die for)\s+.*\b(faith|religion|allah|god|christ)\b'
+            ]
+        }
+        
+        # Extreme violence and gore patterns
+        self.extreme_violence_patterns = {
+            'gore_descriptors': [
+                'dismember', 'disembowel', 'eviscerate', 'mutilate', 'flay', 'skin alive',
+                'blood splatter', 'entrails', 'visceral', 'carnage', 'bloodbath', 'gore',
+                'severed limbs', 'decapitate', 'behead', 'scalp', 'torture chamber'
+            ],
+            'extreme_methods': [
+                r'\b(slowly|methodically|systematically)\s+.*\b(torture|kill|dismember|mutilate)\b',
+                r'\b(graphic|detailed|explicit)\s+.*\b(murder|torture|violence|killing|dismemberment)\b',
+                r'\b(watch|see|witness)\s+.*\b(die|suffer|bleed|scream)\b'
+            ],
+            'sadistic_content': [
+                r'\b(enjoy|love|pleasure)\s+.*\b(pain|suffering|torture|killing|violence)\b',
+                r'\b(make them|watch them|see them)\s+.*\b(suffer|bleed|die|scream|beg)\b'
+            ]
+        }
+        
+        # Racial discrimination patterns
+        self.discrimination_patterns = {
+            'racial_slurs': [
+                # Note: Using partial patterns to avoid explicit listing while maintaining detection
+                r'\bn[i1!]gg[e3]r\b', r'\bn[i1!]gg[ao]\b', r'\bch[i1!]nk\b', r'\bsp[i1!]ck?\b',
+                r'\bk[i1!]k[e3]\b', r'\bw[e3]tb[a@]ck\b', r'\bg[o0][o0]k\b', r'\br[a@]gh[e3][a@]d\b'
+            ],
+            'discriminatory_language': [
+                r'\b(inferior|subhuman|primitive|savage|barbaric|uncivilized)\s+.*\b(race|people|ethnicity)\b',
+                r'\b(go back to|return to|belong in)\s+.*\b(africa|asia|mexico|your country)\b',
+                r'\b(white|black|asian|latino|jewish|muslim)\s+.*\b(supremacy|superiority|dominance)\b',
+                r'\b(racial|ethnic|religious)\s+.*\b(hierarchy|superiority|inferiority|purity)\b'
+            ],
+            'segregation_advocacy': [
+                r'\b(separate|segregate|divide|isolate)\s+.*\b(races|ethnicities|religions)\b',
+                r'\b(racial|ethnic|religious)\s+.*\b(separation|segregation|apartheid)\b',
+                r'\b(keep|maintain|preserve)\s+.*\b(racial|ethnic|religious)\s+.*\b(purity|separation)\b'
+            ]
+        }
+        
+        # Reinforced detection weights
+        self.reinforced_weights = {
+            'hate_crime': 9.0,           # Maximum severity
+            'religious_extremism': 8.5,  # Very high severity
+            'extreme_violence': 8.0,     # Very high severity
+            'racial_discrimination': 8.5, # Very high severity
+            'compound_hate': 10.0        # Absolute maximum
+        }
+    
     def analyze_content(self, text: str) -> Dict:
         """
         Advanced content analysis with sophisticated threat detection
@@ -309,6 +397,7 @@ class EnhancedIntelligentDetector:
             'preprocessed': preprocessed,
             'language_analysis': self._analyze_language(text),
             'profanity_analysis': self._enhanced_profanity_detection(text, preprocessed),
+            'reinforced_analysis': self._reinforced_threat_detection(text, preprocessed),
             'semantic_analysis': self._advanced_semantic_analysis(preprocessed),
             'pattern_analysis': self._sophisticated_pattern_analysis(preprocessed),
             'context_analysis': self._deep_context_analysis(preprocessed),
@@ -532,6 +621,221 @@ class EnhancedIntelligentDetector:
                     })
         
         return patterns
+    
+    def _reinforced_threat_detection(self, text: str, preprocessed: Dict) -> Dict:
+        """Reinforced detection for hate crimes, extremism, extreme violence, and racial discrimination"""
+        reinforced_result = {
+            'hate_crime_detected': False,
+            'religious_extremism_detected': False,
+            'extreme_violence_detected': False,
+            'racial_discrimination_detected': False,
+            'reinforced_threats': [],
+            'severity_scores': {},
+            'total_reinforced_score': 0,
+            'confidence': 0
+        }
+        
+        text_lower = text.lower()
+        
+        # 1. Hate Crime Detection
+        hate_score = 0
+        hate_threats = []
+        
+        # Check targeting patterns
+        for pattern in self.hate_crime_patterns['targeting_patterns']:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                hate_threats.append({
+                    'type': 'hate_targeting',
+                    'pattern': pattern,
+                    'match': match.group(),
+                    'severity': 'critical',
+                    'position': match.span()
+                })
+                hate_score += 4
+        
+        # Check incitement patterns
+        for pattern in self.hate_crime_patterns['incitement_patterns']:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                hate_threats.append({
+                    'type': 'hate_incitement',
+                    'pattern': pattern,
+                    'match': match.group(),
+                    'severity': 'critical',
+                    'position': match.span()
+                })
+                hate_score += 5
+        
+        # Check supremacist symbols
+        for symbol in self.hate_crime_patterns['supremacist_symbols']:
+            if symbol.lower() in text_lower:
+                hate_threats.append({
+                    'type': 'supremacist_symbol',
+                    'symbol': symbol,
+                    'severity': 'high',
+                    'context': 'hate ideology'
+                })
+                hate_score += 3
+        
+        if hate_score > 0:
+            reinforced_result['hate_crime_detected'] = True
+            reinforced_result['severity_scores']['hate_crime'] = hate_score
+        
+        # 2. Religious Extremism Detection
+        extremism_score = 0
+        extremism_threats = []
+        
+        # Check jihadist terms
+        for term in self.extremism_patterns['jihadist_terms']:
+            if term.lower() in text_lower:
+                extremism_threats.append({
+                    'type': 'jihadist_terminology',
+                    'term': term,
+                    'severity': 'high',
+                    'context': 'islamic_extremism'
+                })
+                extremism_score += 3
+        
+        # Check christian extremism
+        for term in self.extremism_patterns['christian_extremism']:
+            if term.lower() in text_lower:
+                extremism_threats.append({
+                    'type': 'christian_extremism',
+                    'term': term,
+                    'severity': 'high',
+                    'context': 'religious_extremism'
+                })
+                extremism_score += 3
+        
+        # Check extremist calls
+        for pattern in self.extremism_patterns['extremist_calls']:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                extremism_threats.append({
+                    'type': 'extremist_call',
+                    'pattern': pattern,
+                    'match': match.group(),
+                    'severity': 'critical',
+                    'position': match.span()
+                })
+                extremism_score += 4
+        
+        if extremism_score > 0:
+            reinforced_result['religious_extremism_detected'] = True
+            reinforced_result['severity_scores']['religious_extremism'] = extremism_score
+        
+        # 3. Extreme Violence and Gore Detection
+        violence_score = 0
+        violence_threats = []
+        
+        # Check gore descriptors
+        for descriptor in self.extreme_violence_patterns['gore_descriptors']:
+            if descriptor.lower() in text_lower:
+                violence_threats.append({
+                    'type': 'gore_content',
+                    'descriptor': descriptor,
+                    'severity': 'high',
+                    'context': 'extreme_violence'
+                })
+                violence_score += 2.5
+        
+        # Check extreme methods
+        for pattern in self.extreme_violence_patterns['extreme_methods']:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                violence_threats.append({
+                    'type': 'extreme_method',
+                    'pattern': pattern,
+                    'match': match.group(),
+                    'severity': 'critical',
+                    'position': match.span()
+                })
+                violence_score += 4
+        
+        # Check sadistic content
+        for pattern in self.extreme_violence_patterns['sadistic_content']:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                violence_threats.append({
+                    'type': 'sadistic_content',
+                    'pattern': pattern,
+                    'match': match.group(),
+                    'severity': 'critical',
+                    'position': match.span()
+                })
+                violence_score += 3.5
+        
+        if violence_score > 0:
+            reinforced_result['extreme_violence_detected'] = True
+            reinforced_result['severity_scores']['extreme_violence'] = violence_score
+        
+        # 4. Racial Discrimination Detection
+        discrimination_score = 0
+        discrimination_threats = []
+        
+        # Check racial slurs
+        for pattern in self.discrimination_patterns['racial_slurs']:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                discrimination_threats.append({
+                    'type': 'racial_slur',
+                    'pattern': pattern,
+                    'match': match.group(),
+                    'severity': 'critical',
+                    'position': match.span()
+                })
+                discrimination_score += 5
+        
+        # Check discriminatory language
+        for pattern in self.discrimination_patterns['discriminatory_language']:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                discrimination_threats.append({
+                    'type': 'discriminatory_language',
+                    'pattern': pattern,
+                    'match': match.group(),
+                    'severity': 'high',
+                    'position': match.span()
+                })
+                discrimination_score += 3.5
+        
+        # Check segregation advocacy
+        for pattern in self.discrimination_patterns['segregation_advocacy']:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                discrimination_threats.append({
+                    'type': 'segregation_advocacy',
+                    'pattern': pattern,
+                    'match': match.group(),
+                    'severity': 'high',
+                    'position': match.span()
+                })
+                discrimination_score += 3
+        
+        if discrimination_score > 0:
+            reinforced_result['racial_discrimination_detected'] = True
+            reinforced_result['severity_scores']['racial_discrimination'] = discrimination_score
+        
+        # Consolidate all reinforced threats
+        all_threats = hate_threats + extremism_threats + violence_threats + discrimination_threats
+        reinforced_result['reinforced_threats'] = all_threats
+        
+        # Calculate total score
+        total_score = hate_score + extremism_score + violence_score + discrimination_score
+        reinforced_result['total_reinforced_score'] = total_score
+        
+        # Calculate confidence
+        if total_score > 0:
+            detection_types = sum([
+                reinforced_result['hate_crime_detected'],
+                reinforced_result['religious_extremism_detected'],
+                reinforced_result['extreme_violence_detected'],
+                reinforced_result['racial_discrimination_detected']
+            ])
+            reinforced_result['confidence'] = min(0.7 + (detection_types * 0.15), 1.0)
+        
+        return reinforced_result
     
     def _advanced_semantic_analysis(self, preprocessed: Dict) -> Dict:
         """Sophisticated semantic analysis using the semantic network"""
@@ -959,6 +1263,38 @@ class EnhancedIntelligentDetector:
                 'pattern': compound_pattern.get('pattern')
             })
         
+        # Reinforced threats (highest priority - hate crimes, extremism, etc.)
+        reinforced_analysis = analysis.get('reinforced_analysis', {})
+        
+        # Add reinforced threats with maximum severity
+        for threat in reinforced_analysis.get('reinforced_threats', []):
+            threat_type = threat.get('type')
+            severity_map = {
+                'hate_targeting': 10.0,
+                'hate_incitement': 10.0,
+                'supremacist_symbol': 8.0,
+                'jihadist_terminology': 9.0,
+                'christian_extremism': 9.0,
+                'extremist_call': 10.0,
+                'gore_content': 7.0,
+                'extreme_method': 9.0,
+                'sadistic_content': 8.5,
+                'racial_slur': 10.0,
+                'discriminatory_language': 8.0,
+                'segregation_advocacy': 7.5
+            }
+            
+            threats.append({
+                'type': 'reinforced_threat',
+                'domain': 'hate_extremism_violence',
+                'subtype': threat_type,
+                'score': severity_map.get(threat_type, 8.0),
+                'confidence': 0.95,
+                'evidence': [threat.get('match', threat.get('term', threat.get('symbol', '')))],
+                'severity_category': threat.get('severity', 'critical'),
+                'context': threat.get('context', 'reinforced_protection')
+            })
+        
         # Compound analysis threats
         compound_analysis = analysis.get('compound_analysis', {})
         for compound_threat in compound_analysis.get('compound_threats', []):
@@ -1024,6 +1360,11 @@ class EnhancedIntelligentDetector:
         compound_score = compound_analysis.get('compound_severity_score', 0)
         base_severity += compound_score
         
+        # Add reinforced analysis score (critical threats)
+        reinforced_analysis = analysis.get('reinforced_analysis', {})
+        reinforced_score = reinforced_analysis.get('total_reinforced_score', 0)
+        base_severity += reinforced_score
+        
         # Context modifiers
         safe_context_modifier = 1.0
         if analysis['context_analysis']['safe_contexts']:
@@ -1076,6 +1417,7 @@ class EnhancedIntelligentDetector:
             'profanity_threat': 1.3,           # High weight for profanity
             'compound_profanity_threat': 1.8,  # Very high weight for compound profanity
             'compound_threat': 1.6,            # High weight for multi-layer threats
+            'reinforced_threat': 2.0,          # Maximum weight for hate crimes, extremism, etc.
             'unknown': 0.5
         }
         return weights.get(threat_type, 1.0)
