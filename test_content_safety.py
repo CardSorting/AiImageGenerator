@@ -1,9 +1,63 @@
 #!/usr/bin/env python3
 """
-Test script for content safety service
+Test script for the refactored Content Safety Service
 """
 
+import sys
+import os
+sys.path.append(os.path.dirname(__file__))
+
 from services.content_safety_service import ContentSafetyService
+
+def test_basic_functionality():
+    """Test basic functionality of the refactored service"""
+    print("Testing refactored Content Safety Service...")
+    
+    # Initialize service
+    service = ContentSafetyService()
+    
+    # Test basic validation
+    is_safe, error, severity = service.validate_prompt("Create a fantasy sword drawing", "test_user")
+    print(f"Fantasy sword test: Safe={is_safe}, Error={error}, Severity={severity}")
+    
+    # Test word management
+    print("\n=== Word Management Tests ===")
+    
+    # Get current stats
+    stats = service.get_word_stats()
+    print(f"Current word stats: {stats}")
+    
+    # Add a new word
+    success = service.add_word_to_category("violence", "testword")
+    print(f"Added 'testword' to violence category: {success}")
+    
+    # Search for the word
+    categories = service.search_word("testword")
+    print(f"Word 'testword' found in categories: {categories}")
+    
+    # Add a new category
+    success = service.add_category("test_category", ["testword1", "testword2"], "minor")
+    print(f"Added new test category: {success}")
+    
+    # Get updated stats
+    updated_stats = service.get_word_stats()
+    print(f"Updated word stats: {updated_stats}")
+    
+    # Test pattern management
+    print("\n=== Pattern Management Tests ===")
+    
+    pattern_stats = service.get_pattern_stats()
+    print(f"Pattern stats: {pattern_stats}")
+    
+    # Add a safe exception
+    success = service.add_safe_exception("testing")
+    print(f"Added safe exception 'testing': {success}")
+    
+    # Get comprehensive stats
+    comprehensive_stats = service.get_comprehensive_stats()
+    print(f"\nComprehensive stats: {comprehensive_stats}")
+    
+    print("\n=== All tests completed successfully! ===")
 
 def test_safety_service():
     """Test the reinforced content safety service"""
@@ -120,4 +174,6 @@ def test_safety_service():
         print(f"Message: {msg}")
 
 if __name__ == "__main__":
+    test_basic_functionality()
+    print("\n" + "="*60 + "\n")
     test_safety_service()

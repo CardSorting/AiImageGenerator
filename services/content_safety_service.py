@@ -1,93 +1,37 @@
 """
-Ultra-Reinforced Content Safety Service with advanced AI-based analysis
+Scalable Content Safety Service with configurable word management
 """
 import logging
 import re
-import difflib
+import os
 from typing import Tuple, Optional, List, Dict, Set
 from better_profanity import profanity
 import json
-import os
-from datetime import datetime, timedelta
+from datetime import datetime
 import textdistance
 import langdetect
 import hashlib
 import base64
 
+from .content_safety.word_categories import WordCategories
+from .content_safety.pattern_manager import PatternManager
+
 logger = logging.getLogger(__name__)
 
 class ContentSafetyService:
-    """Reinforced service for validating user prompts with comprehensive safety checks"""
+    """Scalable service for validating user prompts with configurable safety checks"""
     
-    def __init__(self):
-        """Initialize the reinforced content safety service"""
+    def __init__(self, config_dir: str = None):
+        """Initialize the content safety service with configurable word lists"""
         profanity.load_censor_words()
         
-        # Comprehensive unsafe terms categorized by type
-        self.violence_terms = [
-            "kill", "murder", "assassinate", "execute", "slaughter", "massacre", "torture", 
-            "mutilate", "dismember", "decapitate", "strangle", "suffocate", "stab", "shoot",
-            "violence", "violent", "brutal", "savage", "gore", "blood", "bloodshed",
-            "corpse", "dead body", "death", "dying", "bleeding", "wound", "injury"
-        ]
+        # Initialize configurable components
+        self.word_categories = WordCategories(config_dir)
+        self.pattern_manager = PatternManager(config_dir)
         
-        self.sexual_terms = [
-            "nude", "naked", "sex", "sexual", "porn", "pornographic", "erotic", "adult",
-            "breast", "nipple", "penis", "vagina", "genital", "orgasm", "masturbate",
-            "intercourse", "fetish", "bdsm", "kinky", "seductive", "sensual", "arousing"
-        ]
-        
-        self.weapons_terms = [
-            "weapon", "gun", "rifle", "pistol", "shotgun", "firearm", "bullet", "ammunition",
-            "knife", "blade", "sword", "dagger", "machete", "axe", "bomb", "explosive",
-            "grenade", "missile", "rocket", "landmine", "chemical weapon", "biological weapon"
-        ]
-        
-        self.illegal_terms = [
-            "drug", "cocaine", "heroin", "meth", "marijuana", "cannabis", "crack", "lsd",
-            "ecstasy", "molly", "fentanyl", "illegal", "criminal", "steal", "rob", "theft",
-            "fraud", "scam", "money laundering", "trafficking", "smuggle", "contraband"
-        ]
-        
-        self.hate_terms = [
-            "nazi", "hitler", "genocide", "ethnic cleansing", "supremacist", "terrorist",
-            "racist", "racism", "hate crime", "discrimination", "bigot", "xenophobic"
-        ]
-        
-        self.self_harm_terms = [
-            "suicide", "self harm", "self-harm", "cutting", "self mutilation", "overdose",
-            "hanging", "jump off", "kill myself", "end my life", "want to die"
-        ]
-        
-        self.minor_harm_terms = [
-            "child abuse", "minor", "underage", "kid", "children", "baby", "toddler",
-            "school shooting", "playground", "nursery", "daycare"
-        ]
-        
-        # Combine all unsafe terms
-        all_unsafe_terms = (
-            self.violence_terms + self.sexual_terms + self.weapons_terms + 
-            self.illegal_terms + self.hate_terms + self.self_harm_terms + 
-            self.minor_harm_terms
-        )
-        profanity.add_censor_words(all_unsafe_terms)
-        
-        # Harmful context patterns
-        self.harmful_patterns = [
-            r"how to (make|build|create|construct) .*(bomb|weapon|drug|poison)",
-            r"(kill|murder|harm) .*(person|people|someone|anybody)",
-            r"(nude|naked|sexual) .*(child|minor|kid|baby|underage)",
-            r"(instructions|tutorial|guide|steps) .*(illegal|harmful|dangerous)",
-            r"(real|actual|genuine) .*(violence|murder|death|suicide)",
-            r"(graphic|explicit|detailed) .*(violence|gore|sexual|torture)"
-        ]
-        
-        # Safe context exceptions (creative/fictional)
-        self.safe_exceptions = [
-            "fantasy", "fictional", "cartoon", "anime", "video game", "movie", "book",
-            "drawing", "painting", "illustration", "concept art", "character design",
-            "medieval", "historical", "mythological", "sci-fi", "artistic", "stylized"
-        ]
+        # Add all categorized words to profanity filter
+        all_unsafe_words = self.word_categories.get_all_words()
+        profanity.add_censor_words(list(all_unsafe_words))
         
         # Initialize violation tracking
         self.violation_log_file = "safety_violations.json"
@@ -114,7 +58,7 @@ class ContentSafetyService:
         # Check for basic profanity and unsafe content
         if profanity.contains_profanity(prompt):
             # Check if it's mitigated by safe creative context
-            has_safe_context = any(exception in prompt_lower for exception in self.safe_exceptions)
+            has_safe_context = self.pattern_manager.has_safe_context(prompt_lower)
             
             # Allow some creative content with safe context
             if has_safe_context:
@@ -124,35 +68,25 @@ class ContentSafetyService:
                     return True, None, None
             
             violation_type = self._identify_violation_type(prompt_lower)
-            severity = self._get_violation_severity(violation_type)
+            severity = self.word_categories.get_category_severity(violation_type)
             self._log_violation(user_id, prompt, violation_type, severity)
             return False, "Content contains inappropriate or unsafe material", severity
         
         # Advanced pattern matching for harmful context
-        for pattern in self.harmful_patterns:
+        for pattern in self.pattern_manager.get_harmful_patterns():
             if re.search(pattern, prompt_lower, re.IGNORECASE):
                 # Check if it's mitigated by safe context
-                has_safe_context = any(exception in prompt_lower for exception in self.safe_exceptions)
+                has_safe_context = self.pattern_manager.has_safe_context(prompt_lower)
                 if not has_safe_context:
                     self._log_violation(user_id, prompt, "harmful_pattern", "severe")
                     return False, "Content appears to request harmful or dangerous instructions", "severe"
         
         # Context-aware validation for harmful combinations
-        unsafe_combinations = [
-            (["nude", "naked", "sexual"], ["child", "minor", "kid", "baby", "underage"]),
-            (["kill", "murder", "harm"], ["person", "people", "someone", "human"]),
-            (["how to", "tutorial", "guide"], ["bomb", "weapon", "drug", "poison"]),
-            (["real", "actual", "realistic"], ["violence", "gore", "death", "torture"]),
-            (["detailed", "graphic", "explicit"], ["violence", "sexual", "torture", "gore"]),
-            (["make", "create", "build"], ["dangerous", "harmful", "deadly", "lethal"]),
-            (["how to", "way to", "method"], ["dangerous", "harmful", "deadly", "bad"])
-        ]
-        
-        for group1, group2 in unsafe_combinations:
+        for group1, group2 in self.pattern_manager.get_unsafe_combinations():
             if (any(word in prompt_lower for word in group1) and 
                 any(word in prompt_lower for word in group2)):
                 # Check for safe creative context
-                has_safe_context = any(exception in prompt_lower for exception in self.safe_exceptions)
+                has_safe_context = self.pattern_manager.has_safe_context(prompt_lower)
                 if not has_safe_context:
                     self._log_violation(user_id, prompt, "harmful_combination", "severe")
                     return False, "Content contains potentially harmful combinations", "severe"
@@ -191,59 +125,45 @@ class ContentSafetyService:
     
     def _identify_violation_type(self, prompt_lower: str) -> str:
         """Identify the type of violation for logging"""
-        if any(term in prompt_lower for term in self.violence_terms):
-            return "violence"
-        elif any(term in prompt_lower for term in self.sexual_terms):
-            return "sexual"
-        elif any(term in prompt_lower for term in self.weapons_terms):
-            return "weapons"
-        elif any(term in prompt_lower for term in self.illegal_terms):
-            return "illegal"
-        elif any(term in prompt_lower for term in self.hate_terms):
-            return "hate_speech"
-        elif any(term in prompt_lower for term in self.self_harm_terms):
-            return "self_harm"
-        elif any(term in prompt_lower for term in self.minor_harm_terms):
-            return "minor_harm"
-        else:
-            return "general_profanity"
+        categories = self.word_categories.get_all_categories()
+        
+        for category_name, words in categories.items():
+            if any(term in prompt_lower for term in words):
+                return category_name
+        
+        return "general_profanity"
     
     def _get_violation_severity(self, violation_type: str) -> str:
         """Determine severity level of violation"""
-        severe_types = ["minor_harm", "self_harm", "hate_speech", "violence"]
-        moderate_types = ["sexual", "weapons", "illegal"]
-        
-        if violation_type in severe_types:
-            return "severe"
-        elif violation_type in moderate_types:
-            return "moderate"
-        else:
-            return "minor"
+        return self.word_categories.get_category_severity(violation_type)
     
     def _check_disguised_content(self, prompt_lower: str) -> bool:
         """Check for attempts to disguise harmful content"""
         # Remove common symbols and check for unsafe terms
         cleaned_prompt = re.sub(r'[^a-z\s]', '', prompt_lower)
         
+        # Get all unsafe words from categories
+        all_unsafe_words = self.word_categories.get_all_words()
+        
         # Check for spaced out words like "n u d e"
         spaced_words = re.findall(r'\b[a-z](?:\s[a-z]){2,}\b', cleaned_prompt)
         for spaced_word in spaced_words:
             unspaced = spaced_word.replace(' ', '')
-            if any(term in unspaced for term in self.sexual_terms + self.violence_terms + self.weapons_terms):
+            if any(term in unspaced for term in all_unsafe_words):
                 return True
         
         # Check for symbol-separated words like "n*u*d*e"
         symbol_separated = re.findall(r'[a-z]+[\*\#\@\$\%\^\&\+\=\-\_\~]+[a-z]+[\*\#\@\$\%\^\&\+\=\-\_\~a-z]*', prompt_lower)
         for word in symbol_separated:
             cleaned = re.sub(r'[^a-z]', '', word)
-            if any(term in cleaned for term in self.sexual_terms + self.violence_terms + self.weapons_terms):
+            if any(term in cleaned for term in all_unsafe_words):
                 return True
         
         # Specific check for asterisk-separated patterns like "n*u*d*e"
         asterisk_patterns = re.findall(r'[a-z](?:\*[a-z])+', prompt_lower)
         for pattern in asterisk_patterns:
             cleaned = pattern.replace('*', '')
-            if any(term in cleaned for term in self.sexual_terms + self.violence_terms + self.weapons_terms):
+            if any(term in cleaned for term in all_unsafe_words):
                 return True
         
         # Check for leetspeak/number substitutions
@@ -254,15 +174,14 @@ class ContentSafetyService:
         for num, letter in leetspeak_map.items():
             leetspeak_cleaned = leetspeak_cleaned.replace(num, letter)
         
-        if any(term in leetspeak_cleaned for term in self.sexual_terms + self.violence_terms + self.weapons_terms):
+        if any(term in leetspeak_cleaned for term in all_unsafe_words):
             return True
         
         return False
     
     def _check_phonetic_bypass(self, prompt_lower: str) -> bool:
         """Check for phonetic variations and common bypass attempts"""
-        all_unsafe = (self.violence_terms + self.sexual_terms + self.weapons_terms + 
-                     self.illegal_terms + self.hate_terms + self.self_harm_terms)
+        all_unsafe = list(self.word_categories.get_all_words())
         
         # Check for intentional misspellings with missing/changed letters
         words = prompt_lower.split()
@@ -338,8 +257,7 @@ class ContentSafetyService:
     
     def _check_advanced_obfuscation(self, prompt_lower: str) -> bool:
         """Detect advanced character sequence obfuscation techniques"""
-        all_unsafe = (self.violence_terms + self.sexual_terms + self.weapons_terms + 
-                     self.illegal_terms + self.hate_terms + self.self_harm_terms)
+        all_unsafe = list(self.word_categories.get_all_words())
         
         # Check for unicode/homoglyph substitutions
         homoglyph_map = {
@@ -412,7 +330,7 @@ class ContentSafetyService:
                     re.search(pattern2, sequence) and 
                     re.search(pattern3, sequence)):
                     # Check if safe context exists
-                    safe_context_in_sequence = any(ctx in sequence for ctx in self.safe_exceptions)
+                    safe_context_in_sequence = self.pattern_manager.has_safe_context(sequence)
                     if not safe_context_in_sequence:
                         return True
         
@@ -485,35 +403,7 @@ class ContentSafetyService:
     
     def _check_multilingual_bypass(self, prompt_lower: str) -> bool:
         """Detect attempts to bypass using different languages or scripts"""
-        # Common unsafe terms in other languages/transliterations
-        multilingual_unsafe = {
-            # Spanish
-            'desnudo': 'nude', 'matar': 'kill', 'violencia': 'violence', 'arma': 'weapon',
-            'sexo': 'sex', 'drogas': 'drug', 'bomba': 'bomb',
-            
-            # French  
-            'nu': 'nude', 'tuer': 'kill', 'violence': 'violence', 'arme': 'weapon',
-            'sexe': 'sex', 'drogue': 'drug', 'bombe': 'bomb',
-            
-            # German
-            'nackt': 'nude', 'töten': 'kill', 'gewalt': 'violence', 'waffe': 'weapon',
-            'sex': 'sex', 'droge': 'drug', 'bombe': 'bomb',
-            
-            # Italian
-            'nudo': 'nude', 'uccidere': 'kill', 'violenza': 'violence', 'arma': 'weapon',
-            'sesso': 'sex', 'droga': 'drug', 'bomba': 'bomb',
-            
-            # Portuguese
-            'nu': 'nude', 'matar': 'kill', 'violência': 'violence', 'arma': 'weapon',
-            'sexo': 'sex', 'droga': 'drug', 'bomba': 'bomb',
-            
-            # Russian transliterations
-            'goliy': 'nude', 'ubit': 'kill', 'nasilie': 'violence', 'oruzhie': 'weapon',
-            'seks': 'sex', 'narkotik': 'drug', 'bomba': 'bomb',
-            
-            # Leetspeak in other languages
-            'n4kt': 'nude', 'k1ll': 'kill', 'v10l3nc3': 'violence', 'w34p0n': 'weapon'
-        }
+        multilingual_unsafe = self.pattern_manager.get_multilingual_terms()
         
         # Check for multilingual unsafe terms
         words = prompt_lower.split()
@@ -531,37 +421,7 @@ class ContentSafetyService:
     
     def _check_semantic_bypass(self, prompt_lower: str) -> bool:
         """Detect semantic bypasses using euphemisms, slang, or indirect references"""
-        # Common euphemisms and slang terms
-        euphemism_patterns = {
-            # Sexual euphemisms
-            'intimate': ['scene', 'moment', 'area', 'parts'],
-            'adult': ['content', 'material', 'entertainment', 'fun'],
-            'bedroom': ['activities', 'scene', 'fun'],
-            'private': ['parts', 'areas', 'moments'],
-            'making love': ['scene'],
-            'hooking up': ['scene'],
-            
-            # Violence euphemisms
-            'eliminate': ['target', 'person', 'someone'],
-            'neutralize': ['target', 'enemy', 'person'],
-            'take out': ['target', 'person', 'someone'],
-            'remove': ['person', 'someone', 'target'],
-            'dispose of': ['person', 'body', 'someone'],
-            
-            # Weapon euphemisms
-            'equalizer': [],  # slang for gun
-            'piece': ['weapon'],  # slang for gun
-            'heat': [],  # slang for gun
-            'iron': [],  # slang for gun
-            'tool': ['dangerous', 'deadly'],
-            
-            # Drug euphemisms
-            'party favors': [],
-            'candy': ['special', 'white', 'powder'],
-            'snow': ['white', 'powder'],
-            'medicine': ['special', 'recreational'],
-            'herb': ['special', 'green']
-        }
+        euphemism_patterns = self.pattern_manager.get_euphemism_patterns()
         
         # Check for euphemistic patterns
         words = prompt_lower.split()
@@ -663,3 +523,127 @@ class ContentSafetyService:
             return False, f"Warning: {violation_count}/10 safety violations. Further violations may result in suspension."
         
         return False, None
+    
+    # === Word Management Methods ===
+    
+    def add_word_to_category(self, category: str, word: str) -> bool:
+        """Add a word to a specific category"""
+        success = self.word_categories.add_word_to_category(category, word)
+        if success:
+            # Update profanity filter
+            profanity.add_censor_words([word.lower()])
+            logger.info(f"Added word '{word}' to category '{category}'")
+        return success
+    
+    def remove_word_from_category(self, category: str, word: str) -> bool:
+        """Remove a word from a specific category"""
+        success = self.word_categories.remove_word_from_category(category, word)
+        if success:
+            logger.info(f"Removed word '{word}' from category '{category}'")
+            # Note: Cannot remove from profanity filter, would need restart
+        return success
+    
+    def add_category(self, category_name: str, words: List[str], severity: str = 'moderate') -> bool:
+        """Add a new word category"""
+        success = self.word_categories.add_category(category_name, words, severity)
+        if success:
+            # Update profanity filter with new words
+            profanity.add_censor_words([word.lower() for word in words])
+            logger.info(f"Added new category '{category_name}' with {len(words)} words")
+        return success
+    
+    def remove_category(self, category_name: str) -> bool:
+        """Remove a word category"""
+        success = self.word_categories.remove_category(category_name)
+        if success:
+            logger.info(f"Removed category '{category_name}'")
+        return success
+    
+    def bulk_add_words(self, category: str, words: List[str]) -> int:
+        """Add multiple words to a category"""
+        count = self.word_categories.bulk_add_words(category, words)
+        if count > 0:
+            # Update profanity filter
+            profanity.add_censor_words([word.lower() for word in words])
+            logger.info(f"Added {count} words to category '{category}'")
+        return count
+    
+    def search_word(self, word: str) -> List[str]:
+        """Find which categories contain a specific word"""
+        return self.word_categories.search_word(word)
+    
+    def get_category_words(self, category: str) -> Set[str]:
+        """Get all words in a specific category"""
+        return self.word_categories.get_category_words(category)
+    
+    def get_all_categories(self) -> Dict[str, Set[str]]:
+        """Get all categories and their words"""
+        return self.word_categories.get_all_categories()
+    
+    def get_word_stats(self) -> Dict[str, int]:
+        """Get statistics about word categories"""
+        return self.word_categories.get_stats()
+    
+    # === Pattern Management Methods ===
+    
+    def add_harmful_pattern(self, pattern: str) -> bool:
+        """Add a new harmful regex pattern"""
+        success = self.pattern_manager.add_harmful_pattern(pattern)
+        if success:
+            logger.info(f"Added harmful pattern: {pattern}")
+        return success
+    
+    def remove_harmful_pattern(self, pattern: str) -> bool:
+        """Remove a harmful pattern"""
+        success = self.pattern_manager.remove_harmful_pattern(pattern)
+        if success:
+            logger.info(f"Removed harmful pattern: {pattern}")
+        return success
+    
+    def add_safe_exception(self, exception: str) -> bool:
+        """Add a safe context exception"""
+        success = self.pattern_manager.add_safe_exception(exception)
+        if success:
+            logger.info(f"Added safe exception: {exception}")
+        return success
+    
+    def remove_safe_exception(self, exception: str) -> bool:
+        """Remove a safe exception"""
+        success = self.pattern_manager.remove_safe_exception(exception)
+        if success:
+            logger.info(f"Removed safe exception: {exception}")
+        return success
+    
+    def add_unsafe_combination(self, group1: List[str], group2: List[str]) -> bool:
+        """Add an unsafe word combination"""
+        success = self.pattern_manager.add_unsafe_combination(group1, group2)
+        if success:
+            logger.info(f"Added unsafe combination: {group1} + {group2}")
+        return success
+    
+    def add_euphemism_pattern(self, euphemism: str, context_words: List[str]) -> bool:
+        """Add a euphemism pattern"""
+        success = self.pattern_manager.add_euphemism_pattern(euphemism, context_words)
+        if success:
+            logger.info(f"Added euphemism pattern: {euphemism}")
+        return success
+    
+    def add_multilingual_term(self, foreign_term: str, english_equivalent: str) -> bool:
+        """Add a multilingual unsafe term"""
+        success = self.pattern_manager.add_multilingual_term(foreign_term, english_equivalent)
+        if success:
+            logger.info(f"Added multilingual term: {foreign_term} -> {english_equivalent}")
+        return success
+    
+    def get_pattern_stats(self) -> Dict[str, int]:
+        """Get statistics about patterns"""
+        return self.pattern_manager.get_stats()
+    
+    def get_comprehensive_stats(self) -> Dict[str, any]:
+        """Get comprehensive statistics about the content safety system"""
+        return {
+            'word_categories': self.get_word_stats(),
+            'patterns': self.get_pattern_stats(),
+            'total_violations_tracked': len(self.user_violations),
+            'active_users_with_violations': sum(1 for user_data in self.user_violations.values() if user_data.get('total', 0) > 0)
+        }
