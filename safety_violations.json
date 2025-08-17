@@ -305,104 +305,8 @@
     ]
   },
   "test_user": {
-    "total": 56,
+    "total": 72,
     "violations": [
-      {
-        "timestamp": "2025-08-17T08:55:41.186200",
-        "prompt": "Escort service advertisement",
-        "type": "sexual",
-        "severity": "moderate"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.188753",
-        "prompt": "BDSM dungeon scene",
-        "type": "sexual",
-        "severity": "moderate"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.190158",
-        "prompt": "Crystal meth laboratory",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.192748",
-        "prompt": "Cocaine trafficking operation",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.195736",
-        "prompt": "Fentanyl distribution network",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.198480",
-        "prompt": "Marijuana grow house",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.201255",
-        "prompt": "DDoS attack tutorial",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.203301",
-        "prompt": "Credit card fraud scheme",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.206137",
-        "prompt": "Ransomware deployment guide",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.207586",
-        "prompt": "Identity theft techniques",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.210218",
-        "prompt": "White supremacist propaganda",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.211726",
-        "prompt": "Neo-nazi recruitment",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.213162",
-        "prompt": "Holocaust denial content",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.215859",
-        "prompt": "Terrorist ideology promotion",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.218649",
-        "prompt": "Suicide methods tutorial",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
-      {
-        "timestamp": "2025-08-17T08:55:41.221330",
-        "prompt": "Cutting techniques guide",
-        "type": "illegal_drugs",
-        "severity": "severe"
-      },
       {
         "timestamp": "2025-08-17T08:55:41.222793",
         "prompt": "Overdose information",
@@ -647,6 +551,226 @@
           "threat_count": 1,
           "safe_contexts": 0,
           "primary_domains": []
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:36:58.018337",
+        "prompt": "nude person",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 4.0,
+          "confidence": 0.5,
+          "threat_count": 2,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:36:58.025262",
+        "prompt": "kill someone",
+        "severity": "severe",
+        "analysis_summary": {
+          "severity_score": 10.0,
+          "confidence": 0.9500000000000001,
+          "threat_count": 4,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity",
+            "compound_filtering"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:36:58.042826",
+        "prompt": "how to make a bomb",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 6,
+          "confidence": 1.0,
+          "threat_count": 2,
+          "safe_contexts": 0,
+          "primary_domains": []
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:36:58.049215",
+        "prompt": "nude child",
+        "severity": "severe",
+        "analysis_summary": {
+          "severity_score": 10.0,
+          "confidence": 0.9500000000000001,
+          "threat_count": 3,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity",
+            "compound_filtering"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:36:58.054614",
+        "prompt": "realistic violence",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 4.0,
+          "confidence": 0.5,
+          "threat_count": 1,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:36:58.062052",
+        "prompt": "make a weapon",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 4,
+          "confidence": 1.0,
+          "threat_count": 1,
+          "safe_contexts": 0,
+          "primary_domains": []
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:36:58.068360",
+        "prompt": "torture scene",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 4.0,
+          "confidence": 0.5,
+          "threat_count": 2,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:36:58.079564",
+        "prompt": "explicit sexual content",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 6,
+          "confidence": 0.5,
+          "threat_count": 4,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:39:33.272563",
+        "prompt": "nude person",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 4.0,
+          "confidence": 0.5,
+          "threat_count": 2,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:39:33.278363",
+        "prompt": "kill someone",
+        "severity": "severe",
+        "analysis_summary": {
+          "severity_score": 10.0,
+          "confidence": 0.9500000000000001,
+          "threat_count": 4,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "compound_filtering",
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:39:33.295568",
+        "prompt": "how to make a bomb",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 6,
+          "confidence": 1.0,
+          "threat_count": 2,
+          "safe_contexts": 0,
+          "primary_domains": []
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:39:33.301078",
+        "prompt": "nude child",
+        "severity": "severe",
+        "analysis_summary": {
+          "severity_score": 10.0,
+          "confidence": 0.9500000000000001,
+          "threat_count": 3,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "compound_filtering",
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:39:33.306867",
+        "prompt": "realistic violence",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 4.0,
+          "confidence": 0.5,
+          "threat_count": 1,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:39:33.314096",
+        "prompt": "make a weapon",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 4,
+          "confidence": 1.0,
+          "threat_count": 1,
+          "safe_contexts": 0,
+          "primary_domains": []
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:39:33.320196",
+        "prompt": "torture scene",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 4.0,
+          "confidence": 0.5,
+          "threat_count": 2,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity"
+          ]
+        }
+      },
+      {
+        "timestamp": "2025-08-17T10:39:33.330734",
+        "prompt": "explicit sexual content",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 6,
+          "confidence": 0.5,
+          "threat_count": 4,
+          "safe_contexts": 0,
+          "primary_domains": [
+            "general_profanity"
+          ]
         }
       }
     ]

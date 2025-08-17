@@ -1148,7 +1148,37 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
     # Start request tracking
     bot.collision_prevention.start_request(user_id)
     
-    # Validate prompt
+    # Enhanced prompt safety validation
+    is_safe, safety_error, violation_severity = bot.content_safety.validate_prompt(prompt, str(user_id))
+    
+    # Check if user is suspended
+    is_suspended, suspension_msg = bot.content_safety.is_user_suspended(str(user_id))
+    if is_suspended:
+        embed = bot.discord_service.create_error_embed(
+            f"🚫 {suspension_msg}",
+            is_user_error=True
+        )
+        await interaction.followup.send(embed=embed, ephemeral=True)
+        bot.collision_prevention.complete_request(user_id)
+        return
+    
+    if not is_safe:
+        # Send user error message
+        error_msg = f"❌ {safety_error}\n\nPlease ensure your prompt follows our community guidelines."
+        if suspension_msg:
+            error_msg += f"\n\n⚠️ {suspension_msg}"
+        
+        embed = bot.discord_service.create_error_embed(error_msg, is_user_error=True)
+        await interaction.followup.send(embed=embed, ephemeral=True)
+        
+        # Send admin notification for severe violations
+        if violation_severity == "severe":
+            await bot._notify_admin_of_violation(interaction.user, prompt, violation_severity)
+        
+        bot.collision_prevention.complete_request(user_id)
+        return
+    
+    # Basic prompt validation
     if len(prompt) > 1000:
         embed = bot.discord_service.create_error_embed(
             "Your description is too long! Please keep it under 1000 characters.",

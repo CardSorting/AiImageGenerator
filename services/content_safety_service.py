@@ -228,6 +228,19 @@ class ContentSafetyService:
         if not user_id:
             return
         
+        # Always log to file as backup
+        self._log_violation_to_file(user_id, prompt, analysis, severity)
+        
+        # Try to log to database if in Flask app context
+        try:
+            from flask import current_app
+            if not current_app:
+                logger.debug("No Flask app context, skipping database logging")
+                return
+        except RuntimeError:
+            logger.debug("No Flask app context, skipping database logging")
+            return
+        
         try:
             # Create prompt hash for deduplication
             prompt_hash = hashlib.sha256(prompt.encode('utf-8')).hexdigest()
@@ -295,8 +308,9 @@ class ContentSafetyService:
             if action_taken in ['suspension', 'ban']:
                 self._create_user_suspension(user_id, user_db_id, action_taken, violation.id)
             
-            # Also maintain file-based backup for now
-            self._log_violation_to_file(user_id, prompt, analysis, severity)
+        except Exception as e:
+            logger.error(f"Failed to log violation to database: {e}")
+            # Violation already logged to file as backup
             
             REDACTED_SECRETf"Safety violation logged to database - User: {user_id}, Severity: {severity} (score: {analysis.get('severity_score', 0):.2f}), Action: {action_taken}")
             
@@ -431,6 +445,16 @@ class ContentSafetyService:
     
     def get_user_violation_count(self, user_id: str) -> int:
         """Get total violation count for a user from database"""
+        # Try to get from database if in Flask app context
+        try:
+            from flask import current_app
+            if not current_app:
+                logger.debug("No Flask app context, using file-based violation count")
+                return self.user_violations.get(user_id, {}).get("total", 0)
+        except RuntimeError:
+            logger.debug("No Flask app context, using file-based violation count")
+            return self.user_violations.get(user_id, {}).get("total", 0)
+        
         try:
             from sqlalchemy import text
             count = db.session.execute(
@@ -443,8 +467,29 @@ class ContentSafetyService:
             # Fallback to file-based count
             return self.user_violations.get(user_id, {}).get("total", 0)
     
+    def _check_suspension_file_based(self, user_id: str) -> Tuple[bool, REDACTED_SECRET]:
+        """Check user suspension status using file-based violation history"""
+        violation_count = self.user_violations.get(user_id, {}).get("total", 0)
+        
+        if violation_count >= 10:
+            return True, "Account suspended due to repeated safety violations"
+        elif violation_count >= 5:
+            return False, f"Warning: {violation_count}/10 safety violations. Further violations may result in suspension."
+        
+        return False, None
+    
     def is_user_suspended(self, user_id: str) -> Tuple[bool, REDACTED_SECRET]:
         """Check if user is currently suspended based on database records"""
+        # Try to check database if in Flask app context
+        try:
+            from flask import current_app
+            if not current_app:
+                logger.debug("No Flask app context, using file-based suspension check")
+                return self._check_suspension_file_based(user_id)
+        except RuntimeError:
+            logger.debug("No Flask app context, using file-based suspension check")
+            return self._check_suspension_file_based(user_id)
+        
         try:
             from sqlalchemy import text
             
@@ -483,14 +528,7 @@ class ContentSafetyService:
         except Exception as e:
             logger.error(f"Error checking user suspension status: {e}")
             # Fallback to file-based checking
-            violation_count = self.get_user_violation_count(user_id)
-            
-            if violation_count >= 10:
-                return True, "Account suspended due to repeated safety violations"
-            elif violation_count >= 5:
-                return False, f"Warning: {violation_count}/10 safety violations. Further violations may result in suspension."
-            
-            return False, None
+            return self._check_suspension_file_based(user_id)
     
     def update_thresholds(self, block_threshold: float = None, review_threshold: float = None, 
                          confidence_threshold: float = None) -> bool:
@@ -529,18 +567,23 @@ class ContentSafetyService:
         """Get comprehensive system statistics"""
         detector_stats = self.detector.get_advanced_stats()
         
-        # Get database violation stats
+        # Get database violation stats if in Flask app context
+        db_violations = 0
+        db_suspensions = 0
+        
         try:
-            from sqlalchemy import text
-            db_violations = db.session.execute(
-                text("SELECT COUNT(*) FROM content_violations")
-            ).scalar() or 0
-            db_suspensions = db.session.execute(
-                text("SELECT COUNT(*) FROM user_suspensions WHERE is_active = true")
-            ).scalar() or 0
-        except Exception:
-            db_violations = 0
-            db_suspensions = 0
+            from flask import current_app
+            if current_app:
+                from sqlalchemy import text
+                db_violations = db.session.execute(
+                    text("SELECT COUNT(*) FROM content_violations")
+                ).scalar() or 0
+                db_suspensions = db.session.execute(
+                    text("SELECT COUNT(*) FROM user_suspensions WHERE is_active = true")
+                ).scalar() or 0
+        except (RuntimeError, Exception):
+            # No Flask app context or database error, use file-based stats only
+            pass
         
         return {
             'detector': detector_stats,
@@ -553,13 +596,21 @@ class ContentSafetyService:
             'system_type': 'enhanced_intelligent_detection',
             'scalability': 'high',
             'filter_compounding': 'resolved',
-            'database_persistence': 'enabled'
+            'database_persistence': 'enabled' if db_violations > 0 else 'file_only'
         }
     
     def sync_file_violations_to_database(self, force: bool = False) -> Dict:
         """Synchronize file-based violations to database"""
         if not self.user_violations and not force:
             return {"status": "no_file_violations", "synced": 0, "errors": 0}
+        
+        # Check if we're in Flask app context
+        try:
+            from flask import current_app
+            if not current_app:
+                return {"status": "no_flask_context", "synced": 0, "errors": 0, "details": ["No Flask app context available"]}
+        except RuntimeError:
+            return {"status": "no_flask_context", "synced": 0, "errors": 0, "details": ["No Flask app context available"]}
         
         synced_count = 0
         error_count = 0
