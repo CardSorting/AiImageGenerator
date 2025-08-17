@@ -198,3 +198,79 @@ class RateLimit(db.Model):
     
     def __repr__(self):
         return f'<RateLimit {self.user_id}:{self.request_count}/{self.max_requests}>'
+
+class ContentViolation(db.Model):
+    """Content safety violations for persistent tracking and enforcement"""
+    __tablename__ = 'content_violations'
+    
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, db.ForeignKey('users.id'), nullable=False)
+    
+    # Violation details
+    discord_user_id = Column(String(20), nullable=False, index=True)  # Discord ID for quick lookup
+    prompt = Column(Text, nullable=False)  # The violating prompt
+    prompt_hash = Column(String(64), nullable=False, index=True)  # SHA256 hash for deduplication
+    
+    # Violation analysis
+    violation_type = Column(String(50), nullable=False)  # profanity, hate_crime, extremism, etc.
+    severity = Column(String(20), nullable=False)  # minor, moderate, severe, critical
+    severity_score = Column(Integer, nullable=False)  # Numeric severity (0-10)
+    confidence = Column(Integer, nullable=False)  # Confidence percentage (0-100)
+    
+    # Detection details
+    threat_categories = Column(JSON)  # List of detected threat types
+    reinforced_threats = Column(JSON)  # Reinforced threat analysis details
+    analysis_summary = Column(JSON)  # Complete analysis summary
+    
+    # Enforcement tracking
+    action_taken = Column(String(20), default='warning')  # warning, suspension, ban
+    is_appealed = Column(Boolean, default=False)
+    appeal_status = Column(String(20), default=None)  # pending, approved, denied
+    appeal_notes = Column(Text)
+    
+    # Timing
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    
+    def __repr__(self):
+        return f'<ContentViolation {self.id}:{self.discord_user_id}:{self.violation_type}>'
+
+class UserSuspension(db.Model):
+    """User suspension tracking for content safety enforcement"""
+    __tablename__ = 'user_suspensions'
+    
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, db.ForeignKey('users.id'), nullable=False)
+    
+    # Suspension details
+    discord_user_id = Column(String(20), nullable=False, index=True)
+    suspension_type = Column(String(20), nullable=False)  # temporary, permanent
+    suspension_reason = Column(String(100), nullable=False)  # violation_count, hate_crime, etc.
+    
+    # Violation history
+    total_violations = Column(Integer, nullable=False)
+    severe_violations = Column(Integer, default=0)
+    critical_violations = Column(Integer, default=0)
+    violation_ids = Column(JSON)  # List of violation IDs that led to suspension
+    
+    # Timing
+    suspended_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    suspended_until = Column(DateTime, nullable=True)  # NULL for permanent bans
+    lifted_at = Column(DateTime, nullable=True)
+    
+    # Status
+    is_active = Column(Boolean, default=True)
+    lifted_by = Column(String(20), nullable=True)  # Admin who lifted the suspension
+    lift_reason = Column(Text, nullable=True)
+    
+    def __repr__(self):
+        return f'<UserSuspension {self.id}:{self.discord_user_id}:{self.suspension_type}>'
+    
+    @property
+    def is_expired(self):
+        """Check if temporary suspension has expired"""
+        if self.suspension_type == 'permanent':
+            return False
+        if self.suspended_until is None:
+            return False
+        return datetime.now(timezone.utc) > self.suspended_until
