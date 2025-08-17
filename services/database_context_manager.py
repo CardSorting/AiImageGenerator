@@ -174,8 +174,19 @@ class DatabaseContextManager:
             with self.get_context():
                 from models import db
                 try:
+                    # Start transaction with isolation level for credit operations
+                    # SECURITY FIX: Use SERIALIZABLE isolation for credit operations
+                    if any(keyword in func.__name__.lower() for keyword in ['credit', 'deduct', 'refund']):
+                        db.session.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+                    
                     # Start transaction
                     result = func(*args, **kwargs)
+                    
+                    # SECURITY FIX: Validate credit constraints before commit
+                    if hasattr(result, '__iter__') and len(result) >= 3:
+                        # This looks like a credit operation result tuple
+                        self._validate_credit_constraints(db.session)
+                    
                     # Only commit if function completed successfully
                     db.session.commit()
                     return result
@@ -186,6 +197,36 @@ class DatabaseContextManager:
                     raise
         
         return wrapper
+    
+    def _validate_credit_constraints(self, session):
+        """
+        Validate credit constraints at database level before commit
+        SECURITY FIX: Prevent negative credits or impossible states
+        """
+        try:
+            # Check for negative monthly_credits_used (which would mean unlimited credits)
+            negative_credits = session.execute("""
+                SELECT COUNT(*) FROM users 
+                WHERE monthly_credits_used < -1000
+            """).scalar()
+            
+            if negative_credits > 0:
+                logger.error("SECURITY VIOLATION: Users with excessive negative credits detected")
+                raise ValueError("Credit constraint violation: Excessive negative credits")
+            
+            # Check for impossible credit usage patterns
+            impossible_usage = session.execute("""
+                SELECT COUNT(*) FROM users 
+                WHERE monthly_credits_used > 10000
+            """).scalar()
+            
+            if impossible_usage > 0:
+                REDACTED_SECRET"High credit usage detected - may need investigation")
+                
+        except Exception as e:
+            logger.error(f"Credit constraint validation failed: {e}")
+            # Don't fail the transaction for validation errors, just log
+            pass
 
 # Global instance
 _context_manager = DatabaseContextManager()

@@ -244,8 +244,8 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
     
     user_id = interaction.user.id
     
-    # Check subscription credits first
-    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user)
+    # SECURITY FIX: Atomic credit check and deduction
+    can_afford, credit_message, cost = bot.credit_service.atomic_check_and_deduct_credits(str(user_id), interaction.user)
     if not can_afford:
         embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
         
@@ -321,15 +321,7 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
             mask_file_id=mask_file_id
         )
         
-        # SECURITY FIX: Deduct credits BEFORE image generation to prevent bypass
-        deduction_result = bot.credit_service.deduct_credits(str(user_id), interaction.user)
-        if not deduction_result:
-            embed = bot.discord_service.create_error_embed(
-                "Failed to deduct credits. Please check your credit balance."
-            )
-            await interaction.followup.send(embed=embed)
-            bot.collision_prevention.complete_request(user_id)
-            return
+        # SECURITY FIX: Credits already atomically deducted, proceed with generation
         
         # Wait for job completion
         result = await bot.queue_manager.wait_for_job_completion(job_id, timeout=120.0)
@@ -810,8 +802,8 @@ async def sticker_command(interaction: discord.Interaction, prompt: str):
     
     user_id = interaction.user.id
     
-    # Check subscription credits first (using sticker-specific pricing)
-    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user, "sticker")
+    # SECURITY FIX: Atomic credit check and deduction for stickers
+    can_afford, credit_message, cost = bot.credit_service.atomic_check_and_deduct_credits(str(user_id), interaction.user, "sticker")
     if not can_afford:
         embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
         
@@ -862,15 +854,7 @@ async def sticker_command(interaction: discord.Interaction, prompt: str):
     try:
         from io import BytesIO
         
-        # SECURITY FIX: Deduct credits BEFORE sticker generation to prevent bypass
-        deduction_result = bot.credit_service.deduct_credits(str(user_id), interaction.user, "sticker")
-        if not deduction_result:
-            embed = bot.discord_service.create_error_embed(
-                "Failed to deduct credits. Please check your credit balance."
-            )
-            await interaction.followup.send(embed=embed)
-            bot.collision_prevention.complete_request(user_id)
-            return
+        # SECURITY FIX: Credits already atomically deducted, proceed with generation
         
         # Use unified queue for sticker creation
         logger.info(f"Creating sticker for user {interaction.user.name} with prompt: {prompt}")
@@ -1030,8 +1014,8 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
     user_id = interaction.user.id
     channel_id = interaction.channel_id
     
-    # Check subscription credits first
-    can_afford, credit_message, cost = bot.credit_service.can_afford_generation(str(user_id), interaction.user)
+    # SECURITY FIX: Atomic credit check and deduction
+    can_afford, credit_message, cost = bot.credit_service.atomic_check_and_deduct_credits(str(user_id), interaction.user)
     if not can_afford:
         embed = bot.discord_service.create_error_embed(credit_message, is_user_error=True)
         
@@ -1080,15 +1064,7 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         return
     
     try:
-        # SECURITY FIX: Deduct credits BEFORE image generation to prevent bypass
-        deduction_result = bot.credit_service.deduct_credits(str(user_id), interaction.user)
-        if not deduction_result:
-            embed = bot.discord_service.create_error_embed(
-                "Failed to deduct credits. Please check your credit balance."
-            )
-            await interaction.followup.send(embed=embed)
-            bot.collision_prevention.complete_request(user_id)
-            return
+        # SECURITY FIX: Credits already atomically deducted, proceed with generation
         
         # Use unified queue for image generation
         job_id = await bot.queue_manager.create_image(

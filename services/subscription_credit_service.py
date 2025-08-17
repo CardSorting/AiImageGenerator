@@ -772,6 +772,173 @@ class SubscriptionCreditService:
             logger.error(f"Error refunding credits: {e}")
             return False
     
+    @with_atomic_transaction
+    def atomic_check_and_deduct_credits(self, discord_id: str, user: discord.User, command_type: str = "standard") -> Tuple[bool, str, int]:
+        """
+        Atomically check if user can afford generation AND deduct credits in single transaction
+        CRITICAL SECURITY FIX: Prevents any race conditions or bypasses
+        
+        Returns:
+            Tuple of (success, message, cost)
+        """
+        try:
+            # Admin bypass with tracking
+            if self.is_admin(user):
+                cost = self._get_command_cost(command_type, user)
+                self._init_admin_user(discord_id, user.display_name)
+                
+                # Track admin usage but don't limit
+                db_user = self.db.get_or_create_user(discord_id, user.display_name)
+                if cost > 0:
+                    db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) + cost
+                
+                return True, f"Admin bypass: Generation costs {cost} credit (unlimited for admin)", cost
+            
+            cost = self._get_command_cost(command_type, user)
+            
+            # Get user's current credit information
+            db_user = self.db.get_or_create_user(discord_id, user.display_name)
+            
+            # Initialize monthly credit tracking if not exists
+            now = datetime.now(timezone.utc)
+            current_month_start = self._get_month_start(now)
+            
+            if not hasattr(db_user, 'monthly_credits_used') or db_user.monthly_credits_used is None:
+                db_user.monthly_credits_used = 0
+                db_user.monthly_credits_reset = current_month_start
+            
+            # Reset monthly credits if it's a new month
+            if self._should_reset_monthly_credits(db_user):
+                db_user.monthly_credits_used = 0
+                db_user.monthly_credits_reset = current_month_start
+                logger.info(f"Reset monthly credits for user {discord_id}")
+            
+            # Get subscription tier and calculate remaining credits
+            tier_info = self.get_user_subscription_tier(user)
+            monthly_allowance = tier_info["monthly_credits"]
+            used_this_month = db_user.monthly_credits_used or 0
+            remaining_credits = max(0, monthly_allowance - used_this_month)
+            
+            # Special handling for free tier stickers
+            if command_type == "sticker" and tier_info["tier_name"] == "Free User":
+                return self._atomic_handle_free_sticker_usage(db_user, discord_id, user)
+            
+            # ATOMIC CHECK: Verify user has enough credits
+            if remaining_credits < cost:
+                # User doesn't have enough credits - generate appropriate error message
+                next_reset = current_month_start + timedelta(days=32)
+                next_reset = self._get_month_start(next_reset)
+                days_until_reset = (next_reset - now).days
+                
+                if tier_info["tier_name"] == "Free Creator":
+                    # Check if they can claim daily bonus
+                    daily_eligible, daily_amount, daily_msg = self._check_daily_login_bonus(db_user)
+                    
+                    message = f"🎨 **Hey Creative Soul!** You've used your {monthly_allowance} monthly credits!\n\n"
+                    
+                    if daily_eligible:
+                        message += f"🌟 **GOOD NEWS!** Claim your daily bonus now!\n• Use `/daily-bonus` to get {daily_amount} credits\n• Keep your streak going! 🔥\n\n"
+                    
+                    message += (
+                        f"💡 **More ways to earn FREE credits:**\n"
+                        f"• 🌅 Daily login bonuses (up to 3 credits/day!)\n"
+                        f"• 🏆 Unlock achievements for bonus credits\n"
+                        f"• 🤝 Refer friends for 5 credits each\n\n"
+                        f"🚀 **Ready to create without limits?**\n"
+                        f"• **Supporter** ($4/month): 57 credits + perks\n"
+                        f"• **Supporter+** ($5/month): 71 credits + more perks\n" 
+                        f"• **Super Supporter** ($10/month): 143 credits + VIP status\n\n"
+                        f"📅 Your credits reset in **{days_until_reset} days**! 🎉\n"
+                        f"🔗 **[Level up your creativity here!]({self.server_invite_url})**"
+                    )
+                else:
+                    message = (
+                        f"❌ No credits remaining this month!\n"
+                        f"💎 **{tier_info['tier_name']}** ({tier_info['monthly_cost']}/month): {used_this_month}/{monthly_allowance} used\n"
+                        f"📅 Credits reset in **{days_until_reset} days** ({next_reset.strftime('%B %d')})\n\n"
+                        f"💰 **Need more credits?** Contact an admin to purchase additional credits!"
+                    )
+                
+                return False, message, cost
+            
+            # ATOMIC DEDUCT: User has enough credits, deduct them NOW
+            db_user.monthly_credits_used = used_this_month + cost
+            
+            # Track generation and check for achievements (except for stickers)
+            achievement_msg = ""
+            if command_type != "sticker":
+                # Increment total generations
+                total_gens = getattr(db_user, 'total_generations', 0) or 0
+                db_user.total_generations = total_gens + 1
+                
+                # Check for first generation bonus
+                first_gen_bonus = getattr(db_user, 'first_generation_bonus', False)
+                if not first_gen_bonus and total_gens == 0:
+                    db_user.first_generation_bonus = True
+                    db_user.monthly_credits_used = db_user.monthly_credits_used - 3  # 3 credit welcome bonus
+                    achievement_msg = "\n🎉 **WELCOME BONUS!** +3 credits for your first creation!"
+                
+                # Check for achievements
+                achievement_msg += self._check_and_award_achievements(db_user, discord_id, user)
+            
+            remaining_after = remaining_credits - cost
+            success_message = f"✅ Deducted {cost} credit. {remaining_after} remaining."
+            if achievement_msg:
+                success_message += achievement_msg
+                
+            logger.info(f"Atomically deducted {cost} credit from user {discord_id} for {command_type}. {remaining_after} remaining.")
+            return True, success_message, cost
+            
+        except Exception as e:
+            logger.error(f"Error in atomic credit check and deduct: {e}")
+            return False, "Error processing credits", 1
+    
+    def _atomic_handle_free_sticker_usage(self, db_user, discord_id: str, user: discord.User) -> Tuple[bool, str, int]:
+        """Handle sticker usage for free tier users atomically"""
+        try:
+            # Initialize free sticker usage tracking if not exists
+            if not hasattr(db_user, 'free_stickers_used_this_month'):
+                db_user.free_stickers_used_this_month = 0
+                db_user.free_stickers_reset = self._get_month_start()
+            
+            # Reset free sticker count if it's a new month
+            current_month_start = self._get_month_start()
+            if not db_user.free_stickers_reset or current_month_start > db_user.free_stickers_reset:
+                db_user.free_stickers_used_this_month = 0
+                db_user.free_stickers_reset = current_month_start
+            
+            # Check if user has exceeded free tier limit
+            free_limit = 15
+            used_this_month = db_user.free_stickers_used_this_month or 0
+            
+            if used_this_month >= free_limit:
+                next_reset = current_month_start + timedelta(days=32)
+                next_reset = self._get_month_start(next_reset)
+                days_until_reset = (next_reset - datetime.now(timezone.utc)).days
+                
+                message = (
+                    f"❌ **Free tier sticker limit reached!**\n\n"
+                    f"🏷️ You've used **{used_this_month}/{free_limit}** free stickers this month\n"
+                    f"📅 Limit resets in **{days_until_reset} days** ({next_reset.strftime('%B %d')})\n\n"
+                    f"🚀 **Subscribe for unlimited stickers at reduced cost:**\n"
+                    f"• **Supporter** ($4/month): Stickers at 1¢ each\n"
+                    f"• **Supporter+** ($5/month): Stickers at 1¢ each\n"
+                    f"• **Super Supporter** ($10/month): Stickers at 1¢ each\n\n"
+                    f"🔗 **[Join Our Discord Server]({self.server_invite_url})**"
+                )
+                return False, message, 0
+            
+            # ATOMIC DEDUCT: Increment free sticker usage
+            db_user.free_stickers_used_this_month = used_this_month + 1
+            remaining_free = free_limit - (used_this_month + 1)
+            
+            logger.info(f"Atomically used free sticker for user {discord_id}. {remaining_free} remaining.")
+            return True, f"Free sticker created! {remaining_free} free stickers remaining this month", 0
+            
+        except Exception as e:
+            logger.error(f"Error handling atomic free sticker usage: {e}")
+            return False, "Error checking free sticker allowance", 0
+    
     def create_subscription_embed(self, user: discord.User) -> discord.Embed:
         """Create embed showing subscription and credit information"""
         try:

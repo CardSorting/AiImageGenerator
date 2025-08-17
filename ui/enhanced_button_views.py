@@ -215,9 +215,9 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
     def _create_single_mockup_callback(self, product_type: str):
         """Create callback function for individual product mockup button"""
         async def single_mockup_callback(interaction: discord.Interaction):
-            # SECURITY FIX: Check credits BEFORE processing button interaction
+            # SECURITY FIX: Atomic credit check and deduction for button interactions
             if self.credit_service:
-                can_afford, credit_message, cost = self.credit_service.can_afford_generation(str(interaction.user.id), interaction.user)
+                can_afford, credit_message, cost = self.credit_service.atomic_check_and_deduct_credits(str(interaction.user.id), interaction.user)
                 if not can_afford:
                     embed = discord.Embed(
                         title="❌ Credit Required",
@@ -236,17 +236,6 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                             pass
                     
                     await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
-                    return
-                
-                # SECURITY FIX: Deduct credits BEFORE mockup generation
-                deduction_result = self.credit_service.deduct_credits(str(interaction.user.id), interaction.user)
-                if not deduction_result:
-                    embed = discord.Embed(
-                        title="❌ Credit Deduction Failed",
-                        description="Failed to deduct credits. Please check your credit balance.",
-                        color=0xff0000
-                    )
-                    await interaction.response.send_message(embed=embed, ephemeral=True)
                     return
             
             await interaction.response.defer()
