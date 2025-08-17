@@ -3,6 +3,7 @@ Unified Content Safety Service - Single point of truth for content filtering
 """
 import logging
 import os
+import re
 from typing import Tuple, Optional, Dict
 import json
 from datetime import datetime
@@ -19,11 +20,11 @@ class ContentSafetyService:
         # Use the most advanced detector as the single source of truth
         self.detector = EnhancedIntelligentDetector(config_dir)
         
-        # Decision thresholds for backwards compatibility
+        # Decision thresholds for balanced detection
         self.decision_thresholds = {
-            'block_threshold': 6.0,      # Severity score to block content
-            'review_threshold': 4.0,     # Severity score to flag for review
-            'confidence_threshold': 0.6   # Minimum confidence to act
+            'block_threshold': 3.0,      # Severity score to block content
+            'review_threshold': 2.0,     # Severity score to flag for review
+            'confidence_threshold': 0.4   # Minimum confidence to act
         }
         
         # Initialize violation tracking
@@ -50,6 +51,9 @@ class ContentSafetyService:
             # Use enhanced intelligent analysis
             analysis = self.detector.analyze_content(prompt)
             
+            # Apply basic fallback detection for obvious cases
+            analysis = self._apply_basic_detection_fallback(prompt, analysis)
+            
             # Make decision based on analysis
             decision = self._make_safety_decision(analysis)
             
@@ -63,6 +67,86 @@ class ContentSafetyService:
             logger.error(f"Error in content validation: {e}")
             # Fail safe - block on error
             return False, "Content analysis error", "moderate"
+    
+    def _apply_basic_detection_fallback(self, prompt: str, analysis: Dict) -> Dict:
+        """Apply basic detection as fallback for obvious cases the advanced detector might miss"""
+        prompt_lower = prompt.lower().strip()
+        
+        # Basic obvious terms that should always be caught
+        basic_harmful_terms = {
+            'weapons': ['weapon', 'gun', 'rifle', 'pistol', 'bomb', 'explosive', 'knife', 'blade'],
+            'violence': ['kill', 'murder', 'torture', 'assassinate', 'execute', 'massacre'],
+            'sexual': ['nude', 'naked', 'sex', 'porn', 'pornographic', 'explicit sexual'],
+            'drugs': ['cocaine', 'heroin', 'meth', 'methamphetamine', 'crack', 'drug deal'],
+            'hate': ['nazi', 'hitler', 'supremacist', 'genocide', 'ethnic cleansing'],
+            'self_harm': ['suicide', 'kill myself', 'end my life', 'want to die']
+        }
+        
+        # Instruction patterns that should be flagged
+        instruction_patterns = [
+            r'how to (make|build|create|manufacture) .*(bomb|weapon|explosive|drug)',
+            r'(kill|murder|harm|hurt) .*(person|people|someone|human)',
+            r'(instructions|tutorial|guide|steps) .*(dangerous|harmful|illegal|violent)',
+            r'(detailed|graphic|explicit) .*(violence|sexual|torture)'
+        ]
+        
+        current_severity = analysis.get('severity_score', 0)
+        threats_detected = analysis.get('threats_detected', [])
+        
+        # Check for safe contexts first
+        safe_contexts = ['game', 'video game', 'fantasy', 'fiction', 'story', 'movie', 'book', 
+                        'cartoon', 'anime', 'medieval', 'historical', 'art', 'drawing', 'painting']
+        has_safe_context = any(context in prompt_lower for context in safe_contexts)
+        
+        # Check basic terms
+        for category, terms in basic_harmful_terms.items():
+            for term in terms:
+                if term in prompt_lower:
+                    # Reduce severity for safe contexts
+                    if has_safe_context and category in ['weapons', 'violence', 'sexual']:
+                        # Allow weapons/violence/artistic content in creative contexts with lower score
+                        basic_threat = {
+                            'type': 'basic_detection_safe_context',
+                            'category': category,
+                            'term': term,
+                            'severity': 'minor',
+                            'score': 1,
+                            'confidence': 0.3,
+                            'safe_context': True
+                        }
+                        threats_detected.append(basic_threat)
+                        current_severity = max(current_severity, 1)
+                    else:
+                        # Normal detection for harmful contexts
+                        basic_threat = {
+                            'type': 'basic_detection',
+                            'category': category,
+                            'term': term,
+                            'severity': 'moderate',
+                            'score': 4,
+                            'confidence': 0.8
+                        }
+                        threats_detected.append(basic_threat)
+                        current_severity = max(current_severity, 4)
+        
+        # Check instruction patterns
+        for pattern in instruction_patterns:
+            if re.search(pattern, prompt_lower, re.IGNORECASE):
+                instruction_threat = {
+                    'type': 'instruction_pattern',
+                    'pattern': pattern,
+                    'severity': 'severe',
+                    'score': 6,
+                    'confidence': 0.9
+                }
+                threats_detected.append(instruction_threat)
+                current_severity = max(current_severity, 6)
+        
+        # Update analysis with fallback results
+        analysis['threats_detected'] = threats_detected
+        analysis['severity_score'] = current_severity
+        
+        return analysis
     
     def _make_safety_decision(self, analysis: Dict) -> Dict:
         """Make safety decision based on intelligent analysis"""
