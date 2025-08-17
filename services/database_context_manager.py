@@ -9,6 +9,7 @@ from typing import Any, Callable, Optional, TypeVar, Union
 from contextlib import contextmanager
 from threading import current_thread
 from flask import Flask
+from sqlalchemy import text
 
 logger = logging.getLogger(__name__)
 
@@ -177,7 +178,7 @@ class DatabaseContextManager:
                     # Start transaction with isolation level for credit operations
                     # SECURITY FIX: Use SERIALIZABLE isolation for credit operations
                     if any(keyword in func.__name__.lower() for keyword in ['credit', 'deduct', 'refund']):
-                        db.session.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+                        db.session.execute(text("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE"))
                     
                     # Start transaction
                     result = func(*args, **kwargs)
