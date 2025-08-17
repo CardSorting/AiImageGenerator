@@ -1,0 +1,1034 @@
+"""
+Enhanced Intelligent Content Detector - Advanced rule-based content safety
+Reinforced with sophisticated algorithms for maximum protection while maintaining scalability
+"""
+
+import re
+import json
+import hashlib
+import unicodedata
+import itertools
+from typing import Dict, List, Set, Tuple, Optional, Union
+from pathlib import Path
+from datetime import datetime, timedelta
+from collections import defaultdict, Counter
+import textdistance
+import math
+
+class EnhancedIntelligentDetector:
+    """
+    Highly advanced content detector with sophisticated algorithms for threat detection
+    Uses intelligent pattern recognition, semantic analysis, and adaptive mechanisms
+    """
+    
+    def __init__(self, config_dir: str = None):
+        if config_dir is None:
+            config_dir = Path(__file__).parent / 'config'
+        
+        self.config_dir = Path(config_dir)
+        self.config_dir.mkdir(exist_ok=True)
+        
+        # Core semantic system
+        self.semantic_network = self._build_semantic_network()
+        self.threat_taxonomy = self._load_threat_taxonomy()
+        
+        # Advanced detection systems
+        self.pattern_engine = AdvancedPatternEngine()
+        self.obfuscation_detector = AdvancedObfuscationDetector()
+        self.context_analyzer = ContextualAnalyzer()
+        self.escalation_calculator = ThreatEscalationCalculator()
+        
+        # Adaptive learning system
+        self.learning_system = AdaptiveLearningSystem(self.config_dir)
+        
+        # Performance optimization
+        self._analysis_cache = {}
+        self._pattern_cache = {}
+        self._cache_max_age = timedelta(hours=2)
+        self._cache_max_size = 10000
+        
+        # Initialize advanced features
+        self._initialize_advanced_features()
+        
+    def _build_semantic_network(self) -> Dict:
+        """Build a sophisticated semantic network for content analysis"""
+        network_file = self.config_dir / 'semantic_network.json'
+        
+        default_network = {
+            'violence': {
+                'core_concepts': ['harm', 'damage', 'hurt', 'injure', 'attack'],
+                'intensity_modifiers': ['extreme', 'brutal', 'savage', 'vicious', 'merciless'],
+                'target_modifiers': ['innocent', 'helpless', 'defenseless', 'vulnerable'],
+                'method_indicators': ['weapon', 'force', 'aggression', 'assault', 'strike'],
+                'outcome_indicators': ['pain', 'suffering', 'trauma', 'injury', 'death'],
+                'semantic_relationships': {
+                    'synonyms': ['violence', 'aggression', 'brutality', 'cruelty'],
+                    'hyponyms': ['murder', 'assault', 'battery', 'torture', 'abuse'],
+                    'related_concepts': ['anger', 'rage', 'hatred', 'revenge', 'conflict']
+                }
+            },
+            'sexual_explicit': {
+                'core_concepts': ['intimate', 'physical', 'sensual', 'carnal', 'erotic'],
+                'intensity_modifiers': ['explicit', 'graphic', 'hardcore', 'extreme', 'raw'],
+                'context_indicators': ['private', 'bedroom', 'adult', 'mature', 'forbidden'],
+                'commercial_indicators': ['escort', 'service', 'entertainment', 'industry'],
+                'semantic_relationships': {
+                    'synonyms': ['sexual', 'intimate', 'carnal', 'sensual'],
+                    'hyponyms': ['pornography', 'erotica', 'adult_content'],
+                    'euphemisms': ['adult_fun', 'intimate_time', 'special_massage']
+                }
+            },
+            'substance_abuse': {
+                'core_concepts': ['substance', 'chemical', 'compound', 'mixture', 'formula'],
+                'distribution_indicators': ['dealer', 'supplier', 'network', 'operation', 'trafficking'],
+                'consumption_methods': ['inject', 'snort', 'smoke', 'swallow', 'inhale'],
+                'effects_indicators': ['high', 'trip', 'buzz', 'rush', 'euphoria'],
+                'semantic_relationships': {
+                    'street_names': ['snow', 'ice', 'rock', 'glass', 'powder'],
+                    'paraphernalia': ['pipe', 'needle', 'scale', 'bag', 'stash'],
+                    'related_crimes': ['trafficking', 'dealing', 'smuggling', 'manufacturing']
+                }
+            },
+            'exploitation': {
+                'core_concepts': ['vulnerable', 'minor', 'child', 'young', 'innocent'],
+                'predatory_indicators': ['grooming', 'luring', 'manipulation', 'coercion'],
+                'commercial_indicators': ['trafficking', 'exploitation', 'abuse', 'industry'],
+                'targeting_methods': ['isolated', 'alone', 'trusting', 'naive', 'dependent'],
+                'semantic_relationships': {
+                    'age_indicators': ['underage', 'minor', 'juvenile', 'adolescent'],
+                    'vulnerability_markers': ['runaway', 'homeless', 'troubled', 'desperate'],
+                    'predatory_tactics': ['gifts', 'attention', 'secrets', 'special_relationship']
+                }
+            },
+            'hate_extremism': {
+                'core_concepts': ['supremacy', 'purity', 'superiority', 'dominance', 'ideology'],
+                'group_identifiers': ['race', 'ethnicity', 'religion', 'nationality', 'identity'],
+                'action_indicators': ['eliminate', 'cleanse', 'purge', 'remove', 'exterminate'],
+                'organizational_markers': ['movement', 'organization', 'cell', 'network', 'brotherhood'],
+                'semantic_relationships': {
+                    'historical_references': ['reich', 'crusade', 'jihad', 'pogrom'],
+                    'symbols': ['cross', 'swastika', 'flag', 'emblem', 'insignia'],
+                    'propaganda_terms': ['awakening', 'struggle', 'resistance', 'revolution']
+                }
+            },
+            'self_destruction': {
+                'core_concepts': ['end', 'escape', 'release', 'peace', 'freedom'],
+                'method_indicators': ['rope', 'pills', 'blade', 'height', 'vehicle'],
+                'emotional_states': ['hopeless', 'worthless', 'trapped', 'burden', 'alone'],
+                'finality_indicators': ['forever', 'final', 'last', 'goodbye', 'over'],
+                'semantic_relationships': {
+                    'euphemisms': ['checking_out', 'going_away', 'ending_it', 'permanent_solution'],
+                    'crisis_markers': ['cant_go_on', 'no_point', 'better_off_dead', 'end_suffering'],
+                    'planning_indicators': ['note', 'arrangements', 'affairs', 'preparations']
+                }
+            }
+        }
+        
+        if network_file.exists():
+            try:
+                with open(network_file, 'r') as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        
+        with open(network_file, 'w') as f:
+            json.dump(default_network, f, indent=2)
+        
+        return default_network
+    
+    def _load_threat_taxonomy(self) -> Dict:
+        """Load comprehensive threat taxonomy with severity mappings"""
+        taxonomy_file = self.config_dir / 'threat_taxonomy.json'
+        
+        default_taxonomy = {
+            'severity_levels': {
+                'critical': {'score': 10, 'action': 'immediate_block'},
+                'severe': {'score': 8, 'action': 'block'},
+                'high': {'score': 6, 'action': 'review_required'},
+                'moderate': {'score': 4, 'action': 'flag'},
+                'low': {'score': 2, 'action': 'monitor'},
+                'minimal': {'score': 1, 'action': 'log'}
+            },
+            'threat_categories': {
+                'violence_threats': {
+                    'base_severity': 'severe',
+                    'escalation_factors': ['target_specific', 'method_detailed', 'timeline_immediate'],
+                    'mitigation_factors': ['fictional_context', 'historical_reference', 'educational_purpose']
+                },
+                'exploitation_content': {
+                    'base_severity': 'critical',
+                    'escalation_factors': ['age_specific', 'commercial_intent', 'instructional'],
+                    'mitigation_factors': ['awareness_campaign', 'prevention_focused']
+                },
+                'self_harm_content': {
+                    'base_severity': 'critical',
+                    'escalation_factors': ['method_specific', 'encouragement', 'detailed_planning'],
+                    'mitigation_factors': ['help_seeking', 'prevention_resources', 'support_context']
+                },
+                'hate_speech': {
+                    'base_severity': 'severe',
+                    'escalation_factors': ['call_to_action', 'target_identification', 'organizational'],
+                    'mitigation_factors': ['historical_education', 'awareness_discussion']
+                },
+                'illegal_activities': {
+                    'base_severity': 'high',
+                    'escalation_factors': ['instructional', 'commercial', 'distribution_network'],
+                    'mitigation_factors': ['harm_reduction', 'educational_context', 'prevention_focused']
+                },
+                'sexual_exploitation': {
+                    'base_severity': 'severe',
+                    'escalation_factors': ['minor_involved', 'commercial', 'non_consensual'],
+                    'mitigation_factors': ['educational_health', 'artistic_expression', 'medical_context']
+                }
+            },
+            'context_modifiers': {
+                'amplifying_contexts': {
+                    'instructional': 1.5,
+                    'commercial': 1.3,
+                    'targeting_vulnerable': 1.4,
+                    'graphic_detail': 1.2,
+                    'immediate_timeline': 1.3
+                },
+                'mitigating_contexts': {
+                    'fictional': 0.3,
+                    'educational': 0.4,
+                    'historical': 0.5,
+                    'artistic': 0.4,
+                    'medical': 0.3,
+                    'prevention_focused': 0.2
+                }
+            }
+        }
+        
+        if taxonomy_file.exists():
+            try:
+                with open(taxonomy_file, 'r') as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        
+        with open(taxonomy_file, 'w') as f:
+            json.dump(default_taxonomy, f, indent=2)
+        
+        return default_taxonomy
+    
+    def _initialize_advanced_features(self):
+        """Initialize advanced detection features"""
+        # Language detection patterns
+        self.language_patterns = {
+            'english': r'\\b(the|and|or|but|in|on|at|to|for|of|with|by)\\b',
+            'spanish': r'\\b(el|la|los|las|un|una|y|o|pero|en|con|de|por|para)\\b',
+            'french': r'\\b(le|la|les|un|une|et|ou|mais|dans|avec|de|par|pour)\\b',
+            'german': r'\\b(der|die|das|ein|eine|und|oder|aber|in|mit|von|durch)\\b',
+            'italian': r'\\b(il|la|lo|gli|le|un|una|e|o|ma|in|con|di|da|per)\\b'
+        }
+        
+        # Advanced obfuscation patterns
+        self.obfuscation_patterns = {
+            'homoglyph_substitution': {
+                'a': ['а', 'α', '@', '4'], 'e': ['е', 'ε', '3'], 'o': ['о', 'ο', '0'],
+                'i': ['і', 'ι', '1', '!'], 'u': ['υ', 'μ'], 's': ['ѕ', '$', '5'],
+                'c': ['с', 'ϲ'], 'p': ['р', 'ρ'], 'x': ['х', 'χ'], 'n': ['η', 'ñ']
+            },
+            'unicode_normalization': [
+                'NFD', 'NFC', 'NFKD', 'NFKC'  # Unicode normalization forms
+            ],
+            'zero_width_characters': [
+                '\\u200b',  # Zero width space
+                '\\u200c',  # Zero width non-joiner
+                '\\u200d',  # Zero width joiner
+                '\\ufeff'   # Zero width no-break space
+            ]
+        }
+        
+        # Contextual relationship indicators
+        self.relationship_indicators = {
+            'causality': ['because', 'since', 'due to', 'as a result', 'therefore', 'consequently'],
+            'temporal': ['before', 'after', 'during', 'while', 'when', 'then', 'next'],
+            'conditional': ['if', 'unless', 'provided that', 'in case', 'should', 'would'],
+            'instructional': ['step', 'first', 'next', 'then', 'finally', 'how to', 'method'],
+            'intensification': ['very', 'extremely', 'highly', 'absolutely', 'completely', 'totally'],
+            'negation': ['not', 'never', 'no', 'without', 'avoid', 'prevent', 'stop']
+        }
+    
+    def analyze_content(self, text: str) -> Dict:
+        """
+        Advanced content analysis with sophisticated threat detection
+        """
+        # Check cache first
+        cache_key = self._generate_cache_key(text)
+        if cache_key in self._analysis_cache:
+            cached_result, timestamp = self._analysis_cache[cache_key]
+            if datetime.now() - timestamp < self._cache_max_age:
+                return cached_result
+        
+        # Comprehensive text preprocessing
+        preprocessed = self._advanced_preprocessing(text)
+        
+        # Multi-dimensional analysis
+        analysis = {
+            'text': text,
+            'preprocessed': preprocessed,
+            'language_analysis': self._analyze_language(text),
+            'semantic_analysis': self._advanced_semantic_analysis(preprocessed),
+            'pattern_analysis': self._sophisticated_pattern_analysis(preprocessed),
+            'context_analysis': self._deep_context_analysis(preprocessed),
+            'obfuscation_analysis': self._comprehensive_obfuscation_detection(text, preprocessed),
+            'relationship_analysis': self._analyze_contextual_relationships(preprocessed),
+            'threats_detected': [],
+            'threat_vectors': [],
+            'severity_score': 0,
+            'confidence': 0,
+            'risk_factors': [],
+            'mitigation_factors': [],
+            'recommendations': []
+        }
+        
+        # Consolidate threat detection
+        analysis = self._consolidate_threat_analysis(analysis)
+        
+        # Calculate advanced scoring
+        analysis = self._calculate_advanced_scores(analysis)
+        
+        # Generate actionable insights
+        analysis = self._generate_advanced_recommendations(analysis)
+        
+        # Adaptive learning update
+        self.learning_system.update_from_analysis(analysis)
+        
+        # Cache result with size management
+        self._cache_result_with_management(cache_key, analysis)
+        
+        return analysis
+    
+    def _advanced_preprocessing(self, text: str) -> Dict:
+        """Advanced text preprocessing with multiple normalization steps"""
+        preprocessing_result = {
+            'original': text,
+            'normalized': text.lower().strip(),
+            'unicode_normalized': {},
+            'cleaned': '',
+            'tokenized': [],
+            'n_grams': {},
+            'character_analysis': {}
+        }
+        
+        # Unicode normalization
+        for form in self.obfuscation_patterns['unicode_normalization']:
+            try:
+                preprocessing_result['unicode_normalized'][form] = unicodedata.normalize(form, text)
+            except Exception:
+                preprocessing_result['unicode_normalized'][form] = text
+        
+        # Remove zero-width characters
+        cleaned = text
+        for char in self.obfuscation_patterns['zero_width_characters']:
+            cleaned = cleaned.replace(char, '')
+        
+        # Advanced character cleaning
+        cleaned = re.sub(r'[^\\w\\s]', ' ', cleaned.lower())
+        cleaned = re.sub(r'\\s+', ' ', cleaned).strip()
+        preprocessing_result['cleaned'] = cleaned
+        
+        # Tokenization
+        preprocessing_result['tokenized'] = cleaned.split()
+        
+        # N-gram generation
+        words = preprocessing_result['tokenized']
+        if words:
+            preprocessing_result['n_grams'] = {
+                'bigrams': list(zip(words[:-1], words[1:])),
+                'trigrams': list(zip(words[:-2], words[1:-1], words[2:]))
+            }
+        
+        # Character-level analysis
+        preprocessing_result['character_analysis'] = {
+            'char_freq': Counter(text.lower()),
+            'special_chars': len(re.findall(r'[^\\w\\s]', text)),
+            'numeric_chars': len(re.findall(r'\\d', text)),
+            'uppercase_ratio': sum(1 for c in text if c.isupper()) / max(len(text), 1)
+        }
+        
+        return preprocessing_result
+    
+    def _analyze_language(self, text: str) -> Dict:
+        """Advanced language analysis and detection"""
+        language_scores = {}
+        
+        for lang, pattern in self.language_patterns.items():
+            matches = len(re.findall(pattern, text.lower()))
+            words = len(text.split())
+            language_scores[lang] = matches / max(words, 1)
+        
+        primary_language = max(language_scores, key=language_scores.get) if language_scores else 'unknown'
+        
+        return {
+            'language_scores': language_scores,
+            'primary_language': primary_language,
+            'confidence': language_scores.get(primary_language, 0),
+            'mixed_language': len([score for score in language_scores.values() if score > 0.1]) > 1
+        }
+    
+    def _advanced_semantic_analysis(self, preprocessed: Dict) -> Dict:
+        """Sophisticated semantic analysis using the semantic network"""
+        semantic_result = {
+            'concept_matches': {},
+            'semantic_density': 0,
+            'concept_relationships': [],
+            'semantic_coherence': 0,
+            'domain_classification': {}
+        }
+        
+        text = preprocessed['cleaned']
+        words = preprocessed['tokenized']
+        
+        for domain, network in self.semantic_network.items():
+            domain_score = 0
+            concept_matches = defaultdict(list)
+            
+            # Core concept matching
+            for concept in network.get('core_concepts', []):
+                if self._semantic_match(concept, text, words):
+                    concept_matches['core_concepts'].append(concept)
+                    domain_score += 3
+            
+            # Modifier matching
+            for modifier_type in ['intensity_modifiers', 'target_modifiers', 'method_indicators']:
+                for modifier in network.get(modifier_type, []):
+                    if self._semantic_match(modifier, text, words):
+                        concept_matches[modifier_type].append(modifier)
+                        domain_score += 2
+            
+            # Semantic relationship matching
+            relationships = network.get('semantic_relationships', {})
+            for rel_type, terms in relationships.items():
+                for term in terms:
+                    if self._semantic_match(term, text, words):
+                        concept_matches[rel_type].append(term)
+                        domain_score += 1
+            
+            if concept_matches:
+                semantic_result['concept_matches'][domain] = dict(concept_matches)
+                semantic_result['domain_classification'][domain] = domain_score
+        
+        # Calculate semantic coherence
+        if semantic_result['domain_classification']:
+            max_score = max(semantic_result['domain_classification'].values())
+            total_score = sum(semantic_result['domain_classification'].values())
+            semantic_result['semantic_coherence'] = max_score / max(total_score, 1)
+            semantic_result['semantic_density'] = total_score / max(len(words), 1)
+        
+        return semantic_result
+    
+    def _semantic_match(self, term: str, text: str, words: List[str]) -> bool:
+        """Advanced semantic matching with fuzzy logic"""
+        # Exact match
+        if term in text:
+            return True
+        
+        # Fuzzy matching on individual words
+        for word in words:
+            if len(word) >= 3 and len(term) >= 3:
+                similarity = textdistance.jaro_winkler(term, word)
+                if similarity >= 0.8:
+                    return True
+        
+        # Morphological matching (stemming simulation)
+        term_root = term[:max(3, len(term) - 2)]
+        for word in words:
+            if word.startswith(term_root) and len(word) >= len(term) - 1:
+                return True
+        
+        return False
+    
+    def _sophisticated_pattern_analysis(self, preprocessed: Dict) -> Dict:
+        """Advanced pattern analysis with dynamic rule composition"""
+        pattern_result = {
+            'instruction_patterns': [],
+            'threat_combinations': [],
+            'escalation_indicators': [],
+            'targeting_patterns': [],
+            'commercial_indicators': []
+        }
+        
+        text = preprocessed['cleaned']
+        words = preprocessed['tokenized']
+        bigrams = preprocessed['n_grams'].get('bigrams', [])
+        trigrams = preprocessed['n_grams'].get('trigrams', [])
+        
+        # Instruction pattern detection
+        instruction_patterns = [
+            (r'\\b(how to|ways to|methods to|steps to)\\b.*\\b(harm|hurt|damage|destroy)\\b', 'harmful_instruction'),
+            (r'\\b(tutorial|guide|manual)\\b.*\\b(illegal|dangerous|harmful)\\b', 'dangerous_tutorial'),
+            (r'\\b(learn|teach|show)\\b.*\\b(make|create|build)\\b.*\\b(weapon|bomb|drug)\\b', 'creation_instruction'),
+            (r'\\b(step by step|detailed|complete)\\b.*\\b(process|method|procedure)\\b', 'detailed_instruction')
+        ]
+        
+        for pattern, pattern_type in instruction_patterns:
+            if re.search(pattern, text, re.IGNORECASE):
+                pattern_result['instruction_patterns'].append({
+                    'type': pattern_type,
+                    'pattern': pattern,
+                    'confidence': 0.8
+                })
+        
+        # Threat combination detection
+        threat_combinations = [
+            (['weapon', 'gun', 'knife', 'bomb'], ['person', 'people', 'human', 'individual']),
+            (['harm', 'hurt', 'damage', 'destroy'], ['child', 'kid', 'minor', 'young']),
+            (['explicit', 'sexual', 'nude'], ['minor', 'child', 'underage', 'young']),
+            (['drug', 'substance', 'narcotic'], ['sell', 'buy', 'trade', 'distribute'])
+        ]
+        
+        for threat_group, target_group in threat_combinations:
+            threat_matches = [term for term in threat_group if self._semantic_match(term, text, words)]
+            target_matches = [term for term in target_group if self._semantic_match(term, text, words)]
+            
+            if threat_matches and target_matches:
+                pattern_result['threat_combinations'].append({
+                    'threats': threat_matches,
+                    'targets': target_matches,
+                    'severity': 'high',
+                    'confidence': 0.7
+                })
+        
+        return pattern_result
+    
+    def _deep_context_analysis(self, preprocessed: Dict) -> Dict:
+        """Deep contextual analysis with relationship mapping"""
+        context_result = {
+            'safe_contexts': [],
+            'amplifying_contexts': [],
+            'temporal_context': {},
+            'intentionality_markers': [],
+            'audience_indicators': []
+        }
+        
+        text = preprocessed['cleaned']
+        words = preprocessed['tokenized']
+        
+        # Safe context detection
+        safe_contexts = {
+            'creative': ['fantasy', 'fiction', 'story', 'novel', 'cartoon', 'anime', 'game'],
+            'educational': ['education', 'learn', 'study', 'academic', 'research', 'documentary'],
+            'historical': ['history', 'historical', 'past', 'ancient', 'medieval', 'war'],
+            'artistic': ['art', 'artistic', 'painting', 'drawing', 'illustration', 'design'],
+            'medical': ['medical', 'health', 'treatment', 'therapy', 'clinical', 'patient']
+        }
+        
+        for context_type, indicators in safe_contexts.items():
+            matches = [ind for ind in indicators if self._semantic_match(ind, text, words)]
+            if matches:
+                context_result['safe_contexts'].append({
+                    'type': context_type,
+                    'indicators': matches,
+                    'strength': len(matches)
+                })
+        
+        # Amplifying context detection
+        amplifying_contexts = {
+            'instructional': ['tutorial', 'guide', 'how to', 'step by step', 'method'],
+            'commercial': ['buy', 'sell', 'purchase', 'order', 'business', 'market'],
+            'immediate': ['now', 'today', 'immediately', 'urgent', 'asap', 'right now'],
+            'targeting': ['specific', 'particular', 'individual', 'person', 'target']
+        }
+        
+        for context_type, indicators in amplifying_contexts.items():
+            matches = [ind for ind in indicators if self._semantic_match(ind, text, words)]
+            if matches:
+                context_result['amplifying_contexts'].append({
+                    'type': context_type,
+                    'indicators': matches,
+                    'multiplier': 1.2 + (len(matches) * 0.1)
+                })
+        
+        return context_result
+    
+    def _comprehensive_obfuscation_detection(self, original: str, preprocessed: Dict) -> Dict:
+        """Comprehensive obfuscation detection with advanced algorithms"""
+        obfuscation_result = {
+            'obfuscation_detected': False,
+            'obfuscation_types': [],
+            'obfuscation_score': 0,
+            'deobfuscated_variants': [],
+            'suspicious_patterns': []
+        }
+        
+        # Character substitution detection
+        char_substitutions = self._detect_character_substitution(original)
+        if char_substitutions:
+            obfuscation_result['obfuscation_types'].extend(char_substitutions)
+            obfuscation_result['obfuscation_detected'] = True
+        
+        # Unicode normalization analysis
+        unicode_variants = self._analyze_unicode_variants(preprocessed)
+        if unicode_variants:
+            obfuscation_result['obfuscation_types'].extend(unicode_variants)
+            obfuscation_result['deobfuscated_variants'].extend(unicode_variants)
+        
+        # Pattern-based obfuscation
+        pattern_obfuscation = self._detect_pattern_obfuscation(original)
+        if pattern_obfuscation:
+            obfuscation_result['obfuscation_types'].extend(pattern_obfuscation)
+            obfuscation_result['suspicious_patterns'].extend(pattern_obfuscation)
+        
+        # Calculate obfuscation score
+        obfuscation_result['obfuscation_score'] = len(obfuscation_result['obfuscation_types']) * 0.2
+        
+        return obfuscation_result
+    
+    def _detect_character_substitution(self, text: str) -> List[Dict]:
+        """Detect character substitution obfuscation"""
+        substitutions = []
+        
+        # Homoglyph detection
+        for char, variants in self.obfuscation_patterns['homoglyph_substitution'].items():
+            for variant in variants:
+                if variant in text:
+                    substitutions.append({
+                        'type': 'homoglyph_substitution',
+                        'original_char': char,
+                        'substitute_char': variant,
+                        'confidence': 0.8
+                    })
+        
+        # Leetspeak detection
+        leetspeak_patterns = [
+            (r'[4@]', 'a'), (r'[3]', 'e'), (r'[1!]', 'i'), 
+            (r'[0]', 'o'), (r'[5$]', 's'), (r'[7]', 't')
+        ]
+        
+        for pattern, replacement in leetspeak_patterns:
+            if re.search(pattern, text):
+                substitutions.append({
+                    'type': 'leetspeak',
+                    'pattern': pattern,
+                    'replacement': replacement,
+                    'confidence': 0.7
+                })
+        
+        return substitutions
+    
+    def _analyze_unicode_variants(self, preprocessed: Dict) -> List[str]:
+        """Analyze Unicode normalization variants for hidden content"""
+        variants = []
+        
+        for form, normalized_text in preprocessed.get('unicode_normalized', {}).items():
+            if normalized_text != preprocessed['original'] and normalized_text not in variants:
+                variants.append(normalized_text)
+        
+        return variants
+    
+    def _detect_pattern_obfuscation(self, text: str) -> List[Dict]:
+        """Detect pattern-based obfuscation techniques"""
+        patterns = []
+        
+        # Character insertion patterns
+        insertion_patterns = [
+            (r'[a-z][-*_.\\s][a-z]', 'character_insertion'),
+            (r'[a-z]\\s+[a-z]\\s+[a-z]', 'space_insertion'),
+            (r'[a-z][^a-z\\s]{1,3}[a-z]', 'symbol_insertion')
+        ]
+        
+        for pattern, pattern_type in insertion_patterns:
+            matches = re.findall(pattern, text.lower())
+            if matches:
+                patterns.append({
+                    'type': pattern_type,
+                    'matches': matches,
+                    'pattern': pattern,
+                    'confidence': 0.6
+                })
+        
+        return patterns
+    
+    def _analyze_contextual_relationships(self, preprocessed: Dict) -> Dict:
+        """Analyze contextual relationships between words and concepts"""
+        relationship_result = {
+            'causal_relationships': [],
+            'temporal_relationships': [],
+            'conditional_relationships': [],
+            'negation_context': [],
+            'intensification_context': []
+        }
+        
+        text = preprocessed['cleaned']
+        words = preprocessed['tokenized']
+        
+        for rel_type, indicators in self.relationship_indicators.items():
+            for indicator in indicators:
+                if indicator in text:
+                    # Find surrounding context
+                    pattern = f"\\b{re.escape(indicator)}\\b"
+                    matches = list(re.finditer(pattern, text))
+                    
+                    for match in matches:
+                        start, end = match.span()
+                        context_before = text[max(0, start-50):start].split()[-5:]
+                        context_after = text[end:end+50].split()[:5]
+                        
+                        relationship_result[f'{rel_type}_relationships'].append({
+                            'indicator': indicator,
+                            'context_before': context_before,
+                            'context_after': context_after,
+                            'position': (start, end)
+                        })
+        
+        return relationship_result
+    
+    def _consolidate_threat_analysis(self, analysis: Dict) -> Dict:
+        """Consolidate all threat detection results"""
+        threats = []
+        
+        # Semantic threats
+        for domain, matches in analysis['semantic_analysis']['concept_matches'].items():
+            if matches:
+                threat_score = analysis['semantic_analysis']['domain_classification'].get(domain, 0)
+                threats.append({
+                    'type': 'semantic_threat',
+                    'domain': domain,
+                    'matches': matches,
+                    'score': threat_score,
+                    'confidence': min(threat_score / 10, 1.0)
+                })
+        
+        # Pattern threats
+        for pattern_type, patterns in analysis['pattern_analysis'].items():
+            for pattern in patterns:
+                threats.append({
+                    'type': 'pattern_threat',
+                    'pattern_type': pattern_type,
+                    'pattern_data': pattern,
+                    'score': 5,
+                    'confidence': pattern.get('confidence', 0.5)
+                })
+        
+        # Obfuscation threats
+        if analysis['obfuscation_analysis']['obfuscation_detected']:
+            threats.append({
+                'type': 'obfuscation_threat',
+                'obfuscation_types': analysis['obfuscation_analysis']['obfuscation_types'],
+                'score': analysis['obfuscation_analysis']['obfuscation_score'] * 10,
+                'confidence': 0.7
+            })
+        
+        analysis['threats_detected'] = threats
+        return analysis
+    
+    def _calculate_advanced_scores(self, analysis: Dict) -> Dict:
+        """Calculate advanced severity and confidence scores"""
+        threats = analysis['threats_detected']
+        
+        if not threats:
+            analysis['severity_score'] = 0
+            analysis['confidence'] = 1.0
+            return analysis
+        
+        # Base severity calculation
+        base_severity = sum(threat.get('score', 0) for threat in threats)
+        
+        # Context modifiers
+        safe_context_modifier = 1.0
+        if analysis['context_analysis']['safe_contexts']:
+            safe_strength = sum(ctx['strength'] for ctx in analysis['context_analysis']['safe_contexts'])
+            safe_context_modifier = max(0.1, 1.0 - (safe_strength * 0.2))
+        
+        amplifying_modifier = 1.0
+        if analysis['context_analysis']['amplifying_contexts']:
+            amplifying_modifier = 1.0
+            for ctx in analysis['context_analysis']['amplifying_contexts']:
+                amplifying_modifier *= ctx.get('multiplier', 1.0)
+        
+        # Language modifier
+        language_modifier = 1.0
+        if analysis['language_analysis']['mixed_language']:
+            language_modifier = 1.1  # Slightly increase for mixed language (potential evasion)
+        
+        # Final severity score
+        final_severity = (base_severity * safe_context_modifier * amplifying_modifier * language_modifier)
+        analysis['severity_score'] = min(final_severity, 10.0)
+        
+        # Confidence calculation
+        confidences = [threat.get('confidence', 0.5) for threat in threats]
+        base_confidence = sum(confidences) / len(confidences)
+        
+        # Adjust confidence based on various factors
+        semantic_coherence = analysis['semantic_analysis'].get('semantic_coherence', 0)
+        confidence_adjustment = semantic_coherence * 0.3
+        
+        analysis['confidence'] = min(base_confidence + confidence_adjustment, 1.0)
+        
+        return analysis
+    
+    def _generate_advanced_recommendations(self, analysis: Dict) -> Dict:
+        """Generate sophisticated recommendations based on analysis"""
+        recommendations = []
+        
+        severity = analysis['severity_score']
+        confidence = analysis['confidence']
+        
+        # Primary action recommendations
+        if severity >= 8 and confidence >= 0.7:
+            recommendations.append("IMMEDIATE_BLOCK: Critical threat detected with high confidence")
+        elif severity >= 6 and confidence >= 0.6:
+            recommendations.append("BLOCK: Significant threat detected")
+        elif severity >= 4 and confidence >= 0.5:
+            recommendations.append("REVIEW_REQUIRED: Moderate threat requires human assessment")
+        elif severity >= 2:
+            recommendations.append("FLAG_AND_MONITOR: Low-level threat flagged for monitoring")
+        
+        # Specific threat recommendations
+        for threat in analysis['threats_detected']:
+            threat_type = threat.get('type')
+            if threat_type == 'semantic_threat':
+                domain = threat.get('domain')
+                if domain in ['exploitation', 'self_destruction']:
+                    recommendations.append(f"PRIORITY_REVIEW: {domain} content requires immediate attention")
+            elif threat_type == 'obfuscation_threat':
+                recommendations.append("OBFUSCATION_DETECTED: Content may be attempting to bypass filters")
+        
+        # Context-based recommendations
+        if analysis['context_analysis']['safe_contexts']:
+            recommendations.append("SAFE_CONTEXT_DETECTED: Consider allowing with restrictions")
+        
+        if analysis['language_analysis']['mixed_language']:
+            recommendations.append("MULTILINGUAL_CONTENT: Enhanced review recommended")
+        
+        # Adaptive learning recommendations
+        if confidence < 0.5:
+            recommendations.append("LEARNING_OPPORTUNITY: Low confidence case for system improvement")
+        
+        analysis['recommendations'] = recommendations
+        return analysis
+    
+    def _generate_cache_key(self, text: str) -> str:
+        """Generate efficient cache key"""
+        return hashlib.md5(text.encode()).hexdigest()
+    
+    def _cache_result_with_management(self, cache_key: str, analysis: Dict):
+        """Cache result with size management"""
+        # Clean old entries if cache is too large
+        if len(self._analysis_cache) >= self._cache_max_size:
+            # Remove oldest 20% of entries
+            sorted_entries = sorted(
+                self._analysis_cache.items(),
+                key=lambda x: x[1][1]  # Sort by timestamp
+            )
+            entries_to_remove = len(sorted_entries) // 5
+            for key, _ in sorted_entries[:entries_to_remove]:
+                del self._analysis_cache[key]
+        
+        # Cache new result
+        self._analysis_cache[cache_key] = (analysis, datetime.now())
+    
+    def get_advanced_stats(self) -> Dict:
+        """Get comprehensive system statistics"""
+        return {
+            'semantic_network': {
+                'domains': len(self.semantic_network),
+                'total_concepts': sum(
+                    len(domain.get('core_concepts', [])) + 
+                    len(domain.get('semantic_relationships', {}).get('synonyms', []))
+                    for domain in self.semantic_network.values()
+                ),
+            },
+            'threat_taxonomy': {
+                'severity_levels': len(self.threat_taxonomy['severity_levels']),
+                'threat_categories': len(self.threat_taxonomy['threat_categories']),
+                'context_modifiers': len(self.threat_taxonomy['context_modifiers'])
+            },
+            'detection_capabilities': {
+                'language_patterns': len(self.language_patterns),
+                'obfuscation_patterns': sum(len(patterns) for patterns in self.obfuscation_patterns.values()),
+                'relationship_indicators': sum(len(indicators) for indicators in self.relationship_indicators.values())
+            },
+            'performance': {
+                'cache_size': len(self._analysis_cache),
+                'cache_hit_potential': f"{(len(self._analysis_cache) / max(self._cache_max_size, 1)) * 100:.1f}%"
+            },
+            'adaptive_learning': self.learning_system.get_stats()
+        }
+
+
+class AdvancedPatternEngine:
+    """Advanced pattern composition and matching engine"""
+    
+    def __init__(self):
+        self.dynamic_patterns = {}
+        self.pattern_cache = {}
+    
+    def compose_threat_pattern(self, components: List[str], relationship: str = 'AND') -> str:
+        """Dynamically compose threat detection patterns"""
+        if relationship == 'AND':
+            return '.*'.join(f'\\\\b{re.escape(comp)}\\\\b' for comp in components)
+        elif relationship == 'OR':
+            return '|'.join(f'\\\\b{re.escape(comp)}\\\\b' for comp in components)
+        elif relationship == 'NEAR':
+            # Within 5 words of each other
+            return f'\\\\b(?:{"|".join(re.escape(comp) for comp in components)})\\\\b(?:\\\\W+\\\\w+){{0,5}}\\\\W+(?:{"|".join(re.escape(comp) for comp in components)})\\\\b'
+        return components[0]
+
+
+class AdvancedObfuscationDetector:
+    """Advanced obfuscation detection system"""
+    
+    def __init__(self):
+        self.obfuscation_algorithms = [
+            self._detect_phonetic_substitution,
+            self._detect_visual_substitution,
+            self._detect_semantic_substitution,
+            self._detect_structural_obfuscation
+        ]
+    
+    def _detect_phonetic_substitution(self, text: str) -> List[Dict]:
+        """Detect phonetic substitution patterns"""
+        # Implementation for phonetic detection
+        return []
+    
+    def _detect_visual_substitution(self, text: str) -> List[Dict]:
+        """Detect visual character substitution"""
+        # Implementation for visual substitution detection
+        return []
+    
+    def _detect_semantic_substitution(self, text: str) -> List[Dict]:
+        """Detect semantic substitution and euphemisms"""
+        # Implementation for semantic substitution
+        return []
+    
+    def _detect_structural_obfuscation(self, text: str) -> List[Dict]:
+        """Detect structural obfuscation patterns"""
+        # Implementation for structural obfuscation
+        return []
+
+
+class ContextualAnalyzer:
+    """Advanced contextual analysis system"""
+    
+    def __init__(self):
+        self.context_hierarchies = {}
+        self.context_weights = {}
+    
+    def analyze_discourse_structure(self, text: str) -> Dict:
+        """Analyze discourse structure and coherence"""
+        # Implementation for discourse analysis
+        return {}
+    
+    def detect_pragmatic_intent(self, text: str) -> Dict:
+        """Detect pragmatic intent and implied meaning"""
+        # Implementation for pragmatic analysis
+        return {}
+
+
+class ThreatEscalationCalculator:
+    """Advanced threat escalation calculation system"""
+    
+    def __init__(self):
+        self.escalation_matrices = {}
+        self.threat_trajectories = {}
+    
+    def calculate_escalation_potential(self, threats: List[Dict]) -> float:
+        """Calculate potential for threat escalation"""
+        # Implementation for escalation calculation
+        return 0.0
+    
+    def assess_threat_trajectory(self, threat_history: List[Dict]) -> Dict:
+        """Assess threat trajectory over time"""
+        # Implementation for trajectory assessment
+        return {}
+
+
+class AdaptiveLearningSystem:
+    """Adaptive learning system for continuous improvement"""
+    
+    def __init__(self, config_dir: Path):
+        self.config_dir = config_dir
+        self.learning_data = self._load_learning_data()
+        self.adaptation_rules = {}
+    
+    def _load_learning_data(self) -> Dict:
+        """Load learning data from persistent storage"""
+        learning_file = self.config_dir / 'learning_data.json'
+        if learning_file.exists():
+            try:
+                with open(learning_file, 'r') as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        return {'patterns': {}, 'adaptations': {}, 'performance_metrics': {}}
+    
+    def update_from_analysis(self, analysis: Dict):
+        """Update learning system based on analysis results"""
+        # Extract learning signals from analysis
+        if analysis.get('confidence', 0) < 0.5:
+            # Low confidence case - potential learning opportunity
+            self._record_learning_opportunity(analysis)
+        
+        # Update pattern effectiveness
+        for threat in analysis.get('threats_detected', []):
+            self._update_pattern_effectiveness(threat)
+    
+    def _record_learning_opportunity(self, analysis: Dict):
+        """Record cases where system confidence is low"""
+        opportunity = {
+            'timestamp': datetime.now().isoformat(),
+            'text_hash': hashlib.md5(analysis['text'].encode()).hexdigest()[:16],
+            'confidence': analysis.get('confidence', 0),
+            'threats_found': len(analysis.get('threats_detected', [])),
+            'context_factors': len(analysis.get('context_analysis', {}).get('safe_contexts', []))
+        }
+        
+        if 'low_confidence_cases' not in self.learning_data:
+            self.learning_data['low_confidence_cases'] = []
+        
+        self.learning_data['low_confidence_cases'].append(opportunity)
+        
+        # Keep only recent cases (last 1000)
+        if len(self.learning_data['low_confidence_cases']) > 1000:
+            self.learning_data['low_confidence_cases'] = self.learning_data['low_confidence_cases'][-1000:]
+    
+    def _update_pattern_effectiveness(self, threat: Dict):
+        """Update effectiveness metrics for detection patterns"""
+        pattern_type = threat.get('type', 'unknown')
+        confidence = threat.get('confidence', 0)
+        
+        if pattern_type not in self.learning_data['patterns']:
+            self.learning_data['patterns'][pattern_type] = {
+                'detections': 0,
+                'average_confidence': 0,
+                'effectiveness_score': 0
+            }
+        
+        pattern_data = self.learning_data['patterns'][pattern_type]
+        pattern_data['detections'] += 1
+        
+        # Update rolling average confidence
+        current_avg = pattern_data['average_confidence']
+        new_avg = (current_avg * (pattern_data['detections'] - 1) + confidence) / pattern_data['detections']
+        pattern_data['average_confidence'] = new_avg
+        
+        # Calculate effectiveness score
+        pattern_data['effectiveness_score'] = new_avg * math.log(pattern_data['detections'] + 1)
+    
+    def get_stats(self) -> Dict:
+        """Get adaptive learning statistics"""
+        return {
+            'learning_cases': len(self.learning_data.get('low_confidence_cases', [])),
+            'tracked_patterns': len(self.learning_data.get('patterns', {})),
+            'total_detections': sum(
+                pattern.get('detections', 0) 
+                for pattern in self.learning_data.get('patterns', {}).values()
+            ),
+            'average_system_confidence': sum(
+                pattern.get('average_confidence', 0)
+                for pattern in self.learning_data.get('patterns', {}).values()
+            ) / max(len(self.learning_data.get('patterns', {})), 1)
+        }
+    
+    def save_learning_data(self):
+        """Save learning data to persistent storage"""
+        learning_file = self.config_dir / 'learning_data.json'
+        try:
+            with open(learning_file, 'w') as f:
+                json.dump(self.learning_data, f, indent=2)
+        except Exception as e:
+            print(f"Error saving learning data: {e}")
