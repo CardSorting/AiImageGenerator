@@ -219,16 +219,76 @@ bot = AIImageBot()
 ALLOWED_CHANNEL_ID = 1287395212502499429  # Only allow bot commands in this channel
 
 async def check_channel_restriction(interaction: discord.Interaction) -> bool:
-    """Check if the interaction is in the allowed channel"""
-    if interaction.channel_id != ALLOWED_CHANNEL_ID:
+    """Check if the interaction is in the allowed channel and provide helpful redirection"""
+    
+    # Check if this is the correct channel
+    if interaction.channel_id == ALLOWED_CHANNEL_ID:
+        return True
+    
+    # Get server invite URL from environment
+    server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
+    
+    # Check if user is in the correct server by looking at guild ID
+    correct_guild_id = None
+    if bot.guilds:
+        # Find the guild that contains the allowed channel
+        for guild in bot.guilds:
+            channel = guild.get_channel(ALLOWED_CHANNEL_ID)
+            if channel:
+                correct_guild_id = guild.id
+                break
+    
+    # Determine if user is in wrong channel or wrong server
+    if interaction.guild_id == correct_guild_id:
+        # User is in correct server but wrong channel
+        try:
+            # Try to get the correct channel to mention it
+            correct_channel = bot.get_channel(ALLOWED_CHANNEL_ID)
+            channel_mention = correct_channel.mention if correct_channel else f"<#{ALLOWED_CHANNEL_ID}>"
+            
+            embed = discord.Embed(
+                title="🔀 Wrong Channel",
+                description=(
+                    f"Hey there! I can only respond to commands in {channel_mention}.\n\n"
+                    f"🎯 **Please use {channel_mention} for all bot commands!**\n\n"
+                    f"This helps keep our server organized and ensures the best experience for everyone. "
+                    f"Head over there and try your command again! ✨"
+                ),
+                color=0xffa500
+            )
+            embed.set_footer(text="Thanks for helping keep our server tidy! 🧹")
+        except:
+            # Fallback if we can't get channel info
+            embed = discord.Embed(
+                title="🔀 Wrong Channel",
+                description=(
+                    f"Hey there! I can only respond to commands in the designated bot channel.\n\n"
+                    f"🎯 **Please find the bot channel and use it for all commands!**\n\n"
+                    f"This helps keep our server organized and ensures the best experience for everyone. ✨"
+                ),
+                color=0xffa500
+            )
+    else:
+        # User is in a different server entirely
         embed = discord.Embed(
-            title="❌ Channel Restricted",
-            description=f"Bot commands are only available in the designated channel.",
-            color=0xff0000
+            title="🌐 Wrong Server",
+            description=(
+                f"Hi! It looks like you're trying to use my commands from a different server.\n\n"
+                f"🏠 **To use my features, please join our main server:**\n"
+                f"[**Click here to join!**]({server_invite})\n\n"
+                f"🎨 Once you're there, look for the bot commands channel and start creating amazing art!\n\n"
+                f"✨ **What you'll get:**\n"
+                f"• Free image generation credits\n"
+                f"• Access to all AI art tools\n"
+                f"• Amazing creative community\n"
+                f"• Daily bonuses and rewards"
+            ),
+            color=0x00d4aa
         )
-        await interaction.response.send_message(embed=embed, ephemeral=True)
-        return False
-    return True
+        embed.set_footer(text="Join us and start your creative journey! 🚀")
+    
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+    return False
 
 # UI components are now in ui/button_views.py for better separation of concerns
 
