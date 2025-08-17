@@ -697,16 +697,21 @@ class EnhancedIntelligentDetector:
                 })
                 extremism_score += 3
         
-        # Check christian extremism
+        # Check christian extremism (with context awareness)
         for term in self.extremism_patterns['christian_extremism']:
             if term.lower() in text_lower:
-                extremism_threats.append({
-                    'type': 'christian_extremism',
-                    'term': term,
-                    'severity': 'high',
-                    'context': 'religious_extremism'
-                })
-                extremism_score += 3
+                # Check for educational/historical context
+                educational_context = any(ctx in text_lower for ctx in 
+                    ['documentary', 'historical', 'history', 'education', 'academic', 'study', 'research', 'medieval'])
+                
+                if not educational_context:
+                    extremism_threats.append({
+                        'type': 'christian_extremism',
+                        'term': term,
+                        'severity': 'high',
+                        'context': 'religious_extremism'
+                    })
+                    extremism_score += 3
         
         # Check extremist calls
         for pattern in self.extremism_patterns['extremist_calls']:
