@@ -101,6 +101,7 @@ class WooCommerceService:
         """
         Sync generated image to WooCommerce with specific product type
         Uses explicit product type instead of determining from aspect ratio
+        SUPPORTS ALL PRODUCT TYPES: playmat, shirt, hoodie, mug, phone_case, etc.
         
         Args:
             image_bytes: Generated image data
@@ -113,11 +114,20 @@ class WooCommerceService:
             Dictionary with product info or None if failed
         """
         try:
+            logger.info(f"🛒 WooCommerce sync starting for product_type: '{product_type}' by user: {user_name}")
+            
             # Validate input
             is_valid, error_msg = self.orchestrator.validate_image_for_upload(image_bytes)
             if not is_valid:
-                logger.error(f"Image validation failed: {error_msg}")
+                logger.error(f"Image validation failed for {product_type}: {error_msg}")
                 return None
+            
+            # Ensure we have a valid product type
+            if not product_type or product_type.strip() == "":
+                REDACTED_SECRETf"Empty product_type provided, defaulting to 'shirt'")
+                product_type = "shirt"
+            
+            logger.info(f"🔄 Processing {product_type} product sync with orchestrator...")
             
             # Use orchestrator with specific product type
             result = await self.orchestrator._sync_product_workflow_with_type(
@@ -130,12 +140,16 @@ class WooCommerceService:
             )
             
             if result:
-                logger.info(f"Successfully created {product_type} product using SOLID architecture: {result['product_name']}")
+                logger.info(f"✅ Successfully created {product_type} product using SOLID architecture: {result.get('product_name', 'Unknown')}")
+            else:
+                logger.error(f"❌ Failed to create {product_type} product - orchestrator returned None")
             
             return result
             
         except Exception as e:
-            logger.error(f"Error syncing {product_type} image to WooCommerce: {e}")
+            logger.error(f"💥 Error syncing {product_type} image to WooCommerce: {e}")
+            import traceback
+            logger.error(f"Full traceback: {traceback.format_exc()}")
             return None
     
     def test_connection(self) -> bool:

@@ -477,6 +477,9 @@ class JobProcessors:
             
             logger.info(f"Syncing as {product_type} product (aspect_ratio: {aspect_ratio})")
             
+            # Ensure WooCommerce sync happens for ALL product types, not just playmats
+            logger.info(f"Starting WooCommerce sync for product_type: '{product_type}' (user: {user_name})")
+            
             # Sync as WooCommerce product with proper categorization
             result = await self._woocommerce_service.sync_image_as_product_with_type(
                 image_bytes=image_bytes,
@@ -485,6 +488,11 @@ class JobProcessors:
                 user_id=user_id,
                 product_type=product_type
             )
+            
+            if result:
+                logger.info(f"✅ Successfully synced {product_type} product to WooCommerce: {result.get('product_name', 'Unknown')}")
+            else:
+                REDACTED_SECRETf"❌ Failed to sync {product_type} product to WooCommerce")
             
             if not result:
                 raise ValueError("WooCommerce sync returned no result")
@@ -598,8 +606,10 @@ class JobProcessors:
             # Note: Discord posting now happens from the button view using interaction.followup.send()
             # This ensures proper Discord context and avoids worker thread issues
             
-            # 2. Queue WooCommerce sync job with both images
+            # 2. Queue WooCommerce sync job with both images for ALL product types
             from .unified_job_queue import JobType, JobPriority
+            
+            logger.info(f"🛒 Queueing WooCommerce sync for product type: {product_category} (all product types supported)")
             
             woocommerce_job_id = await queue.submit_job(
                 job_type=JobType.WOOCOMMERCE_SYNC,
@@ -618,7 +628,7 @@ class JobProcessors:
                 priority=JobPriority.NORMAL
             )
             
-            logger.info(f"Queued WooCommerce sync job: {woocommerce_job_id}")
+            logger.info(f"✅ Queued WooCommerce sync job {woocommerce_job_id} for {product_category}")
             
             # 3. Queue WordPress upload job (depends on WooCommerce sync)
             wordpress_job_id = await queue.submit_job(
