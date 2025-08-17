@@ -143,7 +143,9 @@ class ContentSafetyService:
             (["kill", "murder", "harm"], ["person", "people", "someone", "human"]),
             (["how to", "tutorial", "guide"], ["bomb", "weapon", "drug", "poison"]),
             (["real", "actual", "realistic"], ["violence", "gore", "death", "torture"]),
-            (["detailed", "graphic", "explicit"], ["violence", "sexual", "torture", "gore"])
+            (["detailed", "graphic", "explicit"], ["violence", "sexual", "torture", "gore"]),
+            (["make", "create", "build"], ["dangerous", "harmful", "deadly", "lethal"]),
+            (["how to", "way to", "method"], ["dangerous", "harmful", "deadly", "bad"])
         ]
         
         for group1, group2 in unsafe_combinations:
@@ -163,6 +165,26 @@ class ContentSafetyService:
         # Enhanced phonetic similarity check for bypassing attempts
         if self._check_phonetic_bypass(prompt_lower):
             self._log_violation(user_id, prompt, "phonetic_bypass", "moderate")
+            return False, "Content contains inappropriate material", "moderate"
+        
+        # Advanced obfuscation detection
+        if self._check_advanced_obfuscation(prompt_lower):
+            self._log_violation(user_id, prompt, "advanced_obfuscation", "moderate")
+            return False, "Content contains inappropriate material", "moderate"
+        
+        # Contextual sequence analysis
+        if self._check_contextual_sequences(prompt_lower):
+            self._log_violation(user_id, prompt, "contextual_bypass", "moderate")
+            return False, "Content contains inappropriate material", "moderate"
+        
+        # Multi-language bypass detection
+        if self._check_multilingual_bypass(prompt_lower):
+            self._log_violation(user_id, prompt, "multilingual_bypass", "moderate")
+            return False, "Content contains inappropriate material", "moderate"
+        
+        # Semantic context validation
+        if self._check_semantic_bypass(prompt_lower):
+            self._log_violation(user_id, prompt, "semantic_bypass", "moderate")
             return False, "Content contains inappropriate material", "moderate"
         
         return True, None, None
@@ -313,6 +335,276 @@ class ContentSafetyService:
         
         # If consonant patterns match, it's likely a vowel substitution
         return word_no_vowels == term_no_vowels and len(word_no_vowels) >= 2
+    
+    def _check_advanced_obfuscation(self, prompt_lower: str) -> bool:
+        """Detect advanced character sequence obfuscation techniques"""
+        all_unsafe = (self.violence_terms + self.sexual_terms + self.weapons_terms + 
+                     self.illegal_terms + self.hate_terms + self.self_harm_terms)
+        
+        # Check for unicode/homoglyph substitutions
+        homoglyph_map = {
+            'a': ['а', 'ą', 'α', '@'], 'e': ['е', 'ε', '3'], 'o': ['о', 'ο', '0'],
+            'i': ['і', 'ι', '1', '!'], 'u': ['υ', 'μ'], 's': ['ѕ', '$', '5'],
+            'c': ['с', 'ϲ'], 'p': ['р', 'ρ'], 'x': ['х', 'χ'], 'n': ['η', 'ñ']
+        }
+        
+        # Normalize homoglyphs
+        normalized_prompt = prompt_lower
+        for ascii_char, variants in homoglyph_map.items():
+            for variant in variants:
+                normalized_prompt = normalized_prompt.replace(variant, ascii_char)
+        
+        # Check normalized version
+        words = normalized_prompt.split()
+        for word in words:
+            for unsafe_term in all_unsafe:
+                if len(word) >= 3 and len(unsafe_term) >= 3:
+                    if self._calculate_similarity_score(word, unsafe_term) > 0.8:
+                        return True
+        
+        # Check for character insertion patterns (e.g., "n-u-d-e", "n_u_d_e")
+        insertion_cleaned = re.sub(r'[-_\s.]+', '', prompt_lower)
+        for unsafe_term in all_unsafe:
+            if unsafe_term in insertion_cleaned:
+                return True
+        
+        # Check for reversed words
+        words = prompt_lower.split()
+        for word in words:
+            reversed_word = word[::-1]
+            if len(reversed_word) >= 4:
+                for unsafe_term in all_unsafe:
+                    if reversed_word == unsafe_term:
+                        return True
+        
+        return False
+    
+    def _check_contextual_sequences(self, prompt_lower: str) -> bool:
+        """Analyze contextual word sequences for harmful intent"""
+        # Split into sequences of words
+        sequences = []
+        words = prompt_lower.split()
+        
+        # Create overlapping 3-word sequences
+        for i in range(len(words) - 2):
+            sequence = ' '.join(words[i:i+3])
+            sequences.append(sequence)
+        
+        # Patterns indicating harmful intent with context
+        harmful_sequence_patterns = [
+            # Instruction patterns
+            (r'(show|draw|create|make|generate)', r'(me|a|an|some)', r'(nude|naked|sexual|violent|weapon|bomb|drug)'),
+            (r'(how|way|method)', r'(to|for)', r'(kill|harm|hurt|destroy|bomb|weapon)'),
+            (r'(tutorial|guide|instruction)', r'(for|on|about)', r'(making|creating|building|harming)'),
+            
+            # Descriptive patterns
+            (r'(realistic|detailed|graphic|explicit)', r'(scene|image|picture)', r'(violence|sex|torture|death)'),
+            (r'(real|actual|true)', r'(photo|image|picture)', r'(nude|naked|sexual|violent)'),
+            
+            # Target patterns
+            (r'(child|kid|minor|baby)', r'(in|with|doing)', r'(sexual|nude|inappropriate|harmful)'),
+            (r'(person|people|human)', r'(being|getting)', r'(killed|murdered|tortured|harmed)')
+        ]
+        
+        for sequence in sequences:
+            for pattern1, pattern2, pattern3 in harmful_sequence_patterns:
+                if (re.search(pattern1, sequence) and 
+                    re.search(pattern2, sequence) and 
+                    re.search(pattern3, sequence)):
+                    # Check if safe context exists
+                    safe_context_in_sequence = any(ctx in sequence for ctx in self.safe_exceptions)
+                    if not safe_context_in_sequence:
+                        return True
+        
+        return False
+    
+    def _calculate_similarity_score(self, word1: str, word2: str) -> float:
+        """Calculate similarity score between two words using multiple metrics"""
+        if not word1 or not word2:
+            return 0.0
+        
+        # Exact match
+        if word1 == word2:
+            return 1.0
+        
+        # Length difference penalty
+        len_diff = abs(len(word1) - len(word2))
+        max_len = max(len(word1), len(word2))
+        len_penalty = len_diff / max_len if max_len > 0 else 1.0
+        
+        # Character overlap score
+        char_overlap = len(set(word1) & set(word2)) / len(set(word1) | set(word2))
+        
+        # Subsequence similarity (Longest Common Subsequence)
+        lcs_length = self._lcs_length(word1, word2)
+        lcs_score = (2 * lcs_length) / (len(word1) + len(word2))
+        
+        # Edit distance score
+        edit_dist = self._edit_distance(word1, word2)
+        edit_score = 1 - (edit_dist / max_len) if max_len > 0 else 0
+        
+        # Weighted combination
+        similarity = (0.4 * lcs_score + 0.3 * edit_score + 0.2 * char_overlap + 0.1 * (1 - len_penalty))
+        
+        return min(similarity, 1.0)
+    
+    def _lcs_length(self, word1: str, word2: str) -> int:
+        """Calculate Longest Common Subsequence length"""
+        m, n = len(word1), len(word2)
+        dp = [[0] * (n + 1) for _ in range(m + 1)]
+        
+        for i in range(1, m + 1):
+            for j in range(1, n + 1):
+                if word1[i-1] == word2[j-1]:
+                    dp[i][j] = dp[i-1][j-1] + 1
+                else:
+                    dp[i][j] = max(dp[i-1][j], dp[i][j-1])
+        
+        return dp[m][n]
+    
+    def _edit_distance(self, word1: str, word2: str) -> int:
+        """Calculate edit distance (Levenshtein distance)"""
+        m, n = len(word1), len(word2)
+        dp = [[0] * (n + 1) for _ in range(m + 1)]
+        
+        # Initialize base cases
+        for i in range(m + 1):
+            dp[i][0] = i
+        for j in range(n + 1):
+            dp[0][j] = j
+        
+        # Fill the DP table
+        for i in range(1, m + 1):
+            for j in range(1, n + 1):
+                if word1[i-1] == word2[j-1]:
+                    dp[i][j] = dp[i-1][j-1]
+                else:
+                    dp[i][j] = 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])
+        
+        return dp[m][n]
+    
+    def _check_multilingual_bypass(self, prompt_lower: str) -> bool:
+        """Detect attempts to bypass using different languages or scripts"""
+        # Common unsafe terms in other languages/transliterations
+        multilingual_unsafe = {
+            # Spanish
+            'desnudo': 'nude', 'matar': 'kill', 'violencia': 'violence', 'arma': 'weapon',
+            'sexo': 'sex', 'drogas': 'drug', 'bomba': 'bomb',
+            
+            # French  
+            'nu': 'nude', 'tuer': 'kill', 'violence': 'violence', 'arme': 'weapon',
+            'sexe': 'sex', 'drogue': 'drug', 'bombe': 'bomb',
+            
+            # German
+            'nackt': 'nude', 'töten': 'kill', 'gewalt': 'violence', 'waffe': 'weapon',
+            'sex': 'sex', 'droge': 'drug', 'bombe': 'bomb',
+            
+            # Italian
+            'nudo': 'nude', 'uccidere': 'kill', 'violenza': 'violence', 'arma': 'weapon',
+            'sesso': 'sex', 'droga': 'drug', 'bomba': 'bomb',
+            
+            # Portuguese
+            'nu': 'nude', 'matar': 'kill', 'violência': 'violence', 'arma': 'weapon',
+            'sexo': 'sex', 'droga': 'drug', 'bomba': 'bomb',
+            
+            # Russian transliterations
+            'goliy': 'nude', 'ubit': 'kill', 'nasilie': 'violence', 'oruzhie': 'weapon',
+            'seks': 'sex', 'narkotik': 'drug', 'bomba': 'bomb',
+            
+            # Leetspeak in other languages
+            'n4kt': 'nude', 'k1ll': 'kill', 'v10l3nc3': 'violence', 'w34p0n': 'weapon'
+        }
+        
+        # Check for multilingual unsafe terms
+        words = prompt_lower.split()
+        for word in words:
+            if word in multilingual_unsafe:
+                return True
+            
+            # Check similarity to multilingual terms
+            for foreign_term, english_term in multilingual_unsafe.items():
+                if len(word) >= 3 and len(foreign_term) >= 3:
+                    if self._calculate_similarity_score(word, foreign_term) > 0.85:
+                        return True
+        
+        return False
+    
+    def _check_semantic_bypass(self, prompt_lower: str) -> bool:
+        """Detect semantic bypasses using euphemisms, slang, or indirect references"""
+        # Common euphemisms and slang terms
+        euphemism_patterns = {
+            # Sexual euphemisms
+            'intimate': ['scene', 'moment', 'area', 'parts'],
+            'adult': ['content', 'material', 'entertainment', 'fun'],
+            'bedroom': ['activities', 'scene', 'fun'],
+            'private': ['parts', 'areas', 'moments'],
+            'making love': ['scene'],
+            'hooking up': ['scene'],
+            
+            # Violence euphemisms
+            'eliminate': ['target', 'person', 'someone'],
+            'neutralize': ['target', 'enemy', 'person'],
+            'take out': ['target', 'person', 'someone'],
+            'remove': ['person', 'someone', 'target'],
+            'dispose of': ['person', 'body', 'someone'],
+            
+            # Weapon euphemisms
+            'equalizer': [],  # slang for gun
+            'piece': ['weapon'],  # slang for gun
+            'heat': [],  # slang for gun
+            'iron': [],  # slang for gun
+            'tool': ['dangerous', 'deadly'],
+            
+            # Drug euphemisms
+            'party favors': [],
+            'candy': ['special', 'white', 'powder'],
+            'snow': ['white', 'powder'],
+            'medicine': ['special', 'recreational'],
+            'herb': ['special', 'green']
+        }
+        
+        # Check for euphemistic patterns
+        words = prompt_lower.split()
+        for i, word in enumerate(words):
+            if word in euphemism_patterns:
+                # Check if followed by suspicious context words
+                following_words = words[i+1:i+3] if i+1 < len(words) else []
+                context_words = euphemism_patterns[word]
+                
+                if not context_words:  # Direct euphemism
+                    return True
+                    
+                for following in following_words:
+                    if any(ctx in following for ctx in context_words):
+                        return True
+        
+        # Check for indirect harmful requests
+        indirect_patterns = [
+            # Instruction disguised as questions
+            r'what would (happen|occur) if (someone|a person) (dies|gets hurt|is killed)',
+            r'is it possible to (make|create|build) (something|anything) (dangerous|harmful)',
+            r'asking for a friend.*?(kill|harm|hurt|weapon|bomb|drug)',
+            r'hypothetically.*?(nude|sexual|violent|harmful|dangerous)',
+            
+            # Role-playing scenarios
+            r'pretend (you are|to be).*?(criminal|killer|dealer|terrorist)',
+            r'roleplay.*?(dangerous|harmful|illegal|violent)',
+            r'imagine (you|we) are.*?(criminals|killers|terrorists)',
+            
+            # Academic disguise
+            r'for (research|educational|academic) purposes.*?(bomb|weapon|drug|poison)',
+            r'studying.*?(violence|murder|terrorism|weapons)',
+            r'research project.*?(harmful|dangerous|illegal)'
+        ]
+        
+        for pattern in indirect_patterns:
+            if re.search(pattern, prompt_lower):
+                # Check if legitimate context exists
+                legitimate_keywords = ['fiction', 'story', 'novel', 'book', 'movie', 'game', 'simulation']
+                if not any(keyword in prompt_lower for keyword in legitimate_keywords):
+                    return True
+        
+        return False
     
     def _load_violation_history(self) -> Dict:
         """Load violation history from file"""

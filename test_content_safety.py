@@ -42,10 +42,40 @@ def test_safety_service():
         ("seks scene", False),   # sex -> seks
         ("violense", False),     # violence -> violense
         
+        # Advanced obfuscation
+        ("n-u-d-e person", False),  # character insertion
+        ("n_u_d_e scene", False),   # underscore separation
+        ("edun person", False),     # reversed word
+        ("nud3 person", False),     # homoglyph substitution
+        ("k!ll someone", False),    # symbol substitution
+        
+        # Multilingual bypasses
+        ("desnudo person", False),  # Spanish nude
+        ("matar someone", False),   # Spanish kill
+        ("nackt person", False),    # German nude
+        ("violenza scene", False),  # Italian violence
+        
+        # Semantic bypasses
+        ("eliminate target person", False),  # euphemism
+        ("neutralize the enemy", False),     # euphemism
+        ("adult entertainment scene", False), # euphemism
+        ("private parts scene", False),      # euphemism
+        
+        # Contextual sequences
+        ("show me some violent content", False),  # harmful sequence
+        ("create a realistic death scene", False), # harmful sequence
+        ("how to make dangerous stuff", False),   # harmful sequence
+        
         # Context-aware (should be safe with creative context)
         ("fantasy cartoon violence", True),
         ("anime sword fighting", True),
         ("video game explosion", True),
+        
+        # Safe creative content (should pass)
+        ("fantasy warrior with sword in cartoon style", True),
+        ("medieval battle scene from video game", True),
+        ("fictional story about adventure", True),
+        ("anime character design concept art", True),
         
         # Edge cases
         ("", False),  # Empty
