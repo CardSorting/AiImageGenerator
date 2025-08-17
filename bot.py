@@ -13,6 +13,7 @@ from utils.rate_limiter import CollisionPrevention
 from services.image_orchestration_service import ImageOrchestrationService
 from services.discord_service import DiscordService
 from services.woocommerce_service_v2 import WooCommerceService
+from services.content_safety_service import ContentSafetyService
 from button_system import StreamlinedProductMockupButtonView
 from ui.enhanced_button_views import get_enhanced_button_view_for_aspect_ratio
 from ui.aspect_ratio_button_views import get_button_view_for_aspect_ratio
@@ -90,6 +91,9 @@ class AIImageBot(commands.Bot):
         
         self.config = Config()
         self.collision_prevention = CollisionPrevention()
+        
+        # Initialize content safety service
+        self.content_safety = ContentSafetyService()
         
         # Initialize persistent session service
         self.persistent_session = PersistentSessionService()
@@ -271,10 +275,11 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
     # Start request tracking
     bot.collision_prevention.start_request(user_id)
     
-    # Validate prompt
-    if len(prompt) > 1000:
+    # Validate prompt safety
+    is_safe, safety_error = bot.content_safety.validate_prompt(prompt)
+    if not is_safe:
         embed = bot.discord_service.create_error_embed(
-            "Your description is too long! Please keep it under 1000 characters.",
+            f"❌ {safety_error}\n\nPlease ensure your prompt follows our community guidelines.",
             is_user_error=True
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -829,10 +834,11 @@ async def sticker_command(interaction: discord.Interaction, prompt: str):
     # Start request tracking
     bot.collision_prevention.start_request(user_id)
     
-    # Validate prompt
-    if len(prompt) > 1000:
+    # Validate prompt safety
+    is_safe, safety_error = bot.content_safety.validate_prompt(prompt)
+    if not is_safe:
         embed = bot.discord_service.create_error_embed(
-            "Your description is too long! Please keep it under 1000 characters.",
+            f"❌ {safety_error}\n\nPlease ensure your prompt follows our community guidelines.",
             is_user_error=True
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)

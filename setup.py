@@ -10,6 +10,7 @@ setup(
     python_requires=">=3.11",
     install_requires=[
         "aiohttp>=3.12.13",
+        "better-profanity>=0.7.0",
         "discord-py>=2.5.2",
         "fal-client>=0.7.0",
         "flask>=3.1.1",
