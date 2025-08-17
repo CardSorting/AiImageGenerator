@@ -358,10 +358,6 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
         embed = bot.discord_service.create_error_embed(error_msg, is_user_error=True)
         await interaction.response.send_message(embed=embed, ephemeral=True)
         
-        # Send admin notification for severe violations
-        if violation_severity == "severe":
-            await bot._notify_admin_of_violation(interaction.user, prompt, violation_severity)
-        
         bot.collision_prevention.complete_request(user_id)
         return
     
@@ -936,10 +932,6 @@ async def sticker_command(interaction: discord.Interaction, prompt: str):
         embed = bot.discord_service.create_error_embed(error_msg, is_user_error=True)
         await interaction.response.send_message(embed=embed, ephemeral=True)
         
-        # Send admin notification for severe violations
-        if violation_severity == "severe":
-            await bot._notify_admin_of_violation(interaction.user, prompt, violation_severity)
-        
         bot.collision_prevention.complete_request(user_id)
         return
     
@@ -1170,10 +1162,6 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         
         embed = bot.discord_service.create_error_embed(error_msg, is_user_error=True)
         await interaction.followup.send(embed=embed, ephemeral=True)
-        
-        # Send admin notification for severe violations
-        if violation_severity == "severe":
-            await bot._notify_admin_of_violation(interaction.user, prompt, violation_severity)
         
         bot.collision_prevention.complete_request(user_id)
         return
@@ -1436,55 +1424,6 @@ async def on_member_join(member):
         
     except Exception as e:
         logger.error(f"Error in on_member_join for {member.display_name}: {e}")
-
-    async def _notify_admin_of_violation(self, user: discord.User, prompt: str, severity: str):
-        """Notify administrators of severe safety violations"""
-        try:
-            # Get admin channel (you can configure this in your config)
-            admin_channel_id = os.getenv("ADMIN_CHANNEL_ID")
-            if not admin_channel_id:
-                REDACTED_SECRET"ADMIN_CHANNEL_ID not configured, cannot send admin notifications")
-                return
-            
-            admin_channel = self.get_channel(int(admin_channel_id))
-            if not admin_channel:
-                REDACTED_SECRETf"Admin channel {admin_channel_id} not found")
-                return
-            
-            # Create admin notification embed
-            embed = discord.Embed(
-                title="🚨 Severe Safety Violation Detected",
-                description=f"**User:** {user.mention} ({user.display_name})\n**User ID:** {user.id}",
-                color=0xFF0000,
-                timestamp=datetime.now()
-            )
-            
-            embed.add_field(
-                name="Violation Details",
-                value=f"**Severity:** {severity.upper()}\n**Prompt:** {prompt[:200]}{'...' if len(prompt) > 200 else ''}",
-                inline=False
-            )
-            
-            embed.add_field(
-                name="Actions Taken",
-                value="• Prompt rejected\n• Violation logged\n• User warned",
-                inline=True
-            )
-            
-            violation_count = self.content_safety.get_user_violation_count(str(user.id))
-            embed.add_field(
-                name="User History",
-                value=f"Total violations: {violation_count}",
-                inline=True
-            )
-            
-            embed.set_footer(text="Review user activity and consider additional moderation actions if needed")
-            
-            await admin_channel.send(embed=embed)
-            logger.info(f"Sent admin notification for severe violation by user {user.id}")
-            
-        except Exception as e:
-            logger.error(f"Failed to send admin notification: {e}")
 
 
 def main():
