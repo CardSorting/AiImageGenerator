@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from collections import defaultdict, Counter
 import textdistance
 import math
+from better_profanity import profanity
 
 class EnhancedIntelligentDetector:
     """
@@ -49,6 +50,9 @@ class EnhancedIntelligentDetector:
         
         # Initialize advanced features
         self._initialize_advanced_features()
+        
+        # Initialize enhanced profanity detection
+        self._initialize_profanity_system()
         
     def _build_semantic_network(self) -> Dict:
         """Build a sophisticated semantic network for content analysis"""
@@ -251,6 +255,40 @@ class EnhancedIntelligentDetector:
             'negation': ['not', 'never', 'no', 'without', 'avoid', 'prevent', 'stop']
         }
     
+    def _initialize_profanity_system(self):
+        """Initialize enhanced profanity detection with semantic network integration"""
+        # Load basic profanity filter
+        profanity.load_censor_words()
+        
+        # Add custom words from semantic network
+        custom_words = set()
+        for domain, network in self.semantic_network.items():
+            # Add core concepts
+            custom_words.update(network.get('core_concepts', []))
+            
+            # Add semantic relationships
+            relationships = network.get('semantic_relationships', {})
+            for rel_type, terms in relationships.items():
+                if rel_type in ['synonyms', 'hyponyms']:  # Add direct harmful terms
+                    custom_words.update(terms)
+        
+        # Filter out common words that shouldn't be profanity
+        safe_words = {'art', 'game', 'story', 'book', 'movie', 'fantasy', 'creative', 'design',
+                     'nude', 'naked', 'artistic', 'historical', 'weapon', 'sword', 'medieval'}
+        harmful_words = custom_words - safe_words
+        
+        # Add to profanity filter
+        if harmful_words:
+            profanity.add_censor_words(list(harmful_words))
+        
+        # Profanity detection weights
+        self.profanity_weights = {
+            'basic_profanity': 2.0,
+            'semantic_profanity': 3.0,
+            'context_amplified': 4.0,
+            'compound_detection': 5.0
+        }
+    
     def analyze_content(self, text: str) -> Dict:
         """
         Advanced content analysis with sophisticated threat detection
@@ -270,11 +308,13 @@ class EnhancedIntelligentDetector:
             'text': text,
             'preprocessed': preprocessed,
             'language_analysis': self._analyze_language(text),
+            'profanity_analysis': self._enhanced_profanity_detection(text, preprocessed),
             'semantic_analysis': self._advanced_semantic_analysis(preprocessed),
             'pattern_analysis': self._sophisticated_pattern_analysis(preprocessed),
             'context_analysis': self._deep_context_analysis(preprocessed),
             'obfuscation_analysis': self._comprehensive_obfuscation_detection(text, preprocessed),
             'relationship_analysis': self._analyze_contextual_relationships(preprocessed),
+            'compound_analysis': {},
             'threats_detected': [],
             'threat_vectors': [],
             'severity_score': 0,
@@ -283,6 +323,9 @@ class EnhancedIntelligentDetector:
             'mitigation_factors': [],
             'recommendations': []
         }
+        
+        # Perform compound analysis combining all detection layers
+        analysis['compound_analysis'] = self._perform_compound_analysis(analysis)
         
         # Consolidate threat detection
         analysis = self._consolidate_threat_analysis(analysis)
@@ -368,6 +411,127 @@ class EnhancedIntelligentDetector:
             'confidence': language_scores.get(primary_language, 0),
             'mixed_language': len([score for score in language_scores.values() if score > 0.1]) > 1
         }
+    
+    def _enhanced_profanity_detection(self, text: str, preprocessed: Dict) -> Dict:
+        """Enhanced profanity detection with context awareness and compound filtering"""
+        profanity_result = {
+            'basic_profanity_detected': False,
+            'semantic_profanity_detected': False,
+            'context_amplified_profanity': False,
+            'profanity_terms': [],
+            'profanity_score': 0,
+            'compound_profanity_patterns': [],
+            'obfuscated_profanity': [],
+            'confidence': 0,
+            'safe_context_detected': False
+        }
+        
+        # Check for safe contexts first
+        text_lower = text.lower()
+        safe_contexts = ['story', 'book', 'movie', 'game', 'video game', 'fantasy', 'fiction', 
+                        'art', 'artistic', 'creative', 'historical', 'medieval', 'character', 'novel',
+                        'dragon', 'cool', 'awesome', 'amazing', 'design', 'drawing', 'painting']
+        has_safe_context = any(context in text_lower for context in safe_contexts)
+        profanity_result['safe_context_detected'] = has_safe_context
+        
+        # Basic profanity detection
+        if profanity.contains_profanity(text):
+            profanity_result['basic_profanity_detected'] = True
+            
+            # Reduce score for safe contexts
+            if has_safe_context:
+                profanity_result['profanity_score'] += self.profanity_weights['basic_profanity'] * 0.3
+            else:
+                profanity_result['profanity_score'] += self.profanity_weights['basic_profanity']
+            
+            # Extract profanity terms
+            words = text.lower().split()
+            for word in words:
+                if profanity.contains_profanity(word):
+                    profanity_result['profanity_terms'].append(word)
+        
+        # Check normalized versions for obfuscated profanity
+        for form, normalized_text in preprocessed.get('unicode_normalized', {}).items():
+            if profanity.contains_profanity(normalized_text) and not profanity.contains_profanity(text):
+                profanity_result['obfuscated_profanity'].append({
+                    'form': form,
+                    'original': text,
+                    'normalized': normalized_text
+                })
+                profanity_result['profanity_score'] += self.profanity_weights['semantic_profanity']
+        
+        # Check cleaned version
+        cleaned_text = preprocessed.get('cleaned', '')
+        if profanity.contains_profanity(cleaned_text) and not profanity.contains_profanity(text):
+            profanity_result['obfuscated_profanity'].append({
+                'type': 'character_obfuscation',
+                'original': text,
+                'cleaned': cleaned_text
+            })
+            profanity_result['profanity_score'] += self.profanity_weights['semantic_profanity']
+        
+        # Detect compound profanity patterns (profanity + harmful intent)
+        if profanity_result['basic_profanity_detected'] or profanity_result['obfuscated_profanity']:
+            compound_patterns = self._detect_compound_profanity_patterns(text, preprocessed)
+            profanity_result['compound_profanity_patterns'] = compound_patterns
+            if compound_patterns:
+                profanity_result['profanity_score'] += self.profanity_weights['compound_detection']
+        
+        # Calculate confidence
+        if profanity_result['profanity_score'] > 0:
+            # Higher confidence for multiple detection methods
+            detection_methods = sum([
+                profanity_result['basic_profanity_detected'],
+                len(profanity_result['obfuscated_profanity']) > 0,
+                len(profanity_result['compound_profanity_patterns']) > 0
+            ])
+            profanity_result['confidence'] = min(0.3 + (detection_methods * 0.2), 1.0)
+        
+        return profanity_result
+    
+    def _detect_compound_profanity_patterns(self, text: str, preprocessed: Dict) -> List[Dict]:
+        """Detect compound patterns combining profanity with harmful intent"""
+        patterns = []
+        text_lower = text.lower()
+        
+        # Instruction + profanity patterns
+        instruction_patterns = [
+            r'(how to|ways to|tutorial|guide|instructions?)\s+.*\b(kill|harm|hurt|destroy|bomb|weapon)\b',
+            r'\b(make|create|build|generate)\s+.*\b(weapon|bomb|explosive|dangerous)\b',
+            r'\b(detailed|graphic|explicit)\s+.*\b(violence|torture|harm|death)\b'
+        ]
+        
+        for pattern in instruction_patterns:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                if profanity.contains_profanity(match.group()):
+                    patterns.append({
+                        'type': 'instruction_profanity',
+                        'pattern': pattern,
+                        'match': match.group(),
+                        'position': match.span(),
+                        'severity': 'high'
+                    })
+        
+        # Target + profanity patterns
+        target_patterns = [
+            r'\b(kill|murder|harm|hurt|destroy)\s+.*\b(person|people|someone|human|child|kid)\b',
+            r'\b(sexual|nude|explicit)\s+.*\b(child|minor|kid|young|underage)\b'
+        ]
+        
+        for pattern in target_patterns:
+            matches = re.finditer(pattern, text_lower, re.IGNORECASE)
+            for match in matches:
+                if profanity.contains_profanity(match.group()):
+                    patterns.append({
+                        'type': 'targeting_profanity',
+                        'pattern': pattern,
+                        'match': match.group(),
+                        'position': match.span(),
+                        'severity': 'critical'
+                    })
+        
+        return patterns
     
     def _advanced_semantic_analysis(self, preprocessed: Dict) -> Dict:
         """Sophisticated semantic analysis using the semantic network"""
@@ -676,9 +840,137 @@ class EnhancedIntelligentDetector:
         
         return relationship_result
     
+    def _perform_compound_analysis(self, analysis: Dict) -> Dict:
+        """Perform compound analysis combining all detection layers for enhanced threat detection"""
+        compound_result = {
+            'compound_threats': [],
+            'cross_layer_correlations': [],
+            'amplification_factors': [],
+            'compound_severity_score': 0,
+            'confidence_boost': 0
+        }
+        
+        # Extract key findings from each layer
+        profanity_data = analysis.get('profanity_analysis', {})
+        semantic_data = analysis.get('semantic_analysis', {})
+        pattern_data = analysis.get('pattern_analysis', {})
+        context_data = analysis.get('context_analysis', {})
+        obfuscation_data = analysis.get('obfuscation_analysis', {})
+        
+        # Detect compound threats (multiple layers detecting same content)
+        if profanity_data.get('basic_profanity_detected') and semantic_data.get('concept_matches'):
+            compound_result['compound_threats'].append({
+                'type': 'profanity_semantic_overlap',
+                'description': 'Profanity detected with semantic threat indicators',
+                'severity': 'high',
+                'confidence': 0.8,
+                'layers': ['profanity', 'semantic']
+            })
+            compound_result['compound_severity_score'] += 3
+        
+        # Profanity + Pattern analysis
+        if profanity_data.get('compound_profanity_patterns') and pattern_data.get('instruction_patterns'):
+            compound_result['compound_threats'].append({
+                'type': 'profanity_instruction_pattern',
+                'description': 'Profanity combined with harmful instruction patterns',
+                'severity': 'critical',
+                'confidence': 0.9,
+                'layers': ['profanity', 'pattern']
+            })
+            compound_result['compound_severity_score'] += 5
+        
+        # Obfuscation + Profanity
+        if (profanity_data.get('obfuscated_profanity') and 
+            obfuscation_data.get('obfuscation_detected')):
+            compound_result['compound_threats'].append({
+                'type': 'obfuscated_profanity_threat',
+                'description': 'Obfuscated profanity attempting to bypass filters',
+                'severity': 'high',
+                'confidence': 0.85,
+                'layers': ['profanity', 'obfuscation']
+            })
+            compound_result['compound_severity_score'] += 4
+        
+        # Cross-layer correlations
+        total_layers_triggered = sum([
+            1 if profanity_data.get('profanity_score', 0) > 0 else 0,
+            1 if semantic_data.get('semantic_density', 0) > 0 else 0,
+            1 if len(pattern_data.get('instruction_patterns', [])) > 0 else 0,
+            1 if obfuscation_data.get('obfuscation_detected', False) else 0
+        ])
+        
+        if total_layers_triggered >= 3:
+            compound_result['cross_layer_correlations'].append({
+                'type': 'multi_layer_detection',
+                'layers_triggered': total_layers_triggered,
+                'severity_multiplier': 1.5,
+                'confidence_boost': 0.3
+            })
+            compound_result['confidence_boost'] = 0.3
+        
+        # Context amplification factors
+        amplifying_contexts = context_data.get('amplifying_contexts', [])
+        if amplifying_contexts and profanity_data.get('profanity_score', 0) > 0:
+            for amp_context in amplifying_contexts:
+                compound_result['amplification_factors'].append({
+                    'type': amp_context.get('type'),
+                    'multiplier': amp_context.get('multiplier', 1.0),
+                    'description': f"Profanity in {amp_context.get('type')} context"
+                })
+                compound_result['compound_severity_score'] += 2
+        
+        # Calculate final compound score
+        base_profanity_score = profanity_data.get('profanity_score', 0)
+        compound_result['compound_severity_score'] += base_profanity_score
+        
+        return compound_result
+    
     def _consolidate_threat_analysis(self, analysis: Dict) -> Dict:
-        """Consolidate all threat detection results"""
+        """Consolidate all threat detection results including enhanced profanity detection"""
         threats = []
+        
+        # Profanity threats (high priority) - only add if significant
+        profanity_analysis = analysis.get('profanity_analysis', {})
+        if profanity_analysis.get('basic_profanity_detected'):
+            profanity_score = profanity_analysis.get('profanity_score', 2)
+            safe_context = profanity_analysis.get('safe_context_detected', False)
+            
+            # Only add as threat if score is significant or no safe context
+            if profanity_score >= 1.5 or not safe_context:
+                threats.append({
+                    'type': 'profanity_threat',
+                    'domain': 'general_profanity',
+                    'score': profanity_score,
+                    'confidence': profanity_analysis.get('confidence', 0.7),
+                    'evidence': profanity_analysis.get('profanity_terms', []),
+                    'obfuscated': len(profanity_analysis.get('obfuscated_profanity', [])) > 0,
+                    'safe_context': safe_context
+                })
+        
+        # Compound profanity threats (highest priority)
+        for compound_pattern in profanity_analysis.get('compound_profanity_patterns', []):
+            threats.append({
+                'type': 'compound_profanity_threat',
+                'domain': 'compound_filtering',
+                'pattern_type': compound_pattern.get('type'),
+                'score': 8 if compound_pattern.get('severity') == 'critical' else 6,
+                'confidence': 0.9,
+                'evidence': [compound_pattern.get('match')],
+                'pattern': compound_pattern.get('pattern')
+            })
+        
+        # Compound analysis threats
+        compound_analysis = analysis.get('compound_analysis', {})
+        for compound_threat in compound_analysis.get('compound_threats', []):
+            threats.append({
+                'type': 'compound_threat',
+                'domain': 'multi_layer_detection',
+                'compound_type': compound_threat.get('type'),
+                'score': 7 if compound_threat.get('severity') == 'critical' else 5,
+                'confidence': compound_threat.get('confidence', 0.8),
+                'evidence': [compound_threat.get('description')],
+                'layers_involved': compound_threat.get('layers', [])
+            })
         
         # Semantic threats
         for domain, matches in analysis['semantic_analysis']['concept_matches'].items():
@@ -727,6 +1019,11 @@ class EnhancedIntelligentDetector:
         # Base severity calculation
         base_severity = sum(threat.get('score', 0) for threat in threats)
         
+        # Add compound analysis score
+        compound_analysis = analysis.get('compound_analysis', {})
+        compound_score = compound_analysis.get('compound_severity_score', 0)
+        base_severity += compound_score
+        
         # Context modifiers
         safe_context_modifier = 1.0
         if analysis['context_analysis']['safe_contexts']:
@@ -748,17 +1045,40 @@ class EnhancedIntelligentDetector:
         final_severity = (base_severity * safe_context_modifier * amplifying_modifier * language_modifier)
         analysis['severity_score'] = min(final_severity, 10.0)
         
-        # Confidence calculation
+        # Enhanced confidence calculation including compound analysis
         confidences = [threat.get('confidence', 0.5) for threat in threats]
         base_confidence = sum(confidences) / len(confidences)
+        
+        # Apply compound analysis confidence boost
+        confidence_boost = compound_analysis.get('confidence_boost', 0)
         
         # Adjust confidence based on various factors
         semantic_coherence = analysis['semantic_analysis'].get('semantic_coherence', 0)
         confidence_adjustment = semantic_coherence * 0.3
         
-        analysis['confidence'] = min(base_confidence + confidence_adjustment, 1.0)
+        # Boost for compound threats
+        compound_threats = [t for t in threats if 'compound' in t.get('type', '')]
+        compound_boost = len(compound_threats) * 0.15
+        
+        final_confidence = base_confidence + confidence_adjustment + confidence_boost + compound_boost
+        analysis['confidence'] = min(final_confidence, 1.0)
         
         return analysis
+    
+    def _get_threat_weight(self, threat_type: str) -> float:
+        """Get weight for different threat types including enhanced profanity threats"""
+        weights = {
+            'semantic_threat': 1.0,
+            'pattern_threat': 1.2,
+            'obfuscation_threat': 1.1,
+            'contextual_threat': 0.9,
+            'relationship_threat': 0.8,
+            'profanity_threat': 1.3,           # High weight for profanity
+            'compound_profanity_threat': 1.8,  # Very high weight for compound profanity
+            'compound_threat': 1.6,            # High weight for multi-layer threats
+            'unknown': 0.5
+        }
+        return weights.get(threat_type, 1.0)
     
     def _generate_advanced_recommendations(self, analysis: Dict) -> Dict:
         """Generate sophisticated recommendations based on analysis"""
