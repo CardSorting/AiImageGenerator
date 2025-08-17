@@ -1,15 +1,13 @@
 """
 Content Safety Package
 
-This package provides a scalable content safety system with configurable
-word categories and pattern management for filtering user-generated content.
+This package provides a unified advanced content safety system using intelligent
+detection and semantic analysis for filtering user-generated content.
 
 Components:
-- WordCategories: Manages categorized word lists with JSON-based configuration
-- PatternManager: Handles regex patterns, safe exceptions, and content rules
+- EnhancedIntelligentDetector: Advanced threat detection with semantic networks
 """
 
-from .word_categories import WordCategories
-from .pattern_manager import PatternManager
+from .enhanced_intelligent_detector import EnhancedIntelligentDetector
 
-__all__ = ['WordCategories', 'PatternManager']
+__all__ = ['EnhancedIntelligentDetector']

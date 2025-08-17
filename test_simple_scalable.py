@@ -7,17 +7,17 @@ import sys
 import os
 sys.path.append(os.path.dirname(__file__))
 
-from services.content_safety.intelligent_detector import IntelligentContentDetector
+from services.content_safety.enhanced_intelligent_detector import EnhancedIntelligentDetector
 
 def test_core_concept():
     """Test the core scalable concept with just the detector"""
     print("🚀 Scalable Content Safety - Core Concept Demo")
     print("=" * 50)
     
-    detector = IntelligentContentDetector()
+    detector = EnhancedIntelligentDetector()
     
     # Show the efficiency difference
-    stats = detector.get_stats()
+    stats = detector.get_advanced_stats()
     print(f"Scalable System Stats:")
     print(f"  Core Categories: {stats['core_categories']}")
     print(f"  Total Core Terms: {stats['total_core_terms']}")

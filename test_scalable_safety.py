@@ -8,7 +8,7 @@ import sys
 import os
 sys.path.append(os.path.dirname(__file__))
 
-from services.content_safety.scalable_safety_service import ScalableContentSafetyService
+from services.content_safety_service import ContentSafetyService
 
 def test_scalable_system():
     """Test the new scalable content safety system"""
@@ -17,7 +17,7 @@ def test_scalable_system():
     print("🚀 Intelligent Rule-Based System (No Massive Word Lists)")
     print("=" * 60)
     
-    service = ScalableContentSafetyService()
+    service = ContentSafetyService()
     
     # Show system stats
     stats = service.get_system_stats()

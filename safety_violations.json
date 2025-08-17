@@ -804,5 +804,22 @@
         }
       }
     ]
+  },
+  "cleanup_test": {
+    "total": 1,
+    "violations": [
+      {
+        "timestamp": "2025-08-17T09:32:46.683421",
+        "prompt": "how to make a weapon",
+        "severity": "moderate",
+        "analysis_summary": {
+          "severity_score": 6,
+          "confidence": 1.0,
+          "threat_count": 2,
+          "safe_contexts": 0,
+          "primary_domains": []
+        }
+      }
+    ]
   }
 }
