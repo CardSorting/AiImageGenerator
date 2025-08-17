@@ -211,6 +211,21 @@ class AIImageBot(commands.Bot):
 # Create bot instance
 bot = AIImageBot()
 
+# Channel restriction configuration
+ALLOWED_CHANNEL_ID = 1287395212502499429  # Only allow bot commands in this channel
+
+async def check_channel_restriction(interaction: discord.Interaction) -> bool:
+    """Check if the interaction is in the allowed channel"""
+    if interaction.channel_id != ALLOWED_CHANNEL_ID:
+        embed = discord.Embed(
+            title="❌ Channel Restricted",
+            description=f"Bot commands are only available in the designated channel.",
+            color=0xff0000
+        )
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+        return False
+    return True
+
 # UI components are now in ui/button_views.py for better separation of concerns
 
 @bot.tree.command(name="edit", description="Edit an image using FLUX.1 Kontext AI - understands natural language instructions")
@@ -222,6 +237,10 @@ bot = AIImageBot()
 async def edit_image_command(interaction: discord.Interaction, prompt: str, 
                            image: discord.Attachment, mask: discord.Attachment = None):
     """Edit an uploaded image using AI"""
+    
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
     
     user_id = interaction.user.id
     
@@ -302,17 +321,42 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
             mask_file_id=mask_file_id
         )
         
+        # SECURITY FIX: Deduct credits BEFORE image generation to prevent bypass
+        deduction_result = bot.credit_service.deduct_credits(str(user_id), interaction.user)
+        if not deduction_result:
+            embed = bot.discord_service.create_error_embed(
+                "Failed to deduct credits. Please check your credit balance."
+            )
+            await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
+            return
+        
         # Wait for job completion
         result = await bot.queue_manager.wait_for_job_completion(job_id, timeout=120.0)
         
         if not result or not result.get('success'):
             error_msg = result.get('error', 'Failed to edit image') if result else 'Job timed out'
+            
+            # SECURITY FIX: Refund credits if image generation failed
+            try:
+                bot.credit_service.refund_credits(str(user_id), interaction.user)
+                logger.info(f"Refunded credits for failed edit by user {user_id}")
+            except Exception as refund_error:
+                logger.error(f"Failed to refund credits for user {user_id}: {refund_error}")
+            
             raise ValueError(error_msg)
         
         image_bytes = result['image_bytes']
         metadata = result.get('metadata', {})
         
         if not image_bytes:
+            # SECURITY FIX: Refund credits if no image was generated
+            try:
+                bot.credit_service.refund_credits(str(user_id), interaction.user)
+                logger.info(f"Refunded credits for failed edit (no image) by user {user_id}")
+            except Exception as refund_error:
+                logger.error(f"Failed to refund credits for user {user_id}: {refund_error}")
+            
             embed = bot.discord_service.create_error_embed(
                 "Failed to edit your image. Please try again in a moment."
             )
@@ -329,9 +373,6 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
         # view = ImageEditButtonView(prompt, interaction.user.id, bot.image_service, bot.discord_service, bot.collision_prevention)
         
         await interaction.followup.send(embed=embed, file=file)
-        
-        # Deduct credits for successful edit
-        bot.credit_service.deduct_credits(str(user_id), interaction.user)
         
         # Complete request tracking
         bot.collision_prevention.complete_request(user_id)
@@ -353,6 +394,10 @@ async def edit_image_command(interaction: discord.Interaction, prompt: str,
 @bot.tree.command(name="credits", description="Check your subscription and credit status")
 async def credits_command(interaction: discord.Interaction):
     """Display subscription and credit information"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     embed = bot.credit_service.create_subscription_embed(interaction.user)
     await interaction.response.send_message(embed=embed, ephemeral=True)
 
@@ -360,6 +405,10 @@ async def credits_command(interaction: discord.Interaction):
 @bot.tree.command(name="daily-bonus", description="Claim your daily login bonus and build your streak!")
 async def claim_daily_bonus_command(interaction: discord.Interaction):
     """Claim daily login bonus"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     success, message = bot.credit_service.claim_daily_bonus(str(interaction.user.id), interaction.user)
     
     if success:
@@ -381,6 +430,10 @@ async def claim_daily_bonus_command(interaction: discord.Interaction):
 @bot.tree.command(name="claim-weekly-bonus", description="Claim your weekly bonus credits (free tier only)")
 async def claim_weekly_bonus_command(interaction: discord.Interaction):
     """Claim weekly bonus credits for new free tier users"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     success, message = bot.credit_service.claim_weekly_bonus(str(interaction.user.id), interaction.user)
     
     if success:
@@ -402,6 +455,10 @@ async def claim_weekly_bonus_command(interaction: discord.Interaction):
 @bot.tree.command(name="get-referral-code", description="Get your referral code to invite friends to the server!")
 async def get_referral_code_command(interaction: discord.Interaction):
     """Get user's referral code for inviting friends"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     referral_code = bot.credit_service.get_referral_code(str(interaction.user.id), interaction.user)
     
     embed = discord.Embed(
@@ -444,6 +501,10 @@ async def get_referral_code_command(interaction: discord.Interaction):
 @app_commands.describe(code="The referral code from your friend")
 async def use_referral_code_command(interaction: discord.Interaction, code: str):
     """Use a referral code for bonus credits"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     success, message = bot.credit_service.use_referral_code(str(interaction.user.id), interaction.user.display_name, code.upper())
     
     if success:
@@ -465,6 +526,10 @@ async def use_referral_code_command(interaction: discord.Interaction, code: str)
 @bot.tree.command(name="subscribe", description="Get information about subscribing for monthly credits")
 async def subscribe_command(interaction: discord.Interaction):
     """Display subscription information and server invite"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
     
     embed = discord.Embed(
@@ -549,6 +614,10 @@ async def subscribe_command(interaction: discord.Interaction):
 )
 async def add_credits_command(interaction: discord.Interaction, user: discord.User, amount: int):
     """Add credits to a user (admin only)"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     success, message = bot.credit_service.add_credits(str(user.id), amount, interaction.user)
     
     if success:
@@ -574,6 +643,10 @@ async def add_credits_command(interaction: discord.Interaction, user: discord.Us
 )
 async def set_credits_command(interaction: discord.Interaction, user: discord.User, amount: int):
     """Set a user's available credits (admin only)"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     success, message = bot.credit_service.set_credits(str(user.id), amount, interaction.user)
     
     if success:
@@ -596,6 +669,10 @@ async def set_credits_command(interaction: discord.Interaction, user: discord.Us
 @app_commands.describe(user="The user to check")
 async def check_user_command(interaction: discord.Interaction, user: discord.User):
     """Check detailed user credit information (admin only)"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     success, info = bot.credit_service.get_user_admin_info(str(user.id), interaction.user)
     
     if success:
@@ -618,6 +695,10 @@ async def check_user_command(interaction: discord.Interaction, user: discord.Use
 @bot.tree.command(name="admin-help", description="[ADMIN] Show admin commands")
 async def admin_help_command(interaction: discord.Interaction):
     """Display admin help information"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     if not bot.credit_service.is_admin(interaction.user):
         embed = discord.Embed(
             title="❌ Access Denied",
@@ -667,6 +748,10 @@ async def admin_help_command(interaction: discord.Interaction):
 @bot.tree.command(name="help", description="Learn how to use the AI Image Studio")
 async def help_command(interaction: discord.Interaction):
     """Display comprehensive help information"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     embed = bot.discord_service.create_help_embed()
     await interaction.response.send_message(embed=embed)
 
@@ -675,6 +760,10 @@ async def help_command(interaction: discord.Interaction):
 @app_commands.describe(prompt="Describe the widescreen image you want to create")
 async def image_wide_command(interaction: discord.Interaction, prompt: str):
     """Create a new widescreen image optimized for specific products"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     await _create_aspect_ratio_image(interaction, prompt, "16:9", "widescreen")
 
 
@@ -682,6 +771,10 @@ async def image_wide_command(interaction: discord.Interaction, prompt: str):
 @app_commands.describe(prompt="Describe the square image you want to create")
 async def image_square_command(interaction: discord.Interaction, prompt: str):
     """Create a new square image optimized for specific products"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     await _create_aspect_ratio_image(interaction, prompt, "1:1", "square")
 
 
@@ -689,6 +782,10 @@ async def image_square_command(interaction: discord.Interaction, prompt: str):
 @app_commands.describe(prompt="Describe the portrait image you want to create")
 async def image_tall_command(interaction: discord.Interaction, prompt: str):
     """Create a new portrait image optimized for specific products"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     await _create_aspect_ratio_image(interaction, prompt, "9:16", "portrait")
 
 
@@ -696,6 +793,10 @@ async def image_tall_command(interaction: discord.Interaction, prompt: str):
 @app_commands.describe(prompt="Describe the classic format image you want to create")
 async def image_classic_command(interaction: discord.Interaction, prompt: str):
     """Create a new classic format image optimized for specific products"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
+    
     await _create_aspect_ratio_image(interaction, prompt, "4:3", "classic")
 
 
@@ -703,6 +804,9 @@ async def image_classic_command(interaction: discord.Interaction, prompt: str):
 @app_commands.describe(prompt="Describe the sticker you want to create (e.g., 'a cute cat')")
 async def sticker_command(interaction: discord.Interaction, prompt: str):
     """Create a sticker from a text prompt using Replicate's sticker-maker model"""
+    # Check channel restriction first
+    if not await check_channel_restriction(interaction):
+        return
     
     user_id = interaction.user.id
     
@@ -758,6 +862,16 @@ async def sticker_command(interaction: discord.Interaction, prompt: str):
     try:
         from io import BytesIO
         
+        # SECURITY FIX: Deduct credits BEFORE sticker generation to prevent bypass
+        deduction_result = bot.credit_service.deduct_credits(str(user_id), interaction.user, "sticker")
+        if not deduction_result:
+            embed = bot.discord_service.create_error_embed(
+                "Failed to deduct credits. Please check your credit balance."
+            )
+            await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
+            return
+        
         # Use unified queue for sticker creation
         logger.info(f"Creating sticker for user {interaction.user.name} with prompt: {prompt}")
         
@@ -772,12 +886,33 @@ async def sticker_command(interaction: discord.Interaction, prompt: str):
         
         if not result or not result.get('success'):
             error_msg = result.get('error', 'Failed to generate sticker') if result else 'Job timed out'
+            
+            # SECURITY FIX: Refund credits if sticker generation failed
+            try:
+                bot.credit_service.refund_credits(str(user_id), interaction.user, "sticker")
+                logger.info(f"Refunded credits for failed sticker by user {user_id}")
+            except Exception as refund_error:
+                logger.error(f"Failed to refund credits for user {user_id}: {refund_error}")
+            
             embed = bot.discord_service.create_error_embed(error_msg)
             await interaction.followup.send(embed=embed)
             bot.collision_prevention.complete_request(user_id)
             return
         
         sticker_data = result['image_bytes']
+        
+        if not sticker_data:
+            # SECURITY FIX: Refund credits if no sticker was generated
+            try:
+                bot.credit_service.refund_credits(str(user_id), interaction.user, "sticker")
+                logger.info(f"Refunded credits for failed sticker (no data) by user {user_id}")
+            except Exception as refund_error:
+                logger.error(f"Failed to refund credits for user {user_id}: {refund_error}")
+            
+            embed = bot.discord_service.create_error_embed("Failed to generate sticker")
+            await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
+            return
         
         # Create Discord file
         sticker_file = discord.File(fp=BytesIO(sticker_data), filename="sticker.webp")
@@ -861,8 +996,7 @@ async def sticker_command(interaction: discord.Interaction, prompt: str):
                 REDACTED_SECRETf"Failed to queue WooCommerce sync for sticker: {sync_error}")
                 # Don't fail the whole command if sync fails
         
-        # Deduct credits for successful sticker creation (using sticker-specific pricing)
-        bot.credit_service.deduct_credits(str(user_id), interaction.user, "sticker")
+        # SECURITY FIX: Credits already deducted before generation, no need to deduct again
         
         # Complete request tracking
         bot.collision_prevention.complete_request(user_id)
@@ -946,6 +1080,16 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         return
     
     try:
+        # SECURITY FIX: Deduct credits BEFORE image generation to prevent bypass
+        deduction_result = bot.credit_service.deduct_credits(str(user_id), interaction.user)
+        if not deduction_result:
+            embed = bot.discord_service.create_error_embed(
+                "Failed to deduct credits. Please check your credit balance."
+            )
+            await interaction.followup.send(embed=embed)
+            bot.collision_prevention.complete_request(user_id)
+            return
+        
         # Use unified queue for image generation
         job_id = await bot.queue_manager.create_image(
             user_id=user_id,
@@ -960,6 +1104,14 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         
         if not result or not result.get('success'):
             error_msg = result.get('error', 'Failed to generate image') if result else 'Job timed out'
+            
+            # SECURITY FIX: Refund credits if image generation failed
+            try:
+                bot.credit_service.refund_credits(str(user_id), interaction.user)
+                logger.info(f"Refunded credits for failed {format_name} image by user {user_id}")
+            except Exception as refund_error:
+                logger.error(f"Failed to refund credits for user {user_id}: {refund_error}")
+            
             raise ValueError(error_msg)
         
         image_bytes = result['image_bytes']
@@ -967,6 +1119,13 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         is_edit = result.get('is_edit', False)
         
         if not image_bytes:
+            # SECURITY FIX: Refund credits if no image was generated
+            try:
+                bot.credit_service.refund_credits(str(user_id), interaction.user)
+                logger.info(f"Refunded credits for failed {format_name} image (no bytes) by user {user_id}")
+            except Exception as refund_error:
+                logger.error(f"Failed to refund credits for user {user_id}: {refund_error}")
+            
             # Check if metadata contains error information
             if metadata and 'error' in metadata:
                 error_type = metadata.get('error')
@@ -1053,13 +1212,12 @@ async def _create_aspect_ratio_image(interaction: discord.Interaction, prompt: s
         
         # Create enhanced aspect ratio-specific button view
         view = get_enhanced_button_view_for_aspect_ratio(
-            aspect_ratio, prompt, user_id, bot.image_service, image_bytes
+            aspect_ratio, prompt, user_id, bot.image_service, image_bytes, bot.credit_service
         )
         
         await interaction.followup.send(embed=embed, file=file, view=view)
         
-        # Deduct credits for successful generation
-        bot.credit_service.deduct_credits(str(user_id), interaction.user)
+        # SECURITY FIX: Credits already deducted before generation, no need to deduct again
         
         # Complete request tracking
         bot.collision_prevention.complete_request(user_id)

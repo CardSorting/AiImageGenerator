@@ -6,6 +6,7 @@ import logging
 import discord
 import asyncio
 import time
+import os
 from typing import List
 from io import BytesIO
 
@@ -147,13 +148,14 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
     
     def __init__(self, original_prompt: str, original_user_id: int, 
                  image_service: ImageOrchestrationService, image_bytes: bytes,
-                 aspect_ratio: str):
+                 aspect_ratio: str, credit_service=None):
         super().__init__(timeout=900)  # 15 minutes
         self.original_prompt = original_prompt
         self.original_user_id = original_user_id
         self.image_service = image_service
         self.image_bytes = image_bytes
         self.aspect_ratio = aspect_ratio
+        self.credit_service = credit_service  # SECURITY FIX
         
         # Get compatible products for this aspect ratio
         self.product_factory = ExtensibleProductFactory()
@@ -213,6 +215,40 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
     def _create_single_mockup_callback(self, product_type: str):
         """Create callback function for individual product mockup button"""
         async def single_mockup_callback(interaction: discord.Interaction):
+            # SECURITY FIX: Check credits BEFORE processing button interaction
+            if self.credit_service:
+                can_afford, credit_message, cost = self.credit_service.can_afford_generation(str(interaction.user.id), interaction.user)
+                if not can_afford:
+                    embed = discord.Embed(
+                        title="❌ Credit Required",
+                        description=credit_message,
+                        color=0xff0000
+                    )
+                    
+                    # Add subscription button for free users
+                    view = None
+                    if "Subscription Required" in credit_message:
+                        try:
+                            from ui.subscription_views import SubscriptionButtonView
+                            server_invite = os.getenv("DISCORD_SERVER_INVITE", "https://discord.gg/3PVfNfUjgN")
+                            view = SubscriptionButtonView(server_invite)
+                        except ImportError:
+                            pass
+                    
+                    await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+                    return
+                
+                # SECURITY FIX: Deduct credits BEFORE mockup generation
+                deduction_result = self.credit_service.deduct_credits(str(interaction.user.id), interaction.user)
+                if not deduction_result:
+                    embed = discord.Embed(
+                        title="❌ Credit Deduction Failed",
+                        description="Failed to deduct credits. Please check your credit balance.",
+                        color=0xff0000
+                    )
+                    await interaction.response.send_message(embed=embed, ephemeral=True)
+                    return
+            
             await interaction.response.defer()
             
             try:
@@ -293,6 +329,14 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                                 )
                                 await interaction.followup.send(embed=success_embed, ephemeral=True)
                         else:
+                            # SECURITY FIX: Refund credits for failed mockup
+                            if self.credit_service:
+                                try:
+                                    self.credit_service.refund_credits(str(interaction.user.id), interaction.user)
+                                    logger.info(f"Refunded credits for failed {product_type} mockup by user {interaction.user.id}")
+                                except Exception as refund_error:
+                                    logger.error(f"Failed to refund credits for user {interaction.user.id}: {refund_error}")
+                            
                             error_msg = result.get('error_message', 'Unknown error')
                             error_embed = discord.Embed(
                                 title=f"❌ {product_type.title()} Mockup Failed",
@@ -303,6 +347,14 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                         return
                         
                     elif status['status'] == 'failed':
+                        # SECURITY FIX: Refund credits for failed mockup
+                        if self.credit_service:
+                            try:
+                                self.credit_service.refund_credits(str(interaction.user.id), interaction.user)
+                                logger.info(f"Refunded credits for failed {product_type} mockup by user {interaction.user.id}")
+                            except Exception as refund_error:
+                                logger.error(f"Failed to refund credits for user {interaction.user.id}: {refund_error}")
+                        
                         error_msg = status.get('error', 'Mockup generation failed')
                         error_embed = discord.Embed(
                             title=f"❌ {product_type.title()} Mockup Failed",
@@ -326,7 +378,14 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                     await asyncio.sleep(3)  # Poll every 3 seconds
                     poll_count += 1
                 
-                # Timeout case
+                # Timeout case - SECURITY FIX: Refund credits for timeout
+                if self.credit_service:
+                    try:
+                        self.credit_service.refund_credits(str(interaction.user.id), interaction.user)
+                        logger.info(f"Refunded credits for timeout {product_type} mockup by user {interaction.user.id}")
+                    except Exception as refund_error:
+                        logger.error(f"Failed to refund credits for user {interaction.user.id}: {refund_error}")
+                
                 elapsed = asyncio.get_event_loop().time() - start_time
                 timeout_embed = discord.Embed(
                     title=f"⏰ {product_type.title()} Mockup Timeout",
@@ -336,6 +395,14 @@ class EnhancedAspectRatioButtonView(discord.ui.View):
                 await interaction.followup.send(embed=timeout_embed, ephemeral=True)
                 
             except Exception as e:
+                # SECURITY FIX: Refund credits for unexpected errors
+                if self.credit_service:
+                    try:
+                        self.credit_service.refund_credits(str(interaction.user.id), interaction.user)
+                        logger.info(f"Refunded credits for error {product_type} mockup by user {interaction.user.id}")
+                    except Exception as refund_error:
+                        logger.error(f"Failed to refund credits for user {interaction.user.id}: {refund_error}")
+                
                 logger.error(f"Error in single mockup generation for {product_type}: {e}")
                 error_embed = discord.Embed(
                     title=f"❌ {product_type.title()} Mockup Error",
@@ -809,37 +876,37 @@ class EnhancedWidescreenButtonView(EnhancedAspectRatioButtonView):
     """Enhanced button view optimized for 16:9 widescreen images"""
     
     def __init__(self, original_prompt: str, original_user_id: int, 
-                 image_service: ImageOrchestrationService, image_bytes: bytes):
-        super().__init__(original_prompt, original_user_id, image_service, image_bytes, "16:9")
+                 image_service: ImageOrchestrationService, image_bytes: bytes, credit_service=None):
+        super().__init__(original_prompt, original_user_id, image_service, image_bytes, "16:9", credit_service)
 
 
 class EnhancedSquareButtonView(EnhancedAspectRatioButtonView):
     """Enhanced button view optimized for 1:1 square images"""
     
     def __init__(self, original_prompt: str, original_user_id: int, 
-                 image_service: ImageOrchestrationService, image_bytes: bytes):
-        super().__init__(original_prompt, original_user_id, image_service, image_bytes, "1:1")
+                 image_service: ImageOrchestrationService, image_bytes: bytes, credit_service=None):
+        super().__init__(original_prompt, original_user_id, image_service, image_bytes, "1:1", credit_service)
 
 
 class EnhancedPortraitButtonView(EnhancedAspectRatioButtonView):
     """Enhanced button view optimized for 9:16 portrait images"""
     
     def __init__(self, original_prompt: str, original_user_id: int, 
-                 image_service: ImageOrchestrationService, image_bytes: bytes):
-        super().__init__(original_prompt, original_user_id, image_service, image_bytes, "9:16")
+                 image_service: ImageOrchestrationService, image_bytes: bytes, credit_service=None):
+        super().__init__(original_prompt, original_user_id, image_service, image_bytes, "9:16", credit_service)
 
 
 class EnhancedClassicButtonView(EnhancedAspectRatioButtonView):
     """Enhanced button view optimized for 4:3 classic images"""
     
     def __init__(self, original_prompt: str, original_user_id: int, 
-                 image_service: ImageOrchestrationService, image_bytes: bytes):
-        super().__init__(original_prompt, original_user_id, image_service, image_bytes, "4:3")
+                 image_service: ImageOrchestrationService, image_bytes: bytes, credit_service=None):
+        super().__init__(original_prompt, original_user_id, image_service, image_bytes, "4:3", credit_service)
 
 
 def get_enhanced_button_view_for_aspect_ratio(aspect_ratio: str, original_prompt: str, 
                                             original_user_id: int, image_service: ImageOrchestrationService, 
-                                            image_bytes: bytes) -> EnhancedAspectRatioButtonView:
+                                            image_bytes: bytes, credit_service=None) -> EnhancedAspectRatioButtonView:
     """
     Factory function to get appropriate enhanced button view for aspect ratio
     
@@ -849,6 +916,7 @@ def get_enhanced_button_view_for_aspect_ratio(aspect_ratio: str, original_prompt
         original_user_id: User ID
         image_service: Image orchestration service
         image_bytes: Generated image bytes
+        credit_service: Credit service for validation (SECURITY FIX)
         
     Returns:
         Appropriate enhanced button view for the aspect ratio
@@ -861,4 +929,4 @@ def get_enhanced_button_view_for_aspect_ratio(aspect_ratio: str, original_prompt
     }
     
     view_class = view_map.get(aspect_ratio, EnhancedSquareButtonView)  # Default to square
-    return view_class(original_prompt, original_user_id, image_service, image_bytes)
+    return view_class(original_prompt, original_user_id, image_service, image_bytes, credit_service)

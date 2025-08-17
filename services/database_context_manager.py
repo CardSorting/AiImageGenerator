@@ -157,6 +157,35 @@ class DatabaseContextManager:
                     "No Flask application context available"
                 )
             raise
+    
+    def with_atomic_transaction(self, func: F) -> F:
+        """
+        Decorator that ensures function runs with Flask app context AND atomic transaction
+        SECURITY FIX: Prevents race conditions in credit operations
+        
+        Args:
+            func: Function to wrap
+            
+        Returns:
+            Wrapped function that runs in app context with atomic transaction
+        """
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            with self.get_context():
+                from models import db
+                try:
+                    # Start transaction
+                    result = func(*args, **kwargs)
+                    # Only commit if function completed successfully
+                    db.session.commit()
+                    return result
+                except Exception as e:
+                    # Rollback on any error
+                    db.session.rollback()
+                    logger.error(f"Database transaction rolled back due to error: {e}")
+                    raise
+        
+        return wrapper
 
 # Global instance
 _context_manager = DatabaseContextManager()
@@ -172,6 +201,10 @@ def init_context_manager(app: Flask) -> None:
 def with_db_context(func: F) -> F:
     """Decorator for functions that need database context"""
     return _context_manager.with_context(func)
+
+def with_atomic_transaction(func: F) -> F:
+    """Decorator for functions that need atomic database transactions (SECURITY FIX)"""
+    return _context_manager.with_atomic_transaction(func)
 
 @contextmanager
 def db_context():

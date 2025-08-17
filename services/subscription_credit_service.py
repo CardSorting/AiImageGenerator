@@ -8,7 +8,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Dict, Tuple, Optional
 import discord
 from services.database_service import DatabaseService
-from services.database_context_manager import with_db_context, ensure_db_context
+from services.database_context_manager import with_db_context, ensure_db_context, with_atomic_transaction
 from models import db
 
 logger = logging.getLogger(__name__)
@@ -684,14 +684,15 @@ class SubscriptionCreditService:
             logger.error(f"Error checking generation affordability: {e}")
             return False, "Error checking credits", 1
     
-    @with_db_context
+    @with_atomic_transaction
     def deduct_credits(self, discord_id: str, user: discord.User, command_type: str = "standard") -> bool:
-        """Deduct credits for an image generation"""
+        """
+        Deduct credits for an image generation (SECURITY FIX: No double checking)
+        This method assumes can_afford_generation has already been called.
+        """
         try:
-            can_afford, message, cost = self.can_afford_generation(discord_id, user, command_type)
-            
-            if not can_afford:
-                return False
+            # SECURITY FIX: Don't call can_afford_generation again, just get cost and deduct
+            cost = self._get_command_cost(command_type, user)
             
             db_user = self.db.get_or_create_user(discord_id, user.display_name)
             
@@ -703,14 +704,14 @@ class SubscriptionCreditService:
                     if not hasattr(db_user, 'free_stickers_used_this_month'):
                         db_user.free_stickers_used_this_month = 0
                     db_user.free_stickers_used_this_month = (db_user.free_stickers_used_this_month or 0) + 1
-                    db.session.commit()
+                    # SECURITY FIX: No manual commit - atomic transaction decorator handles it
                     logger.info(f"Free tier user {discord_id} used 1 free sticker. Total used: {db_user.free_stickers_used_this_month}")
                     return True
             
             # Deduct credits from database for paid users or standard commands
             if cost > 0:
                 db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) + cost
-                db.session.commit()
+                # SECURITY FIX: No manual commit - atomic transaction decorator handles it
             
             # For admin users, we track usage but don't limit based on remaining credits
             if self.is_admin(user):
@@ -737,6 +738,39 @@ class SubscriptionCreditService:
         except Exception as e:
             logger.error(f"Error deducting credits: {e}")
             return False, ""
+    
+    @with_atomic_transaction
+    def refund_credits(self, discord_id: str, user: discord.User, command_type: str = "standard") -> bool:
+        """Refund credits when image generation fails (SECURITY FIX)"""
+        try:
+            cost = self._get_command_cost(command_type, user)
+            
+            if cost <= 0:
+                return True  # Nothing to refund
+            
+            db_user = self.db.get_or_create_user(discord_id, user.display_name)
+            
+            # Handle free tier sticker refunds separately
+            if command_type == "sticker":
+                tier = self.get_user_subscription_tier(user)
+                if tier["tier_name"] == "Free User":
+                    # Decrement free sticker usage counter
+                    if hasattr(db_user, 'free_stickers_used_this_month') and db_user.free_stickers_used_this_month > 0:
+                        db_user.free_stickers_used_this_month = (db_user.free_stickers_used_this_month or 0) - 1
+                        # SECURITY FIX: No manual commit - atomic transaction decorator handles it
+                        logger.info(f"Refunded free sticker for user {discord_id}. Total used: {db_user.free_stickers_used_this_month}")
+                    return True
+            
+            # Refund credits by reducing used credits
+            db_user.monthly_credits_used = (db_user.monthly_credits_used or 0) - cost
+            # SECURITY FIX: No manual commit - atomic transaction decorator handles it
+            
+            logger.info(f"Refunded {cost} credit to user {discord_id} for failed {command_type}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error refunding credits: {e}")
+            return False
     
     def create_subscription_embed(self, user: discord.User) -> discord.Embed:
         """Create embed showing subscription and credit information"""
